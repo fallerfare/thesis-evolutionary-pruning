@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "evohybrid"
+version = "0.1.0"
+description = "Experimental evolutionary hybrid pruning and SVD search for Qwen models"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "torch>=2.1",
+  "transformers>=4.45",
+  "safetensors>=0.4",
+  "numpy>=1.24",
+  "packaging",
+]
+
+[project.optional-dependencies]
+wikitext = ["datasets"]
+dev = ["pytest", "ruff"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["evohybrid*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
