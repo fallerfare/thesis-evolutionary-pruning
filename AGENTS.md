@@ -77,8 +77,7 @@ An honest negative result (pruning dominates everywhere) is an acceptable outcom
 - Metrics: KL, WikiText-2 perplexity on test windows, zero-shot ARC-e/c, PIQA, HellaSwag,
   WinoGrande (MMLU optional), parameter count, measured latency. Report mean and spread over
   seeds. Report optional LoRA recovery separately (before and after).
-- Ablations: OBS compensation vs. plain removal; does the search rediscover the fixed rule;
-  sequential extension.
+- Ablations (optional): OBS compensation vs. plain removal; does the search rediscover the fixed rule; sequential extension.
 
 ## Working rules for agents
 1. **Separate data.** Covariance data, search-fitness data, and final test data must differ.
