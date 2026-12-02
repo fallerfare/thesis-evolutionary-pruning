@@ -134,17 +134,17 @@ If a method cannot achieve an exact target, report its actual reduction and use 
 Ablations isolate which components of the methodology actually drive the result.
 
 | **Ablation**                                                     | **What It Investigates**                                          | **Priority** |
-| ---                                                              | ---                                                               | --- |
-| **OBS with compensation vs. uncompensated removal**              | Contribution of OBS weight compensation                           | **High** |
-| **Hybrid search with vs. without independent operator mutation** | Contribution of operator-switch flexibility                       | **High** |
-| **Fixed operator assignment vs. searchable assignment**          | Contribution of operator selection                                | **High** |
-| **Global KL vs. local reconstruction error**                     | Difference between global and local objectives                    | **Low** |
-| **Shared 5% ladder vs. architecture-aware ladder**               | Effect of compression allocation granularity                      | **Medium** |
-| **Evolutionary search configurations**                           | Sensitivity to population, offspring ($\lambda$), and generations | **Medium** |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------- | ------------ |
+| **Hybrid search with vs. without independent operator mutation** | Contribution of operator-switch flexibility                       | **High**     |
+| **Fixed operator assignment vs. searchable assignment**          | Contribution of operator selection                                | **High**     |
+| **Evolutionary search configurations**                           | Sensitivity to population, offspring ($\lambda$), and generations | **Medium**   |
+| **OBS with compensation vs. uncompensated removal**              | Contribution of OBS weight compensation                           | **Low**      |
+| **Global KL vs. local reconstruction error**                     | Difference between global and local objectives                    | **Low**      |
+| **Shared 5% ladder vs. architecture-aware ladder**               | Effect of compression allocation granularity                      | **Low**      |
 
 #### Ablation Priorities
 
-The first three ablations are directly tied to the central methodology.
+The first two ablations are directly tied to the central methodology.
 
 The medium-priority items are useful explorations, but should not automatically become mandatory experiments before their computational cost is understood.
 
@@ -855,27 +855,34 @@ Record the following for each experiment:
 
 Where applicable, report results across at least three independent random seeds.
 
-
-## VII. Unresolved Decisions and TODOs
+## **VII. Unresolved Decisions and TODOs**
 
 The following decisions should be finalized before the experimental methodology is considered frozen.
 
-| **Decision**                       | **Current Position**                                  | **Status** |
-| ---                                | ---                                                   | --- |
-| Final MAC reduction targets        | Proposed 20%, 30%, 40%                                | TODO |
-| MAC accounting convention          | Whole-model MACs; LM head inclusion must be specified | TODO |
-| Candidate compression ladder       | Shared 5% vs. architecture-aware                      | TODO |
-| Number of evolutionary generations | To be determined experimentally                       | TODO |
-| Population and offspring size      | To be determined experimentally                       | TODO |
-| Search-fitness dataset size        | To be finalized                                       | TODO |
-| Covariance calibration sample size | To be finalized                                       | TODO |
-| Final test context length          | To be finalized                                       | TODO |
-| Zero-shot benchmark subset         | Proposed five benchmarks; adviser confirmation        | TODO |
-| Number of random seeds             | At least three where applicable                       | Proposed |
-| Qwen2.5-1.5B inclusion             | Scaling extension                                     | Adviser approval |
-| SmolLM-1.7B inclusion              | Architecture generalization extension                 | Adviser approval |
-| Runtime evaluation protocol        | Prefill and decode measurements                       | TODO |
-| Additional ablations               | Based on feasibility and experimental findings        | TODO |
+| **Decision**                       | **Current Position**                                  | **Proposed Direction**                                                                                            | **Updated Status**          |
+| ---------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| Final MAC reduction targets        | Proposed 20%, 30%, 40%                                | Retain 20%, 30%, 40% as initial targets; verify feasibility using whole-model MAC accounting                      | Proposed                    |
+| MAC accounting convention          | Whole-model MACs; LM head inclusion must be specified | Whole-model MACs; include LM head, exclude embedding lookup, and calculate actual candidate MAC costs             | Conceptually resolved       |
+| Candidate compression ladder       | Shared 5% vs. architecture-aware                      | Architecture-aware ladder with actual MAC costs recorded for every candidate                                      | Direction selected          |
+| Number of evolutionary generations | To be determined experimentally                       | Determine through preliminary search experiments and convergence analysis                                         | Unresolved                  |
+| Population and offspring size      | To be determined experimentally                       | Determine through preliminary search experiments and computational feasibility                                    | Unresolved                  |
+| Search-fitness dataset size        | To be finalized                                       | Determine empirically through KL estimation stability and candidate-ranking consistency                           | Unresolved                  |
+| Covariance calibration sample size | To be finalized                                       | Determine empirically through covariance stability, numerical conditioning, and compression candidate consistency | Unresolved                  |
+| Final test context length          | To be finalized                                       | Initially investigate 2,048 tokens, subject to memory and evaluation feasibility                                  | Proposed                    |
+| Zero-shot benchmark subset         | Proposed five benchmarks; adviser confirmation        | Retain ARC-Easy, ARC-Challenge, PIQA, HellaSwag, and WinoGrande, subject to adviser confirmation                  | Adviser approval            |
+| Number of random seeds             | At least three where applicable                       | Retain at least three independent seeds where computationally feasible                                            | Proposed                    |
+| Qwen2.5-1.5B inclusion             | Scaling extension                                     | Consider reduced comparative evaluation if hardware feasibility permits                                           | Adviser approval            |
+| SmolLM-1.7B inclusion              | Architecture generalization extension                 | Consider reduced evaluation to investigate cross-architecture applicability                                       | Adviser approval            |
+| Runtime evaluation protocol        | Prefill and decode measurements                       | Measure prefill latency, decode latency, and tokens per second under controlled conditions                        | Proposed (Adviser approval) |
+| Additional ablations               | Based on feasibility and experimental findings        | Prioritize essential methodological ablations; select supplementary ablations based on feasibility                | Unresolved                  |
+
+**Distinction in the statuses:**
+
+- **Conceptually resolved:** We have established the methodological direction, although implementation details may remain.
+- **Direction selected:** We have chosen an approach, but its precise implementation still needs definition.
+- **Proposed:** We have a reasonable initial configuration that still needs validation.
+- **Unresolved:** We still need to investigate and decide.
+- **Adviser approval:** Requires confirmation before becoming a formal thesis commitment.
 
 ### Scope-Freezing Principle
 
