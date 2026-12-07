@@ -54,14 +54,15 @@ Status definitions:
 
 | ID  | Decision                 | Current decision / direction                                                                   | Status               |
 | --- | ------------------------ | ---------------------------------------------------------------------------------------------- | -------------------- |
-| M01 | MAC accounting scope     | Whole-model MACs                                                                               | Selected direction   |
-| M02 | LM head inclusion        | Include LM head in whole-model MAC accounting                                                  | Selected direction   |
-| M03 | Embedding lookup         | Exclude from MAC count                                                                         | Selected direction   |
-| M04 | Other operations         | Define consistent treatment of normalization, softmax, activations, and elementwise operations | Open                 |
-| M05 | MAC measurement workload | Fixed inference sequence length and workload                                                   | Open                 |
-| M06 | MAC reduction targets    | 20%, 30%, 40%                                                                                  | Proposed             |
-| M07 | Target feasibility       | Determine achievable whole-model reductions from candidate database                            | Empirical validation |
-| M08 | Budget matching          | Compare methods using realized rather than nominal MAC reductions                              | Decided              |
+| M01 | MAC accounting scope     | Whole-model counted linear-projection MACs (the primary budget)                                | Decided (locked 2026-12-07) |
+| M02 | LM head inclusion        | Included; 136,134,656 of 493,961,216 counted MACs per token (27.56%)                            | Decided (locked)     |
+| M03 | Embedding lookup         | Excluded (indexed read, not a matrix multiplication)                                            | Decided (locked)     |
+| M04 | Other operations         | Excluded: attention score QK^T, attention-weighted values, normalization, softmax, activations, RoPE, residual and elementwise operations | Decided (locked) |
+| M05 | MAC measurement workload | Per processed token position (T = 1); a reduction percentage is T-invariant under this convention | Decided (locked)     |
+| M06 | Counted-quantity name    | "counted linear-projection MACs per processed token", never the model's complete cost            | Decided (locked)     |
+| M07 | MAC reduction targets    | 10%, 20%, 30% of whole-model counted MACs (40% conditional)                                     | Proposed             |
+| M08 | Target feasibility       | Determine achievable whole-model reductions from the candidate database (required target-block reduction is 13.80 / 27.61 / 41.41 / 55.22%) | Empirical validation |
+| M09 | Budget matching          | Compare methods using realized rather than nominal MAC reductions                               | Decided              |
 
 ## **IV. Evolutionary search configuration**
 

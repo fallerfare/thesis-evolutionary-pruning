@@ -1303,7 +1303,10 @@ Test:
 4. Whole-model MAC accounting.
 5. Actual budget enforcement.
 
-The treatment of `lm_head` must also be explicitly documented.
+The treatment of `lm_head` is locked: its output projection is **included** in the counted MACs
+(136,134,656 of 493,961,216 per token, 27.56%), the embedding lookup is excluded, and the attention
+score and attention-weighted value products are excluded. The counted quantity is
+"counted linear-projection MACs per processed token", not the model's complete computational cost.
 
 ### **13.5 Attention forward validation**
 

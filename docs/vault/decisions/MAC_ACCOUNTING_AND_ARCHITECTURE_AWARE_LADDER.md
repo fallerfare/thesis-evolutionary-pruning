@@ -1,6 +1,28 @@
 # EvoHybrid-SLM: MAC Accounting Convention and Architecture-Aware Compression Ladder
 
-> **Purpose:** This document explains how computational cost should be counted in EvoHybrid-SLM, how that accounting interacts with the candidate compression ladder, and which decisions must be specified before the experimental methodology is frozen.
+> **Status: the accounting convention is LOCKED (2026-12-07).** It is binding for Chapter 3, the
+> implementation, and every reported number. The *ladder* sections (§7 and the corresponding rows of
+> §10) remain open.
+>
+> | Operation | Treatment |
+> | --- | --- |
+> | Q, K, V, O projections | Included |
+> | Gate, Up, Down projections | Included |
+> | LM head | Included |
+> | Embedding lookup | Excluded |
+> | Attention score `QK^T` | Excluded |
+> | Attention-weighted values | Excluded |
+> | Normalization, softmax, activation functions | Excluded |
+> | Elementwise operations, residual adds, RoPE, masking | Excluded |
+>
+> The resulting quantity is called **counted linear-projection MACs per processed token**. It is a
+> defined accounting metric, not a complete inference-cost measurement, and must never be described
+> as one. Per token for Qwen2.5-0.5B: target blocks 357,826,560; `lm_head` 136,134,656; whole model
+> 493,961,216 (target blocks = 72.44% of the counted total).
+>
+> **Purpose:** This document explains how computational cost is counted in EvoHybrid-SLM, how that
+> accounting interacts with the candidate compression ladder, and which ladder decisions must be
+> specified before the experimental methodology is frozen.
 >
 > - **Primary model:** Qwen2.5-0.5B
 > - **Compression operators:** OBS structured pruning and activation-whitened truncated SVD
@@ -24,7 +46,7 @@ A nominal label such as "30% compression" is not enough. It could mean:
 
 These quantities are different and must not be used interchangeably.
 
-The contract already requires actual candidate MAC costs and states that the total MAC budget must be based on actual model-level computational cost rather than nominal compression percentages. The precise accounting convention, including LM-head treatment, remains to be finalized.
+The contract already requires actual candidate MAC costs and states that the total MAC budget must be based on actual model-level computational cost rather than nominal compression percentages. The convention itself is now locked (see the status block above): linear projections per processed token, with `lm_head` included and the attention score and value products excluded.
 
 ## 2. What is a MAC?
 
@@ -71,7 +93,7 @@ where:
 - $M_i$ is the MAC cost of the selected candidate for target block/module $i$;
 - $M_{\text{fixed}}$ is the cost of model components that are not changed by the compression search, but are included in the accounting scope.
 
-**Proposed direction:** Define the primary budget as a reduction in **whole-model MACs**. Also report target-module MAC reduction as a diagnostic, so readers can see how much of the targeted computation was removed.
+**Locked (2026-12-07):** the primary budget is a reduction in **whole-model counted MACs**. Target-module MAC reduction is reported alongside it as a diagnostic, so readers can see how much of the targeted computation was removed.
 
 This is the more direct interpretation of a fixed computational budget for the model, and it avoids describing a target-module reduction as though it were the same reduction achieved by the entire model.
 
@@ -99,17 +121,17 @@ Thus, **30% target-module reduction is only 27% whole-model reduction** in this 
 
 The convention must state which forward-pass operations are counted. At minimum, the accounting specification should consider the following.
 
-| Component | Proposed treatment | Explanation |
+| Component | Treatment (locked 2026-12-07) | Explanation |
 | --- | --- | --- |
 | Attention Q/K/V/O projections | Include | Matrix multiplications; some projections may be structurally changed by compression |
-| Attention score calculation ($QK^\top$) | Include | Its cost depends on sequence length and attention dimensions |
-| Attention-weighted value calculation | Include | Its cost depends on sequence length and attention dimensions |
+| Attention score calculation ($QK^\top$) | **Exclude** | Neither operator modifies it, and counting it would make the reduction percentage depend on context length |
+| Attention-weighted value calculation | **Exclude** | Same reason; the operator scope is the projection matrices only |
 | MLP projections | Include | Matrix multiplications; these are target modules |
-| LM head / output projection | Include in whole-model count | Producing vocabulary logits requires computation even if its weights are tied to the input embeddings |
-| Input embedding lookup | Exclude from MAC count | It is an indexed lookup, not a dense matrix multiplication |
-| Normalization, activation, softmax, residual additions, elementwise operations | Exclude from the primary MAC total; document this convention | They consume runtime but are not counted as multiply–accumulate matrix operations here |
-| RoPE and masking operations | Exclude from the primary MAC total; document this convention | These are not dense matrix multiplications under this convention |
-| Other fixed model components | Include if they perform counted matrix multiplications in the defined forward workload | They belong in the denominator even if they are not compressed |
+| LM head / output projection | **Include** | Producing vocabulary logits requires computation even if its weights are tied to the input embeddings; it is 27.56% of the counted total |
+| Input embedding lookup | **Exclude** | It is an indexed lookup, not a dense matrix multiplication |
+| Normalization, activation, softmax, residual additions, elementwise operations | **Exclude** | They consume runtime but are not counted as multiply–accumulate matrix operations here |
+| RoPE and masking operations | **Exclude** | These are not dense matrix multiplications under this convention |
+| Other fixed model components | Include if they perform counted matrix multiplications | They belong in the denominator even if they are not compressed |
 
 ### 4.1 LM head and tied embeddings
 
@@ -117,14 +139,17 @@ The LM head deserves explicit treatment.
 
 Some language models share (tie) the input embedding matrix and output projection weights. Weight sharing reduces duplicated parameter storage, but it does **not** remove the computation required to project hidden states into vocabulary logits.
 
-Therefore, the proposed convention is:
+Therefore, the locked convention is:
 
 - Exclude the input embedding lookup from MACs.
-- Include the output projection when logits are computed.
-- Count the output projection once per token position for which logits are actually produced.
+- Include the output projection, counted once per processed token position.
 - Do not count the shared embedding weights twice as parameters or storage merely because they are used in two roles.
 
-The actual number of output positions depends on the workload. A full-sequence evaluation may compute logits at many positions, while generation prefill may compute only the final prompt position's logits in an optimized inference path. The MAC workload must specify which behavior is being counted.
+Qwen2.5-0.5B ties its input embedding to the output projection (`tie_word_embeddings: true`), so the
+weights are counted once as parameters while the projection's 136,134,656 MACs per token are counted
+in the budget. The per-token unit removes the earlier question of which logits positions a workload
+produces: one processed token position is one counted output projection, whatever the batch size,
+prompt length, or prefill/decode phase.
 
 ### 4.2 Fixed components and the denominator
 
@@ -132,21 +157,25 @@ Any included component that the search does not compress remains in the whole-mo
 
 This matters because fixed computation limits the maximum possible whole-model reduction. If a large share of the original model's MACs is outside the searchable attention and MLP modules, the target modules must deliver a larger local reduction to achieve a given whole-model target.
 
-Before adopting target reductions such as 20%, 30%, and 40%, calculate the achievable range using the actual Qwen2.5-0.5B architecture and candidate database.
+Before fixing target reductions such as 10%, 20%, 30%, and 40%, calculate the achievable range using the actual Qwen2.5-0.5B architecture and the finished candidate ladder.
 
-## 5. MAC cost depends on the inference workload
+## 5. Why the budget is stated per token
 
-A model does not have one workload-independent MAC count. The count depends on such conditions as:
+Under the locked convention the counted quantity has no workload parameter. The embedding lookup is
+excluded and the attention score and attention-weighted value products are excluded, so every
+remaining operation — the six per-layer projections and the output projection — costs
+`T · d_in · d_out` for `T` processed token positions. Numerator and denominator both scale with `T`,
+so a reduction percentage is invariant to batch size, prompt length, and prefill/decode phase. That
+is why the budget is stated per token and why no reference sequence length is needed to define it.
 
-- batch size;
-- prompt or sequence length;
-- whether the workload is prefill or decode;
-- how many token positions produce logits;
-- attention implementation and whether causal masking avoids computing masked positions.
+Two consequences must be stated in the thesis:
 
-For example, linear projections scale approximately linearly with the number of processed token positions. Full self-attention score and value operations have a sequence-length-dependent cost that grows approximately quadratically with sequence length during full-sequence prefill.
-
-Consequently, the contract should define a **reference MAC workload** for the primary budget comparison. All methods must use that same workload and counting implementation.
+- **The percentage is not a speed-up claim.** The excluded attention terms grow quadratically with
+  sequence length during prefill, and runtime also depends on kernels, memory traffic, and the
+  overhead of two factorized multiplications, so latency and throughput are measured separately
+  under a fixed workload.
+- **The count is a defined metric, not the model's complete computational cost.** It is reported as
+  "counted linear-projection MACs per processed token" wherever it appears.
 
 ### 5.1 Prefill and decode
 
@@ -155,11 +184,14 @@ Autoregressive inference has two distinct phases:
 - **Prefill:** process the prompt, typically with many token positions in parallel.
 - **Decode:** process newly generated tokens incrementally while attending to the available context (often using a KV cache).
 
-Their operation counts differ. A MAC budget based on prefill should not be presented as though it were a complete decode-workload count.
+Their operation counts differ, which is exactly why the budget is stated per token: one processed
+token position costs the same counted MACs in either phase. Phase affects the runtime measurement,
+not the budget. Prefill latency, decode latency, and tokens per second are reported separately under
+a fixed workload (input length, generation length, batch size, data type, warm-up), as specified in
+`CONTRACT.md` §III.D.4.
 
-**Proposed direction:** Choose one clearly specified reference workload for the primary whole-model MAC constraint. Report prefill and decode runtime separately under controlled conditions in the runtime evaluation. If the thesis later chooses to report both prefill and decode MACs, define each separately rather than combining them into one ambiguous number.
-
-The final reference sequence length and exact logits policy remain open decisions. They should be coordinated with the evaluation context-length decision.
+Nothing in the MAC budget now depends on the evaluation context length. The context length is fixed
+for KL and perplexity comparability, not for the accounting.
 
 ## 6. How OBS and whitened SVD change MAC costs
 
@@ -281,7 +313,7 @@ Potential limitations:
 - candidate density and computational cost need to be controlled;
 - fairness must be established through actual MAC matching, not by pretending that each module has identical ladder steps.
 
-### 7.3 Proposed direction: architecture-aware ladder
+### 7.3 Selected direction: architecture-aware ladder
 
 The user has selected the **architecture-aware ladder** as the intended direction.
 
@@ -365,85 +397,76 @@ A baseline must not be credited with a target reduction based only on its nomina
 
 For uniform allocation, "uniform" should describe the allocation rule, not override actual cost accounting. Applying the same nominal percentage to every module does not guarantee a particular whole-model reduction.
 
-## 9. Proposed accounting procedure
+## 9. Accounting procedure under the locked convention
 
 A reproducible implementation can follow this sequence:
 
-1. **Define the reference workload.** Fix batch size, sequence/prompt length, prefill/decode phase, and logits positions counted.
+1. **Fix the unit.** One processed token position. No batch size, sequence length, or phase enters the count, because every included operation scales with the number of token positions.
 2. **Count the dense model.** Calculate the MACs of all included operations using actual Qwen2.5-0.5B module dimensions and the same counting rules.
 3. **Separate target and fixed costs.** Identify searchable attention/MLP components and included uncompressed components.
 4. **Generate architecture-aware candidates.** Generate valid OBS structural configurations and whitened SVD ranks for each applicable target module.
-5. **Calculate each candidate's cost.** Use the actual resulting matrix/factor dimensions and the reference workload.
+5. **Calculate each candidate's cost.** Use the actual resulting matrix/factor dimensions under the locked cost function.
 6. **Validate executable shapes.** Confirm that the stored representation corresponds to the operations the compressed model will actually execute.
 7. **Build complete allocations.** Sum candidate costs plus fixed costs for each chromosome.
 8. **Enforce the budget.** Reject, repair, or otherwise handle allocations that exceed the defined budget, according to the finalized search implementation.
-9. **Evaluate all methods consistently.** Use the same accounting function and workload for every baseline and search method.
+9. **Evaluate all methods consistently.** Use the same accounting function for every baseline and search method.
 10. **Report realized values.** Report target reduction, realized whole-model reduction, target-module reduction, and any budget mismatch.
 
 A useful sanity check is that selecting the dense/original candidate for every target module should reproduce the dense model's counted MAC total (within any explicitly documented counting convention).
 
 ## 10. Decisions to finalize
 
-The table distinguishes requirements already present in the contract from proposed resolutions and decisions that remain open.
+Rows marked **LOCKED** were adopted on 2026-12-07 and are binding; the remaining rows are still open.
 
-| Decision                      | Current position / proposed direction                                                      | Status                                            |
-| ----------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------- |
-| Primary accounting scope      | Whole-model MACs for the main budget                                                       | **Proposed; finalize**                            |
-| Target-module MACs            | Also report as a diagnostic                                                                | **Proposed**                                      |
-| LM head                       | Include output-projection MACs when logits are computed                                    | **Proposed; specify workload**                    |
-| Input embedding lookup        | Exclude from MAC count                                                                     | **Proposed**                                      |
-| Tied embeddings               | Count output projection computation once where used; do not double-count shared parameters | **Proposed**                                      |
-| Fixed uncompressed components | Include their counted MACs in the whole-model total and denominator                        | **Required by whole-model accounting; enumerate** |
-| Non-matrix operations         | Exclude from primary MAC total and state exclusions                                        | **Proposed convention**                           |
-| MAC vs FLOP convention        | Use MACs consistently; do not mix FLOPs into MAC totals                                    | **Recommended specification**                     |
-| Reference workload            | Fix batch, sequence length, prefill/decode phase, and logits policy                        | **TODO**                                          |
-| Attention MAC formula         | Define whether causal masking is counted as theoretical useful work or actual kernel work  | **TODO**                                          |
-| Candidate ladder              | Architecture-aware levels based on feasible module dimensions/ranks                        | **User-selected direction; formalize**            |
-| Candidate granularity         | Decide number/spacing of feasible levels per module/operator                               | **TODO**                                          |
-| OBS MAC cost                  | Count the compact structurally pruned dimensions actually executed                         | **Required; implement and validate**              |
-| SVD MAC cost                  | Count both factor multiplications using actual factor shapes                               | **Required; implement and validate**              |
-| Candidate database fields     | Store dimensions, representation, and actual MAC cost                                      | **Required in substance; schema to finalize**     |
-| Budget definition             | Maximum permitted whole-model MAC cost for a target reduction                              | **Proposed**                                      |
-| Budget matching               | Define tolerance / nearest-feasible comparison policy                                      | **TODO**                                          |
-| Maximum achievable reduction  | Calculate from fixed cost and feasible candidate limits before fixing target percentages   | **TODO**                                          |
-| Baseline accounting           | Same MAC function/workload for every baseline                                              | **Required by fair comparison**                   |
-| Final reduction targets       | Proposed 20%, 30%, 40% in the contract                                                     | **Still TODO; check feasibility**                 |
+| Decision | Current position | Status |
+| --- | --- | --- |
+| Primary accounting scope | Whole-model counted linear-projection MACs | **LOCKED** |
+| Target-module MACs | Also reported as a diagnostic | **LOCKED** |
+| LM head | Included, 136,134,656 per token (27.56%) | **LOCKED** |
+| Input embedding lookup | Excluded from the count | **LOCKED** |
+| Attention score and attention-weighted values | Excluded from the count | **LOCKED** |
+| Tied embeddings | Count the projection once per token; do not double-count the shared weights | **LOCKED** |
+| Non-matrix operations (normalization, activations, softmax, RoPE, elementwise) | Excluded, and the exclusions stated in the thesis | **LOCKED** |
+| MAC vs FLOP convention | MACs only; no FLOPs mixed into the totals | **LOCKED** |
+| Counted-quantity name | "counted linear-projection MACs per processed token" | **LOCKED** |
+| Reference workload for the budget | Per processed token position; a reduction percentage is T-invariant | **LOCKED** |
+| Fixed uncompressed components | Their counted MACs stay in the whole-model denominator | **Required; enumerate in the chapter** |
+| Candidate ladder | Rung parametrized by realized block-MAC reduction, both operators placed on it | **Direction selected; granularity open** |
+| Candidate granularity | Number and spacing of rungs per block type | **Open; empirical** |
+| OBS MAC cost | Count the compact dimensions actually executed | **Required; implement and validate** |
+| SVD MAC cost | Count both factor multiplications from the factor shapes; store truncated at the deepest rung | **Required; implement and validate** |
+| Candidate database fields | Dimensions, representation, realized MACs, local error | **Required; schema to finalize** |
+| Budget definition | Maximum permitted whole-model counted MACs for a target reduction | **LOCKED** |
+| Budget matching | Tolerance and nearest-feasible comparison policy | **Open** |
+| Maximum achievable reduction | Calculate from the finished ladder before fixing the 40% target | **Open; empirical** |
+| Final reduction targets | 10%, 20%, 30% whole-model (40% conditional) | **Proposed; needs adviser sign-off** |
+| Baseline accounting | One MAC function for every baseline and condition | **LOCKED** |
 
-## 11. Recommended provisional decisions
+## 11. Locked decisions (adopted 2026-12-07)
 
-For the next contract revision, the following wording is a defensible provisional direction. It should not be treated as adviser-approved or fully frozen until the open workload and matching details are specified.
+1. **Whole-model counted MACs are the primary computational constraint.**
+2. **`lm_head` is included**; the input embedding lookup is excluded.
+3. **The attention score product `QK^T` and the attention-weighted value product are excluded.**
+4. Normalization, activation functions, softmax, RoPE, masking, residual additions and other
+   elementwise operations are excluded, and the exclusions are stated in the thesis.
+5. **The unit is one processed token position**, so a reduction percentage is independent of
+   batch size, sequence length, and prefill/decode phase.
+6. The quantity is called **"counted linear-projection MACs per processed token"** and is never
+   described as the model's complete computational cost or as a speed-up measurement.
+7. Every candidate's MAC cost is computed from its executable shapes, and one accounting function
+   is used for every method.
+8. Target-module and whole-model reductions are both reported, each next to its target.
 
-1. **Use whole-model MAC reduction as the primary computational constraint.**
-2. **Include the LM-head output projection** in whole-model MAC accounting whenever its logits computation is part of the defined workload; exclude the input embedding lookup.
-3. **Include all other counted fixed components** in the whole-model denominator, even when they are not searchable or compressed.
-4. **Use an architecture-aware candidate ladder**, with feasible OBS structures and SVD ranks determined per module.
-5. **Calculate actual MACs for every candidate** from the resulting executable dimensions and factor shapes.
-6. **Use one shared MAC accounting function and reference workload** across all methods.
-7. **Report target-module and whole-model reductions separately.**
-8. **Treat target MAC reductions as budget ceilings**, report realized reductions, and establish a matching tolerance before claiming matched-budget comparisons.
-9. **Check the maximum achievable whole-model reduction** before finalizing the proposed 20%, 30%, and 40% targets.
+Still open, and not covered by this lock: the ladder's granularity and rung parametrization (§7),
+the budget-matching tolerance and comparison procedure (§8.1), the maximum achievable reduction
+measured from the finished ladder, and the final sign-off on the 10%, 20%, 30% targets.
 
-## 12. Suggested contract replacement text
+## 12. Where the locked wording lives
 
-The following is a proposed replacement/extension for the existing **IV.D. MAC Budget and Compression Ladder** section. It incorporates the chosen architecture-aware direction while leaving unresolved numerical details explicit.
-
-### D. MAC Budget and Architecture-Aware Candidate Ladder
-
-All methods must be compared under a shared **whole-model MAC budget**. The primary MAC reduction is defined as
-
-$$R_{\mathrm{MAC}} = \frac{\mathrm{MAC}_{\mathrm{dense}} - \mathrm{MAC}_{\mathrm{compressed}}}{\mathrm{MAC}_{\mathrm{dense}}} \times 100.$$
-
-The whole-model count includes the MACs of the compressed attention and MLP modules and all other included model operations under a fixed reference workload. The LM-head output projection is proposed to be included whenever logits are computed by that workload; the input embedding lookup is excluded from the MAC count. The exact operation-inclusion policy, reference sequence length, prefill/decode phase, batch size, and logits policy must be specified before the accounting convention is frozen.
-
-The candidate database will use an **architecture-aware compression ladder**. Candidate levels will be generated from the feasible structural dimensions of each target module and the valid ranks of its OBS and whitened SVD representations. Identical nominal compression percentages will not be assumed to produce identical MAC savings across modules or operators.
-
-Each candidate must record its operator, target module, resulting representation and dimensions, compression level, local reconstruction error, and actual MAC cost under the reference workload. OBS costs must reflect the compact structural dimensions actually executed; SVD costs must include both factorized matrix multiplications. Zeroing entries while retaining the original dense dimensions must not be counted as a structural MAC reduction.
-
-For a complete chromosome, the compressed whole-model MAC count is the sum of the selected candidate costs and the included fixed-component costs. Evolutionary search minimizes model-level KL divergence subject to the whole-model MAC budget. The same accounting function and workload must be used for every baseline and search method.
-
-The proposed 20%, 30%, and 40% targets remain provisional until the maximum achievable whole-model reduction is calculated. Since discrete candidate choices may not produce an exact target, the methodology must define a budget ceiling and a MAC-matching tolerance or nearest-feasible comparison procedure. Every result must report both target and realized whole-model MAC reduction, with target-module reduction reported separately.
-
----
+The binding wording is in `docs/vault/CONTRACT.md` §IV.D, and the summary is in `AGENTS.md`
+("Model and budget"). This section previously carried a duplicate draft of that text; it was removed
+so that the convention is maintained in one place. If the convention ever changes, edit `CONTRACT.md`
+first and then this document's status block — never the reverse.
 
 ## References and further reading
 

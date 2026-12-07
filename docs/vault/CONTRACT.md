@@ -102,6 +102,11 @@ where $R$ represents the realized reduction in total model MACs.
 
 These are proposed experimental targets, not finalized contract values.
 
+**Open decision (flagged 2026-12-07):** `AGENTS.md` and `0_DECISION_MATRIX.md` carry 10%, 20%, and 30%
+of whole-model counted MACs with 40% conditional, while this section lists 20%, 30%, and 40%. Chapter 3 is
+drafted on 10%, 20%, and 30%. One set has to be adopted before the adviser reads the chapter; see
+`docs/misc/CHAPTER3_DECISION_GUIDE.md`, P0 item 3.
+
 | **Experiment**         | **Description**                                  | **Answers** |
 | ---                    | ---                                              | --- |
 | **Dense baseline**     | Original uncompressed model                      | Reference |
@@ -297,7 +302,8 @@ Report:
 - Actual realized MAC reduction.
 - MAC reduction of the searched modules.
 - Whole-model MAC reduction.
-- Whether the LM head is included in the accounting.
+- Whether the LM head is included in the accounting (locked: it is; `lm_head` is 27.56% of the
+  counted whole-model total, and the target blocks are 72.44%).
 
 The distinction between targeted and realized reduction is important because the contract constrains actual total model MACs, not nominal compression levels.
 
@@ -676,6 +682,18 @@ The purpose is to allow evolutionary search to select among already generated ca
 
 All methods must operate under a shared total MAC constraint.
 
+**The accounting convention is locked (2026-12-07).** "MAC" in this thesis means
+**counted linear-projection MACs per processed token** — a defined accounting metric, not a
+complete inference-cost measurement, and never to be described as one. The count includes the
+query, key, value, and output projections, the gate, up, and down projections, and the `lm_head`
+output projection. It excludes the embedding lookup, the attention score product `QK^T`, the
+attention-weighted value product, normalization, activation functions, softmax, rotary position
+embedding, residual additions, masking, and other elementwise operations. Because every included
+operation scales with the number of processed token positions, a reduction percentage is
+independent of sequence length and phase, so the budget is stated per token. For Qwen2.5-0.5B the
+counted total is 493,961,216 per token, of which the target attention and MLP blocks are
+357,826,560 (72.44%) and `lm_head` is 136,134,656 (27.56%).
+
 The candidate database must provide a common basis for comparing compression configurations.
 
 Two possible ladder strategies remain under consideration:
@@ -862,7 +880,7 @@ The following decisions should be finalized before the experimental methodology 
 | **Decision**                       | **Current Position**                                  | **Proposed Direction**                                                                                            | **Updated Status**          |
 | ---------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | --------------------------- |
 | Final MAC reduction targets        | Proposed 20%, 30%, 40%                                | Retain 20%, 30%, 40% as initial targets; verify feasibility using whole-model MAC accounting                      | Proposed                    |
-| MAC accounting convention          | Whole-model MACs; LM head inclusion must be specified | Whole-model MACs; include LM head, exclude embedding lookup, and calculate actual candidate MAC costs             | Conceptually resolved       |
+| MAC accounting convention          | Locked: counted linear-projection MACs per token; `lm_head` included, attention score/value products and embedding lookup excluded | Whole-model counted MACs, 493,961,216 per token for Qwen2.5-0.5B; target blocks 72.44% of the total                          | Locked (2026-12-07)         |
 | Candidate compression ladder       | Shared 5% vs. architecture-aware                      | Architecture-aware ladder with actual MAC costs recorded for every candidate                                      | Direction selected          |
 | Number of evolutionary generations | To be determined experimentally                       | Determine through preliminary search experiments and convergence analysis                                         | Unresolved                  |
 | Population and offspring size      | To be determined experimentally                       | Determine through preliminary search experiments and computational feasibility                                    | Unresolved                  |
