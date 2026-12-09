@@ -1,0 +1,152 @@
+{
+  "schema_version": 2,
+  "model": {
+    "id": "Qwen/Qwen2.5-0.5B",
+    "revision": "060db6499f32faf8b98477b0a26969ef7d8b9987",
+    "dtype": "bfloat16"
+  },
+  "accounting": {
+    "unit": "whole_model_counted_linear_macs_per_token"
+  },
+  "build": {
+    "layers": null,
+    "blocks": {
+      "attention": {
+        "matrices": [
+          "q_proj",
+          "o_proj"
+        ],
+        "fixed": [
+          "k_proj",
+          "v_proj"
+        ]
+      },
+      "mlp": {
+        "matrices": [
+          "gate_proj",
+          "up_proj",
+          "down_proj"
+        ]
+      }
+    },
+    "calibration": {
+      "source": "wikitext2",
+      "seq_len": 512,
+      "n_cov": 128,
+      "n_diag": 16,
+      "n_fitness": 64,
+      "n_test": 40,
+      "split_seed": 0,
+      "damp": 0.01
+    },
+    "ladder": {
+      "mlp_prune": {
+        "rung_unit": "channels_removed",
+        "rungs": [
+          0,
+          480,
+          960,
+          1440,
+          1920,
+          2400,
+          2880,
+          3360,
+          3648
+        ],
+        "min_kept_channels": 1216
+      },
+      "attention_prune": {
+        "rung_unit": "query_heads_removed",
+        "rungs": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "min_kept_heads": 2,
+        "head_step": 1,
+        "granularity": "one_query_head",
+        "mapping": "explicit_original_query_to_kv",
+        "mapping_version": 1,
+        "note": "Selected D1 direction; custom HF-native mapping must pass dense, uneven-pruned, and KV-cache equivalence tests"
+      },
+      "svd": {
+        "rank_rule": "match_prune_rung_macs",
+        "matched_to": "prune_rungs",
+        "min_rank": 8,
+        "scope": {
+          "attention": [
+            "q_proj",
+            "o_proj"
+          ],
+          "mlp": [
+            "gate_proj",
+            "up_proj",
+            "down_proj"
+          ]
+        }
+      }
+    },
+    "storage": {
+      "dtype": "bfloat16",
+      "max_disk_gb": 5.0
+    }
+  },
+  "search": {
+    "targets": [
+      0.1,
+      0.2,
+      0.3
+    ],
+    "conditional_targets": [
+      0.4
+    ],
+    "budget_band_delta": 0.005,
+    "strategy": "hybrid",
+    "lambda": 16,
+    "generations": 200,
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "p_op_switch": 0.3,
+    "patience": 40,
+    "fitness": {
+      "split": "fitness",
+      "n_seqs": 32,
+      "context_len": 256,
+      "batch_size": 4,
+      "cache_dtype": "float16",
+      "cache_device": "cpu"
+    },
+    "allocation_repair": true,
+    "uniform_operator_rule": "proxy"
+  },
+  "evaluation": {
+    "test": {
+      "split": "test",
+      "n_windows": 40,
+      "context_len": 512,
+      "batch_size": 2
+    },
+    "metrics": [
+      "test_kl",
+      "test_perplexity"
+    ],
+    "zero_shot": null
+  },
+  "runtime": {
+    "checkpoint_every": 10,
+    "profile": true
+  }
+}

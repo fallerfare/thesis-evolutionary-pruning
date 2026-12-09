@@ -30,6 +30,7 @@ outputs/databases/
 outputs/checkpoints/
 outputs/logs/
 outputs/results/
+outputs/runtime/
 
 # Local datasets and calibration text
 data/

@@ -167,3 +167,21 @@ There are three particularly important distinctions:
 1. **Methodological commitments are largely established.** We already know what operators, curvature approximation, search objective, and evolutionary strategy we intend to use.
 2. **Experimental parameters remain open.** Sample sizes, generations, population, and context length require practical validation.
 3. **Scope extensions require approval.** Larger models and additional architecture evaluation should not become implicit requirements.
+
+## **Implementation status after alignment-v2 (2026-12-09)**
+
+This section records implementation evidence only; it does not approve an open decision.
+
+|ID|Alignment-v2 status|Evidence / what changes if the decision changes|
+|---|---|---|
+|C11/C12|Implemented|Block-level architecture-aware ladder and actual-MAC metadata (`database.info`, accounting tests). Any ladder change rebuilds the database.|
+|D1|Selected direction implemented; approval gate|One-query-head rungs with an explicit original query-to-KV map; dense/uneven/KV-cache equivalence passes on the installed HF Qwen2 path. A strict stock-forward reading still needs adviser approval. Rebuild if the rung granularity changes.|
+|D3/D4|Provisional values implemented|Probe ladder: MLP 480-channel steps + 3648 cap, attention 1-head steps, SVD ranks solved to the prune MACs, minima 1216 channels / 2 heads. Storage 3.95 GB. Changing rungs/minima rebuilds the database; the built envelope is 0.5433 whole-model.|
+|D8|0.5 pp band implemented|Integer band enforced in every mutation; 10k-mutation fuzz test. A wider delta changes `search_hash`, not the database.|
+|D9|`uniform_operator_rule` is configurable|Truthful 20-generation probe at 20%: proxy prior starts all-SVD at KL 2.865 and reaches 1.327; fixed-rule prior starts at 0.567 and reaches 0.493. Default remains `proxy`; the option is search-time and hash-visible.|
+|D2/D5/D7|Not frozen|Targets 10/20/30 (40 conditional), 512-token test context, and 16/200 are configured but the pre-study and 3-seed grid have not been run. The 10-generation profile predicts ~0.82 h/run at 16/200.|
+
+Uniform/fixed-rule static arms use a minimal single-block rung repair to enter the 0.5 pp band because
+one rung on every block of a type moves the whole model by 0.42 pp (MLP) or 0.56 pp (attention).
+`search.allocation_repair=false` makes the pipeline fail loudly instead. This interpretation needs a
+sentence in Chapter 3 and adviser sign-off.
