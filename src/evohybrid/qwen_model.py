@@ -33,6 +33,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+from .adapters import adapter_for
 from .algorithm import DBEntry, ModuleSpec
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -68,20 +69,27 @@ class ModuleHandle:
 
 def discover_modules(model: nn.Module, kinds: Dict[str, KindConfig] = DEFAULT_KINDS,
                      layers: Optional[Sequence[int]] = None) -> List[ModuleHandle]:
-    """One ModuleHandle per (decoder layer, searched kind), in chromosome order."""
+    """One ModuleHandle per (decoder layer, searched kind), in chromosome order.
+    Layer count and module paths come from the model adapter (adapters.py)."""
+    adapter = adapter_for(model)
     handles: List[ModuleHandle] = []
-    for l, layer in enumerate(model.model.layers):
-        if layers is not None and l not in layers:
+    for i in range(adapter.n_layers):
+        if layers is not None and i not in layers:
             continue
+        paths = adapter.linear_paths(i)
         for kind, kc in kinds.items():
-            parent = getattr(layer, kc.attr_path[0])
-            lin = getattr(parent, kc.attr_path[1])
+            if kind not in paths:
+                raise KeyError(f"adapter {type(adapter).__name__} has no linear named {kind!r}")
+            path = paths[kind]
+            if not path.endswith(f"{kc.attr_path[0]}.{kc.attr_path[1]}"):
+                raise ValueError(f"{kind}: adapter path {path} disagrees with attr_path {kc.attr_path}")
+            lin = model.get_submodule(path)
             if not isinstance(lin, nn.Linear):
-                raise TypeError(f"layer {l} {kind}: expected nn.Linear, got {type(lin).__name__} "
+                raise TypeError(f"layer {i} {kind}: expected nn.Linear, got {type(lin).__name__} "
                                 "(model already wrapped?)")
-            spec = ModuleSpec(f"L{l}.{kind}", kc.block_type, lin.out_features, lin.in_features,
+            spec = ModuleSpec(f"L{i}.{kind}", kc.block_type, lin.out_features, lin.in_features,
                               kc.allowed_ops, kc.default_op)
-            handles.append(ModuleHandle(spec, f"model.layers.{l}.{kc.attr_path[0]}.{kc.attr_path[1]}", lin))
+            handles.append(ModuleHandle(spec, path, lin))
     if not handles:
         raise ValueError("No searchable modules found (check --layers).")
     return handles
@@ -191,7 +199,7 @@ def collect_hessians(model: nn.Module, linears: Dict[str, nn.Linear], ids: torch
         return hook
 
     handles = [l.register_forward_pre_hook(make_hook(n)) for n, l in linears.items()]
-    body = getattr(model, "model", model)
+    body = adapter_for(model).body(model)
     try:
         for i in range(0, ids.shape[0], batch_size):
             body(input_ids=ids[i:i + batch_size].to(device).long(), use_cache=False)

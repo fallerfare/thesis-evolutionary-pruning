@@ -297,10 +297,11 @@ class SearchResult:
 def evolve(problem: SearchProblem, fitness_fn: FitnessFn,
            generations: int = 200, lam: int = 16, seed: int = 0,
            patience: Optional[int] = None, log_every: int = 0,
-           callback: Optional[Callable[[int, Chromosome, float, List[float]], None]] = None
+           callback: Optional[Callable[[int, Chromosome, float, List[float], int], None]] = None
            ) -> SearchResult:
-    """`callback(gen, parent, parent_fitness, history)` is invoked after every
-    generation (used for checkpointing long runs)."""
+    """`callback(gen, parent, parent_fitness, history, n_unique_evals)` is invoked
+    after every generation (used for checkpointing long runs).  `n_unique_evals`
+    is the same counter that the log and the final SearchResult report."""
     rng = np.random.default_rng(seed)
     cache: Dict[bytes, float] = {}
     t0 = time.time()
@@ -334,7 +335,7 @@ def evolve(problem: SearchProblem, fitness_fn: FitnessFn,
             print(f"  gen {gen:3d}  fitness {parent_fit:.5f}  "
                   f"({len(cache)} unique evals, {time.time() - t0:.0f}s)", flush=True)
         if callback is not None:
-            callback(gen, parent, parent_fit, history)
+            callback(gen, parent, parent_fit, history, len(cache))
         if patience is not None and stale >= patience:
             break
 
@@ -500,9 +501,9 @@ def main(argv=None):
         "p_op_switch": args.p_op_switch,
     }
 
-    def checkpoint(gen, parent, parent_fit, history):
+    def checkpoint(gen, parent, parent_fit, history, n_unique_evals):
         if args.checkpoint_every and gen % args.checkpoint_every == 0:
-            partial = SearchResult(parent, parent_fit, history, -1, gen)
+            partial = SearchResult(parent, parent_fit, history, n_unique_evals, gen)
             with open(args.out, "w") as f:
                 json.dump(result_to_dict(problem, partial, meta, status="running"), f, indent=2)
 
