@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Course index | EvoHybrid-SLM Study Guide</title>
+    <link rel="stylesheet" href="assets/textbook.css">
+    <script defer src="assets/search-index.js"></script>
+    <script defer src="assets/textbook.js"></script>
+</head>
+<body>
+    <a class="skip" href="#main">Skip to lesson</a>
+    <header class="top">
+        <a class="brand" href="index.html">EvoHybrid-SLM</a>
+        <nav aria-label="Tools">
+            <a href="coverage.html">Progress</a>
+            <button type="button" id="theme">Dark mode</button>
+        </nav>
+    </header>
+    <div class="layout">
+        <aside aria-label="Study guide navigation">
+            <label for="search">Search the textbook</label>
+            <input id="search" type="search" placeholder="Try “rank” or “test KL”" autocomplete="off"
+                   aria-controls="search-results">
+            <ul id="search-results" class="search-results" aria-live="polite" hidden></ul>
+            <h2>Course contents</h2>
+            <nav class="course-nav" aria-label="Course contents"><ul><li><a href="index.html" aria-current="page">Course index</a></li><li><a href="01_pipeline_foundations.html"><span>01</span>Pipeline foundations</a></li><li><a href="02_compression_operators.html"><span>02</span>Mathematical compression operators</a></li><li><a href="03_evolutionary_search.html"><span>03</span>MAC allocation and evolutionary search</a></li><li><a href="04_model_evaluation.html"><span>04</span>Model reconstruction and evaluation</a></li><li><a href="05_validation_optimization.html"><span>05</span>Validation and memory optimization</a></li><li><a href="06_experimental_methodology.html"><span>06</span>Reproducible experiments</a></li><li><a href="07_complete_pipeline.ipynb"><span>07</span>Integration notebook</a></li><li><a href="coverage.html">Progress and coverage</a></li></ul></nav>
+            <h2 class="part">On this page</h2><nav class="section-nav" aria-label="On this page"><ul><li><a href="#course">Course sequence</a></li><li><a href="#setup">Notebook setup</a></li><li><a href="#workflow">Study workflow</a></li></ul></nav>
+        </aside>
+        <main id="main">
+            
+<header class="hero">
+    <h1>EvoHybrid-SLM study guide</h1>
+    <p>Build a compression research pipeline from tensor operations to reproducible, MAC-constrained experiments.</p>
+    <div class="actions"><a class="button" href="01_pipeline_foundations.html">Start Phase 1</a>
+    <a href="#setup">Set up the notebooks</a></div>
+    <figure>
+        <figcaption class="figure-title">Qwen2.5-0.5B projection budget</figcaption>
+        <div class="stack" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="stack-labels"><span>Attention 8.92%</span><span>MLP 63.52%</span><span>LM head 27.56%</span></div>
+    </figure>
+</header>
+<article class="chapter">
+    <section id="course"><h2>Course sequence</h2>
+    <p>Allow about 72 hours for all six phases, including independent programming exercises and the capstone.</p>
+    <ol class="course-list">
+<li><strong>01</strong><div><a href="01_pipeline_foundations.html">Pipeline foundations</a>
+<p>Follow a token window from module discovery to a serialized, selectable block candidate.</p></div><span class="hours">19 hours</span></li>
+
+<li><strong>02</strong><div><a href="02_compression_operators.html">Mathematical compression operators</a>
+<p>Derive joint OBS compensation and activation-weighted SVD, then turn their outputs into executable block candidates.</p></div><span class="hours">18 hours</span></li>
+
+<li><strong>03</strong><div><a href="03_evolutionary_search.html">MAC allocation and evolutionary search</a>
+<p>Derive every counted projection and enforce the actual budget after each discrete search move.</p></div><span class="hours">13 hours</span></li>
+
+<li><strong>04</strong><div><a href="04_model_evaluation.html">Model reconstruction and evaluation</a>
+<p>Install executable candidates, then measure search and held-out quality on separate token windows.</p></div><span class="hours">7 hours</span></li>
+
+<li><strong>05</strong><div><a href="05_validation_optimization.html">Validation and memory optimization</a>
+<p>Use independent reference computations to validate algorithms and reduce memory without changing the metrics.</p></div><span class="hours">7 hours</span></li>
+
+<li><strong>06</strong><div><a href="06_experimental_methodology.html">Reproducible experiments</a>
+<p>Record the experiment, compare paired seeds and connect the six lessons in a complete toy pipeline.</p></div><span class="hours">8 hours</span></li>
+</ol>
+    <p><a href="07_complete_pipeline.ipynb">Integration notebook</a> · <a href="solutions/07_complete_pipeline_solutions.ipynb">Capstone reference</a> ·
+    <a href="coverage.html">Progress and coverage tracker</a></p></section>
+    <section id="setup"><h2>Notebook setup</h2>
+    <p>Use a Python environment with CPU-capable PyTorch. The attention examples target Transformers 4.57.1.
+    Install the dependencies in that environment and start JupyterLab from the repository root.
+    Open the notebook in this folder and select that environment’s Python kernel.</p>
+    <div class="code"><header><span>Terminal</span><button type="button" data-copy>Copy code</button></header><pre><code><span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">pip</span> <span class="n">install</span> <span class="n">torch</span> <span class="s2">"transformers==4.57.1"</span> <span class="n">numpy</span> <span class="n">safetensors</span> <span class="n">matplotlib</span> <span class="n">jupyterlab</span> <span class="n">ipykernel</span>
+<span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">jupyterlab</span>
+</code></pre></div>
+    <p>The notebooks initialize miniature models locally. The optional pretrained inspection cell accepts an existing local model directory.
+    Open this HTML file directly in a browser. The textbook, search, equation rendering and interactive examples use local files.</p>
+    </section>
+    <section id="workflow"><h2>Study workflow</h2>
+    <ol class="flow" aria-label="Data flow"><li><span>Read the textbook</span></li><li><span>Predict inputs and shapes</span></li><li><span>Run the lesson</span></li><li><span>Write your solution</span></li><li><span>Check coverage</span></li></ol>
+    <p>Run the worked cells, then attempt the exercise cells before opening the solutions. Write down why each assertion should hold.
+    Use the final notebook to rebuild the pipeline, and the capstone reference to check your architecture and outputs.</p>
+    <p>The repository contract governs the real experiment. The teaching fixtures use smaller model dimensions, short windows and short searches.
+    Consult the decision matrix for unsettled ladder and budget settings.</p></section>
+</article>
+
+            <footer>Sources for the study guide:
+                <a href="../AGENTS.md">Design contract</a> ·
+                <a href="../docs/vault/CONTRACT.md">Thesis contract</a> ·
+                <a href="../docs/vault/PIPELINE.md">Prototype pipeline</a> ·
+                <a href="../docs/vault/decisions/0_DECISION_MATRIX.md">Decision matrix</a> ·
+                <a href="../docs/vault/decisions/MAC_ACCOUNTING_AND_ARCHITECTURE_AWARE_LADDER.md">MAC convention</a> ·
+                <a href="../docs/vault/deviation_map.md">Implementation gaps</a>
+            </footer>
+        </main>
+    </div>
+</body>
+</html>

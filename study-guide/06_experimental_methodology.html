@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Reproducible experiments | EvoHybrid-SLM Study Guide</title>
+    <link rel="stylesheet" href="assets/textbook.css">
+    <script defer src="assets/search-index.js"></script>
+    <script defer src="assets/textbook.js"></script>
+</head>
+<body>
+    <a class="skip" href="#main">Skip to lesson</a>
+    <header class="top">
+        <a class="brand" href="index.html">EvoHybrid-SLM</a>
+        <nav aria-label="Tools">
+            <a href="coverage.html">Progress</a>
+            <button type="button" id="theme">Dark mode</button>
+        </nav>
+    </header>
+    <div class="layout">
+        <aside aria-label="Study guide navigation">
+            <label for="search">Search the textbook</label>
+            <input id="search" type="search" placeholder="Try “rank” or “test KL”" autocomplete="off"
+                   aria-controls="search-results">
+            <ul id="search-results" class="search-results" aria-live="polite" hidden></ul>
+            <h2>Course contents</h2>
+            <nav class="course-nav" aria-label="Course contents"><ul><li><a href="index.html">Course index</a></li><li><a href="01_pipeline_foundations.html"><span>01</span>Pipeline foundations</a></li><li><a href="02_compression_operators.html"><span>02</span>Mathematical compression operators</a></li><li><a href="03_evolutionary_search.html"><span>03</span>MAC allocation and evolutionary search</a></li><li><a href="04_model_evaluation.html"><span>04</span>Model reconstruction and evaluation</a></li><li><a href="05_validation_optimization.html"><span>05</span>Validation and memory optimization</a></li><li><a href="06_experimental_methodology.html" aria-current="page"><span>06</span>Reproducible experiments</a></li><li><a href="07_complete_pipeline.ipynb"><span>07</span>Integration notebook</a></li><li><a href="coverage.html">Progress and coverage</a></li></ul></nav>
+            <h2 class="part">On this page</h2><nav class="section-nav" aria-label="On this page"><ul><li><a href="#configuration">Give each run a reproducible identity</a></li><li><a href="#ablations">Change one factor at a time</a></li><li><a href="#report">Summarize paired results and budget gaps</a></li><li><a href="#capstone">Complete the integration assessment</a></li></ul></nav>
+        </aside>
+        <main id="main">
+            
+<header class="intro">
+    <p class="phase">Phase 6 of 6</p>
+    <h1>Reproducible experiments</h1>
+    <p class="subtitle">Record the experiment, compare paired seeds and connect the six lessons in a complete toy pipeline.</p>
+    <p><a href="coverage.html">Requirements 12, 18, 19</a> · 8 hours estimated</p>
+    <div class="actions">
+        <a class="button" href="06_experimental_methodology.ipynb">Open lesson notebook</a>
+        <a class="button" href="solutions/06_experimental_methodology_solutions.ipynb">Open solutions</a>
+    </div>
+</header>
+<article class="chapter">
+<section id="configuration"><h2>Give each run a reproducible identity</h2><ol class="flow" aria-label="Data flow"><li><span>Versioned config</span></li><li><span>Database compatibility key</span></li><li><span>Method + seed</span></li><li><span>Atomic run JSON</span></li><li><span>Aggregate report</span></li></ol><p>Record model and data revisions, preprocessing and context, calibration settings, operation scope, budget, search configuration, seed and environment. Hash normalized configuration data to identify a run. Store the target ceiling, actual whole-model and target-block reductions, allocation, history and held-out metrics. Before resuming, verify both identity and completed status. Mid-run checkpoints also need RNG state, parent and generation.</p><details><summary>Failure-recovery exercise</summary><p>Interrupt a write before rename, then load the previous result. Change one input that affects the candidate database and confirm the old database fails compatibility.</p></details></section>
+<section id="ablations"><h2>Change one factor at a time</h2><p>Compare compensated and uncompensated OBS with identical retained indices. Disable independent operator switches while holding all other search settings fixed. Compare fixed and searchable operator choices at matched actual costs. Record which blocks use attention-SVD and MLP-OBS, and use separate local proxy error and final test KL to diagnose the allocations. Sequential compression remains conditional on its pre-set spectrum test.</p><p>If you add optional LoRA recovery, record a separate recovery protocol and pre/post metrics. Check that any merged representation still executes at the reported MAC cost.</p></section>
+<section id="report"><h2>Summarize paired results and budget gaps</h2><p>Report mean and sample standard deviation over at least three seeds and retain raw per-seed records. Use actual reduction on the horizontal axis of KL and perplexity plots. Show best fitness history, an allocation heatmap and resource measurements under matched workloads. Three seeds give a useful view of variability without establishing strong generalizations.</p><div class="lab" data-lab="matching" role="group" aria-label="Budget match tolerance"><p>Illustrative paired differences in realized counted MACs. Choose a tolerance before examining the real comparison. The meter shows the matched fraction.</p><div class="control"><label for="tolerance">Allowed MAC difference per seed pair</label><input type="range" id="tolerance" min="0" max="50" value="18" step="1"></div><output aria-live="polite"></output><div class="meter" aria-hidden="true"><div class="fill"></div></div></div><details><summary>Why matching matters</summary><p>A lower test KL can accompany a looser realized compute budget. Flag the mismatch and show the underlying cost and quality values.</p></details><div class="code"><header><span>Python</span><button type="button" data-copy>Copy code</button></header><pre><code><span class="kn">from</span><span class="w"> </span><span class="nn">statistics</span><span class="w"> </span><span class="kn">import</span> <span class="n">mean</span><span class="p">,</span> <span class="n">stdev</span>
+
+<span class="n">test_kl</span> <span class="o">=</span> <span class="p">[</span><span class="n">run</span><span class="p">[</span><span class="s2">"test"</span><span class="p">][</span><span class="s2">"kl"</span><span class="p">]</span> <span class="k">for</span> <span class="n">run</span> <span class="ow">in</span> <span class="n">paired_runs_for_method</span><span class="p">]</span>
+<span class="k">assert</span> <span class="nb">len</span><span class="p">(</span><span class="n">test_kl</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mi">3</span>
+<span class="n">summary</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"mean_kl"</span><span class="p">:</span> <span class="n">mean</span><span class="p">(</span><span class="n">test_kl</span><span class="p">),</span> <span class="s2">"sample_sd_kl"</span><span class="p">:</span> <span class="n">stdev</span><span class="p">(</span><span class="n">test_kl</span><span class="p">)}</span>
+</code></pre></div></section>
+<section id="capstone"><h2>Complete the integration assessment</h2><p>Open the <a href='07_complete_pipeline.ipynb'>capstone notebook</a> and implement each stage from its signature, fixtures and checks. Run the reference afterward to compare all seven methods across three search seeds on the miniature model. Use the <a href='coverage.html'>coverage tracker</a> to review the 19 requirements.</p><details><summary>Optional real run</summary><p>Keep the accounting convention fixed, declare the budget set and any unresolved ladder choices, use separate calibration/search/test datasets, and record measured resource use. The toy numbers are for learning.</p></details></section>
+<nav class="actions" aria-label="Chapter sequence"><a class="button" href="05_validation_optimization.html">Previous</a><a class="button" href="07_complete_pipeline.ipynb">Integration notebook</a></nav></article>
+            <footer>Sources for the study guide:
+                <a href="../AGENTS.md">Design contract</a> ·
+                <a href="../docs/vault/CONTRACT.md">Thesis contract</a> ·
+                <a href="../docs/vault/PIPELINE.md">Prototype pipeline</a> ·
+                <a href="../docs/vault/decisions/0_DECISION_MATRIX.md">Decision matrix</a> ·
+                <a href="../docs/vault/decisions/MAC_ACCOUNTING_AND_ARCHITECTURE_AWARE_LADDER.md">MAC convention</a> ·
+                <a href="../docs/vault/deviation_map.md">Implementation gaps</a>
+            </footer>
+        </main>
+    </div>
+</body>
+</html>
