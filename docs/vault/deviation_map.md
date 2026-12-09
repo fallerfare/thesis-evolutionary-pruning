@@ -23,7 +23,7 @@ Important implementation requirements that should be verified before considering
 |---|---|---|---|
 |**13**|Attention evaluation|Attention compression needs to account for biases and RoPE correctly.|Evaluate attention through the actual Hugging Face forward pass, including biases and RoPE. Verify dense block reconstruction first.|
 |**14**|Mathematical validation|Individual operator tests exist, but the full contract's mathematical checks need verification.|Test OBS joint updates against least-squares refitting, whitened-SVD error against discarded singular values, and structural equivalence of coupled pruning.|
-|**15**|MAC accounting validation|Actual MAC accounting needs to cover the complete intended scope.|Test block-level and whole-model MAC calculations, including the treatment of `lm_head`.|
+|**15**|MAC accounting validation|Actual MAC accounting needs to cover the complete intended scope.|Test block-level and whole-model counted-MAC calculations. `lm_head` is locked in (136,134,656 of 493,961,216 per token); attention score/value products and the embedding lookup are locked out.|
 |**16**|Hardware optimization|The contract specifies a peak VRAM limit of 8 GB.|Implement chunked logits, teacher-output caching, and avoidance of recomputing unchanged prefixes.|
 |**17**|Evaluation metrics|Current prototype emphasizes KL and WikiText-2 perplexity.|Include the contract's additional zero-shot benchmarks: ARC-e/c, PIQA, HellaSwag, and WinoGrande. Report parameter count and measured latency.|
 |**18**|Ablations|Compensation and operator comparisons are not yet comprehensively evaluated.|Include OBS compensation versus plain removal, whether search rediscovers the fixed rule, and the sequential extension only if its prerequisite test passes.|

@@ -26,13 +26,19 @@ An honest negative result (pruning dominates everywhere) is an acceptable outcom
 ### Model and budget
 - Model: `Qwen/Qwen2.5-0.5B` (24 layers, hidden 896, MLP 4864, 14 query heads, 2 KV heads,
   head_dim 64). Load in bf16; do decompositions in float32 (float64 if Cholesky is unstable).
-- MACs = per-token linear layers only (attention-score compute excluded). Per layer: q 802,816;
-  k 114,688; v 114,688; o 802,816; gate/up/down 4,358,144 each (MLP block 13,074,432;
-  attention block 1,835,008).
-- Constraint: total actual MACs <= target. Enforce on **actual** MACs (round toward more
+- **Counted MACs are locked to linear projections per processed token** — a defined accounting
+  metric, not a complete inference-cost measurement. Included: q, k, v, o, gate, up, down, and
+  `lm_head`. Excluded: the embedding lookup, the attention score product `QK^T`, the
+  attention-weighted value product, normalization, activations, softmax, RoPE, residual adds and
+  other elementwise operations. Per layer: q 802,816; k 114,688; v 114,688; o 802,816;
+  gate/up/down 4,358,144 each (MLP block 13,074,432; attention block 1,835,008). Per token:
+  24 layers 357,826,560; `lm_head` 136,134,656; whole model 493,961,216 (target blocks = 72.44%).
+- Constraint: total actual counted MACs <= target. Enforce on **actual** MACs (round toward more
   compression or repair), never on nominal levels. Report reduction both for the searched
-  modules and for the whole model; state whether lm_head is included.
-- Budgets: 10%, 20%, 30% MAC reduction (40% only if realistic without recovery).
+  modules and for the whole model; `lm_head` **is** included in the whole-model count.
+- Budgets: 10%, 20%, 30% of whole-model counted MACs (40% only if realistic without recovery).
+  Because `lm_head` is fixed at 27.56%, a whole-model target implies a larger target-block
+  reduction: 13.80%, 27.61%, 41.41%, 55.22%.
 
 ### Operators (choice is per block: attention block or MLP block)
 - **A: OBS structured pruning.** Covariance H = X X^T from a calibration pass, damped by 1% of
@@ -77,8 +83,7 @@ An honest negative result (pruning dominates everywhere) is an acceptable outcom
 - Metrics: KL, WikiText-2 perplexity on test windows, zero-shot ARC-e/c, PIQA, HellaSwag,
   WinoGrande (MMLU optional), parameter count, measured latency. Report mean and spread over
   seeds. Report optional LoRA recovery separately (before and after).
-- Ablations: OBS compensation vs. plain removal; does the search rediscover the fixed rule;
-  sequential extension.
+- Ablations (optional): OBS compensation vs. plain removal; does the search rediscover the fixed rule; sequential extension.
 
 ## Working rules for agents
 1. **Separate data.** Covariance data, search-fitness data, and final test data must differ.
