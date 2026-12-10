@@ -36,7 +36,8 @@
     \color[HTML]{646464}Page~%
     \number\numexpr\value{page}-\getpagerefnumber{chaptertwo:first}+1\relax
     ~of~%
-    \number\numexpr\getpagerefnumber{chaptertwo:last}-\getpagerefnumber{chaptertwo:first}+1\relax}}
+    \number\numexpr\getpagerefnumber{chaptertwo:last}-%
+      \getpagerefnumber{chaptertwo:first}+1\relax}}
 
 \fancypagestyle{chapterone}{%
   \fancyhf{}%
@@ -53,25 +54,42 @@
 
 \thesisChapterTitle{CHAPTER 1: RESEARCH DESCRIPTION}
 
-\thesisHeading{1.1 [Overview of the Current State of Technology / Background of the Study]}
+\thesisHeading{1.1 [Overview of the Current State of Technology / Background of the
+  Study]}
 
-\textit{Stage 1 \textperiodcentered{} Global context.} Worldwide, [topic or technology] has become [trend or development], with [statistic or development] ([Source, Year]). This matters because [consequence at a global scale].
+\textit{Stage 1 \textperiodcentered{} Global context.} Worldwide, [topic or technology]
+has become [trend or development], with [statistic or development] ([Source, Year]).
+This matters because [consequence at a global scale].
 
-\textit{Stage 2 \textperiodcentered{} Field context.} In computer science, [problem area] has been approached through [established techniques, models, or systems] ([Author, Year]; [Author, Year]). Recent work has [current direction], although [limitation of current approaches], as Chapter 2 discusses in detail.
+\textit{Stage 2 \textperiodcentered{} Field context.} In computer science, [problem
+area] has been approached through [established techniques, models, or systems] ([Author,
+Year]; [Author, Year]). Recent work has [current direction], although [limitation of
+current approaches], as Chapter 2 discusses in detail.
 
-\textit{Stage 3 \textperiodcentered{} National or regional context.} In the Philippines, [law, policy, or program] requires [what it requires], yet [statistic or finding about the national or regional situation] ([Source, Year]).
+\textit{Stage 3 \textperiodcentered{} National or regional context.} In the Philippines,
+[law, policy, or program] requires [what it requires], yet [statistic or finding about
+the national or regional situation] ([Source, Year]).
 
-\textit{Stage 4 \textperiodcentered{} Specific problem area.} In [your locale or setting], [specific challenge], as shown by [local evidence: records, interview, or ordinance] ([Source, Year] or [Appendix X]). As a result, [who is affected, and how].
+\textit{Stage 4 \textperiodcentered{} Specific problem area.} In [your locale or
+setting], [specific challenge], as shown by [local evidence: records, interview, or
+ordinance] ([Source, Year] or [Appendix X]). As a result, [who is affected, and how].
 
-\textit{Stage 5 \textperiodcentered{} Research gap.} Existing [systems, algorithms, or studies] [what they address], but they [what they do not address: the problem that still exists] ([Author, Year]). In particular, [your research gap, as numbered in your Chapter 2 synthesis].
+\textit{Stage 5 \textperiodcentered{} Research gap.} Existing [systems, algorithms, or
+studies] [what they address], but they [what they do not address: the problem that still
+exists] ([Author, Year]). In particular, [your research gap, as numbered in your Chapter
+2 synthesis].
 
-\textit{Stage 6 \textperiodcentered{} The present study.} This study will [develop / design / evaluate] [your system or model] that [what it does] for [your population] in [your location], using [your method].
+\textit{Stage 6 \textperiodcentered{} The present study.} This study will [develop /
+design / evaluate] [your system or model] that [what it does] for [your population] in
+[your location], using [your method].
 
 \thesisHeading{1.2 Statement of the Problem}
 
-[Who or what] lacks [what is missing or not working], so [consequence for the people or system affected].
+[Who or what] lacks [what is missing or not working], so [consequence for the people or
+system affected].
 
-\textit{Optional \textperiodcentered{} Specific questions.} Specifically, this study seeks to answer the following questions:
+\textit{Optional \textperiodcentered{} Specific questions.} Specifically, this study
+seeks to answer the following questions:
 
 \begin{enumerate}
   \item How does [factor] affect [outcome] in [context]?
@@ -83,32 +101,45 @@
 
 \subsection*{1.3.1 General Objective}
 
-The general objective of this study is to [develop / design] [system, model, or framework] that [what it does], in order to [resolve the problem stated in 1.2].
+The general objective of this study is to [develop / design] [system, model, or
+framework] that [what it does], in order to [resolve the problem stated in 1.2].
 
 \subsection*{1.3.2 Specific Objectives}
 
 The specific objectives of this study are:
 
 \begin{enumerate}
-  \item To [review / survey] [existing systems, algorithms, or data] in order to [what this step feeds into];
+  \item To [review / survey] [existing systems, algorithms, or data] in order to [what
+  this step feeds into];
   \item To [gather / prepare] [dataset, parameters, or requirements] of [size or scope];
-  \item To [design / develop / train] [system, model, or algorithm] that [does what], achieving [measurable target]; and
-  \item To [evaluate / test / compare] [system or model] using [metric, standard, or instrument] with [respondents or test data].
+  \item To [design / develop / train] [system, model, or algorithm] that [does what],
+  achieving [measurable target]; and
+  \item To [evaluate / test / compare] [system or model] using [metric, standard, or
+  instrument] with [respondents or test data].
 \end{enumerate}
 
 \thesisHeading{1.4 Scope and Limitations of the Research}
 
-\textit{Scope.} This study will cover [what the system or model does] for [your population] in [your location], using [platform, data, or tools], from [start] to [end]. It will be limited to [boundary for objective 1], [boundary for objective 2], and [boundary for objective 3].
+\textit{Scope.} This study will cover [what the system or model does] for [your
+population] in [your location], using [platform, data, or tools], from [start] to [end].
+It will be limited to [boundary for objective 1], [boundary for objective 2], and
+[boundary for objective 3].
 
-\textit{Limitations.} The study will not [excluded feature, population, or task] because [reason]. Likewise, [constraint on data, hardware, budget, or time] will limit the study because [reason]; therefore, [how far the findings will apply].
+\textit{Limitations.} The study will not [excluded feature, population, or task] because
+[reason]. Likewise, [constraint on data, hardware, budget, or time] will limit the study
+because [reason]; therefore, [how far the findings will apply].
 
-\textit{Optional \textperiodcentered{} Key definition.} In this study, [key term that could be misread] refers to [your operational meaning], not [the other meaning].
+\textit{Optional \textperiodcentered{} Key definition.} In this study, [key term that
+could be misread] refers to [your operational meaning], not [the other meaning].
 
 \thesisHeading{1.5 Significance of the Research}
 
-This study will contribute to computer science by [new model, algorithm, dataset, framework, or application] that [advance it makes], unlike [existing approach from Chapter 2], which [its limitation].
+This study will contribute to computer science by [new model, algorithm, dataset,
+framework, or application] that [advance it makes], unlike [existing approach from
+Chapter 2], which [its limitation].
 
-To [primary users or stakeholders], the study will provide [specific benefit]. More broadly, [wider impact, stated with care].
+To [primary users or stakeholders], the study will provide [specific benefit]. More
+broadly, [wider impact, stated with care].
 
 \clearpage
 \setlength{\parskip}{0pt}
@@ -117,63 +148,236 @@ To [primary users or stakeholders], the study will provide [specific benefit]. M
 
 \thesisChapterTitle{CHAPTER 2: REVIEW OF RELATED LITERATURE}
 
-This chapter synthesizes the body of scholarly work that forms the conceptual and methodological foundation for this research, which aims to evaluate whether a joint evolutionary search across a mixed-operator space of Optimal Brain Surgeon (OBS) structured pruning and truncation-aware whitened Singular Value Decomposition (SVD) improves generative accuracy and perplexity over fixed heuristic rules in Small Language Model (SLM) compression under matched Multiply-Accumulate (MAC) budgets. The review is organized thematically across four key sub-domains. It begins by examining fixed heuristic and block-specific allocation rules in Section 2.1, transitions to single-operator non-uniform evolutionary search spaces in Section 2.2, and evaluates second-order information on post-training compression mechanisms in Section 2.3. The chapter concludes in Section 2.4 by synthesizing these findings, explicitly formalizing the identified research gaps, and presenting a thematic comparison matrix that bridges directly into the proposed methodology.\par
+This chapter synthesizes the body of scholarly work that forms the conceptual and
+methodological foundation for this research, which aims to evaluate whether a joint
+evolutionary search across a mixed-operator space of Optimal Brain Surgeon (OBS)
+structured pruning and truncation-aware whitened Singular Value Decomposition (SVD)
+improves generative accuracy and perplexity over fixed heuristic rules in Small Language
+Model (SLM) compression under matched Multiply-Accumulate (MAC) budgets. The review is
+organized thematically across four key sub-domains. It begins by examining fixed
+heuristic and block-specific allocation rules in Section 2.1, transitions to
+single-operator non-uniform evolutionary search spaces in Section 2.2, and evaluates
+second-order information on post-training compression mechanisms in Section 2.3. The
+chapter concludes in Section 2.4 by synthesizing these findings, explicitly formalizing
+the identified research gaps, and presenting a thematic comparison matrix that bridges
+directly into the proposed methodology.\par
 
 \addvspace{6bp}
 
-\thesisHeading{2.1 Fixed Heuristic \& Block-Specific Allocation Rules in LLM Compression}
+\thesisHeading{2.1 Fixed Heuristic \& Block-Specific Allocation Rules in LLM
+  Compression}
 
 \addvspace{12bp}
 
-Structural differences among Transformer sub-layers serve as a significant basis upon which post-training compression methods are selected. That is, architectural modules are specifically assigned a designated compression operator. This is based on general, high-level characteristics that describe the behaviors of weights and activations in different Transformer sub-layers (Yuan et al., 2023; Li et al., 2024; Yao \& Gultepe, 2026). This influences how parameters may be reduced whilst preserving generative fidelity. The reviewed literature has established that Multi-Head Attention (MHA) and Feed-Forward Network (FFN) sub-layers exhibit different structural characteristics, motivating differentiated compression strategies rather than uniform operator assignments. Particularly, MHA projections concentrate much of its information within a few dominant singular values. In contrast, FFN sub-layers exhibit channel redundancy, alongside sparse, high-magnitude activation channels (Yuan et al., 2023; Li et al., 2024; Yao \& Gultepe, 2026). Nevertheless, there remains disagreement on whether rigid block-level assignments can preserve generative fidelity when models undergo aggressive global compression (Reda et al., 2024; Sieberling et al., 2024; Wang et al., 2025). Accordingly, a question arises as to whether these broad architectural characteristics are sufficient bases for compression operator assignments or whether such assignments should also account for sensitivity variations across individual layers and weight matrices.\par
+Structural differences among Transformer sub-layers serve as a significant basis upon
+which post-training compression methods are selected. That is, architectural modules are
+specifically assigned a designated compression operator. This is based on general,
+high-level characteristics that describe the behaviors of weights and activations in
+different Transformer sub-layers (Yuan et al., 2023; Li et al., 2024; Yao \& Gultepe,
+2026). This influences how parameters may be reduced whilst preserving generative
+fidelity. The reviewed literature has established that Multi-Head Attention (MHA) and
+Feed-Forward Network (FFN) sub-layers exhibit different structural characteristics,
+motivating differentiated compression strategies rather than uniform operator
+assignments. Particularly, MHA projections concentrate much of its information within a
+few dominant singular values. In contrast, FFN sub-layers exhibit channel redundancy,
+alongside sparse, high-magnitude activation channels (Yuan et al., 2023; Li et al.,
+2024; Yao \& Gultepe, 2026). Nevertheless, there remains disagreement on whether rigid
+block-level assignments can preserve generative fidelity when models undergo aggressive
+global compression (Reda et al., 2024; Sieberling et al., 2024; Wang et al., 2025).
+Accordingly, a question arises as to whether these broad architectural characteristics
+are sufficient bases for compression operator assignments or whether such assignments
+should also account for sensitivity variations across individual layers and weight
+matrices.\par
 
 \addvspace{12bp}
 
 \addvspace{12bp}
 
-Several studies have established the efficacy of predefined compression operator assignments based on Transformer sub-layer characteristics. For instance, LoRAP identifies that MHA sub-layers exhibit pronounced low-rank properties, while FFN sub-layers do not exhibit the same characteristics. Accordingly, activation-weighted Singular Value Decomposition (SVD) is employed for MHA projections, and structured channel pruning is employed for FFN components. Although LoRAP implements non-uniform parameter allocation among individual MHA weight matrices according to their respective low-rank properties, the compression operator family remains prescribed according to the sub-layer type (Li et al., 2024). Similarly, Layer-Aware Hybrid SVD, Pruning, and Quantization (SPQ) employs variance-retained SVD for attention projections and activation-driven structured neuron pruning for Multi-Layer Perceptron (MLP) components, alongside post-training quantization across linear layers. This separation is intended to maximize parameter reduction whilst preserving floating-point accuracy prior to quantization (Yao \& Gultepe, 2026). Furthermore, structured low-rank and sparse approximation frameworks, such as LoSparse, demonstrate that decomposing weight tensors into complementary low-rank and sparse components preserves downstream task accuracy better than uniform pruning alone (Li et al., 2023). Collectively, these studies establish the efficacy of employing complementary compression operators and demonstrate how broad architectural characteristics can guide their allocation across Transformer sub-layers.\par
+Several studies have established the efficacy of predefined compression operator
+assignments based on Transformer sub-layer characteristics. For instance, LoRAP
+identifies that MHA sub-layers exhibit pronounced low-rank properties, while FFN
+sub-layers do not exhibit the same characteristics. Accordingly, activation-weighted
+Singular Value Decomposition (SVD) is employed for MHA projections, and structured
+channel pruning is employed for FFN components. Although LoRAP implements non-uniform
+parameter allocation among individual MHA weight matrices according to their respective
+low-rank properties, the compression operator family remains prescribed according to the
+sub-layer type (Li et al., 2024). Similarly, Layer-Aware Hybrid SVD, Pruning, and
+Quantization (SPQ) employs variance-retained SVD for attention projections and
+activation-driven structured neuron pruning for Multi-Layer Perceptron (MLP) components,
+alongside post-training quantization across linear layers. This separation is intended
+to maximize parameter reduction whilst preserving floating-point accuracy prior to
+quantization (Yao \& Gultepe, 2026). Furthermore, structured low-rank and sparse
+approximation frameworks, such as LoSparse, demonstrate that decomposing weight tensors
+into complementary low-rank and sparse components preserves downstream task accuracy
+better than uniform pruning alone (Li et al., 2023). Collectively, these studies
+establish the efficacy of employing complementary compression operators and demonstrate
+how broad architectural characteristics can guide their allocation across Transformer
+sub-layers.\par
 
 \addvspace{12bp}
 
 \addvspace{12bp}
 
-In contrast to these prescribed operator assignments, empirical evaluations underscore the significance of inter-layer and intra-layer sensitivity variations, particularly under increasing compression ratios. Activation-aware Singular Value Decomposition (ASVD), for instance, identifies activation-distribution outliers and varying layer sensitivities as significant challenges in post-training matrix decomposition. Although its empirical findings demonstrate that attention projections are generally more resilient to decomposition than MLP weight matrices, the observed variations in sensitivity motivate layer-specific rank selection rather than uniform decomposition (Yuan et al., 2023). More fundamentally, the high rank of fine-tuned language model weight tensors poses a structural limitation to direct matrix factorization, particularly at moderate-to-high compression ratios, wherein substantial rank reduction results in the loss of task-relevant information (Li et al., 2024; Zhang et al., 2024). Subsequent methodologies attempt to mitigate these limitations through improved truncation and compensation mechanisms. Specifically, SVD-LLM introduces truncation-aware data whitening and sequential parameter updates to mitigate compression-induced accuracy degradation (Wang et al., 2024, 2025). Similarly, SVD-LLM V2 demonstrates that singular value truncation losses vary substantially across individual layers and weight matrices, motivating heterogeneous compression-ratio allocation and loss-optimized weight truncation (Wang et al., 2025). Nevertheless, the reviewed empirical evaluations indicate that whilst activation-aware and truncation-aware decomposition methodologies can preserve model fidelity at moderate compression ratios of up to 30\%, substantial performance degradation may occur at compression ratios of 40\% and beyond, with degradation persisting in certain evaluations even after fine-tuning (Yuan et al., 2023; Li et al., 2024; Wang et al., 2025; Yao \& Gultepe, 2026). Furthermore, layer-wise compression may incur error accumulation across network depth, necessitating subsequent parameter compensation or computationally expensive post-hoc fine-tuning to recover lost model capacities (Kurti\'{c} et al., 2023; Wang et al., 2024; Yao \& Gultepe, 2026). These findings indicate that the efficacy of low-rank decomposition is contingent not only upon the general structural characteristics of a Transformer sub-layer but also upon its individual sensitivity, weight redundancy, and assigned compression level. Consequently, prescribing SVD to an entire architectural category does not necessarily establish that every module within that category is equally amenable to matrix decomposition.\par
+In contrast to these prescribed operator assignments, empirical evaluations underscore
+the significance of inter-layer and intra-layer sensitivity variations, particularly
+under increasing compression ratios. Activation-aware Singular Value Decomposition
+(ASVD), for instance, identifies activation-distribution outliers and varying layer
+sensitivities as significant challenges in post-training matrix decomposition. Although
+its empirical findings demonstrate that attention projections are generally more
+resilient to decomposition than MLP weight matrices, the observed variations in
+sensitivity motivate layer-specific rank selection rather than uniform decomposition
+(Yuan et al., 2023). More fundamentally, the high rank of fine-tuned language model
+weight tensors poses a structural limitation to direct matrix factorization,
+particularly at moderate-to-high compression ratios, wherein substantial rank reduction
+results in the loss of task-relevant information (Li et al., 2024; Zhang et al., 2024).
+Subsequent methodologies attempt to mitigate these limitations through improved
+truncation and compensation mechanisms. Specifically, SVD-LLM introduces
+truncation-aware data whitening and sequential parameter updates to mitigate
+compression-induced accuracy degradation (Wang et al., 2024, 2025). Similarly, SVD-LLM
+V2 demonstrates that singular value truncation losses vary substantially across
+individual layers and weight matrices, motivating heterogeneous compression-ratio
+allocation and loss-optimized weight truncation (Wang et al., 2025). Nevertheless, the
+reviewed empirical evaluations indicate that whilst activation-aware and
+truncation-aware decomposition methodologies can preserve model fidelity at moderate
+compression ratios of up to 30\%, substantial performance degradation may occur at
+compression ratios of 40\% and beyond, with degradation persisting in certain
+evaluations even after fine-tuning (Yuan et al., 2023; Li et al., 2024; Wang et al.,
+2025; Yao \& Gultepe, 2026). Furthermore, layer-wise compression may incur error
+accumulation across network depth, necessitating subsequent parameter compensation or
+computationally expensive post-hoc fine-tuning to recover lost model capacities
+(Kurti\'{c} et al., 2023; Wang et al., 2024; Yao \& Gultepe, 2026). These findings
+indicate that the efficacy of low-rank decomposition is contingent not only upon the
+general structural characteristics of a Transformer sub-layer but also upon its
+individual sensitivity, weight redundancy, and assigned compression level. Consequently,
+prescribing SVD to an entire architectural category does not necessarily establish that
+every module within that category is equally amenable to matrix decomposition.\par
 
 \addvspace{12bp}
 
 \addvspace{12bp}
 
-Accordingly, in light of these contributions and limitations, three interrelated methodological gaps remain to be addressed. First, existing block-specific hybrid compression frameworks, such as LoRAP and SPQ, prescribe compression operator families according to coarse architectural categories. Although these frameworks may accommodate non-uniform compression levels, the relative suitability of alternative compression operators for individual modules across network depth remains insufficiently evaluated (Li et al., 2024; Yao \& Gultepe, 2026). Second, existing sensitivity-aware allocation methodologies and non-uniform search algorithms operate within predetermined compression modalities (Yuan et al., 2023; Reda et al., 2024; Sieberling et al., 2024; Wang et al., 2025). Particularly, theoretical matrix truncation metrics, such as those employed in SVD-LLM V2, operate within an SVD-specific decision space. Thus, whilst these methodologies facilitate the determination of how extensively individual modules should be compressed, they do not establish whether structured pruning would incur lesser compression-induced degradation than matrix decomposition under identical computational constraints. Third, the reviewed literature has not sufficiently explored controlled crossover evaluations between Optimal Brain Surgeon (OBS)-based structured pruning and activation-whitened SVD under matched block-level Multiply-Accumulate (MAC) reductions (Tang et al., 2025; Sieberling et al., 2024). Therefore, a methodological distinction remains between the adaptive allocation of compression levels within predetermined operator families and the adaptive selection of compression operators themselves. This motivates the investigation of a standardized optimization framework wherein alternative compression operators can be evaluated as competing candidates for individual Transformer blocks under comparable computational constraints.\par
+Accordingly, in light of these contributions and limitations, three interrelated
+methodological gaps remain to be addressed. First, existing block-specific hybrid
+compression frameworks, such as LoRAP and SPQ, prescribe compression operator families
+according to coarse architectural categories. Although these frameworks may accommodate
+non-uniform compression levels, the relative suitability of alternative compression
+operators for individual modules across network depth remains insufficiently evaluated
+(Li et al., 2024; Yao \& Gultepe, 2026). Second, existing sensitivity-aware allocation
+methodologies and non-uniform search algorithms operate within predetermined compression
+modalities (Yuan et al., 2023; Reda et al., 2024; Sieberling et al., 2024; Wang et al.,
+2025). Particularly, theoretical matrix truncation metrics, such as those employed in
+SVD-LLM V2, operate within an SVD-specific decision space. Thus, whilst these
+methodologies facilitate the determination of how extensively individual modules should
+be compressed, they do not establish whether structured pruning would incur lesser
+compression-induced degradation than matrix decomposition under identical computational
+constraints. Third, the reviewed literature has not sufficiently explored controlled
+crossover evaluations between Optimal Brain Surgeon (OBS)-based structured pruning and
+activation-whitened SVD under matched block-level Multiply-Accumulate (MAC) reductions
+(Tang et al., 2025; Sieberling et al., 2024). Therefore, a methodological distinction
+remains between the adaptive allocation of compression levels within predetermined
+operator families and the adaptive selection of compression operators themselves. This
+motivates the investigation of a standardized optimization framework wherein alternative
+compression operators can be evaluated as competing candidates for individual
+Transformer blocks under comparable computational constraints.\par
 
 \addvspace{12bp}
 
 \addvspace{12bp}
 
-Based on the identified literature gaps, the proposed study will investigate whether automated block-level compression operator selection can improve the post-training compression of small Transformer language models relative to predefined block-specific operator assignments. Specifically, the study will employ evolutionary search to determine both the compression operator and compression level for individual attention and MLP blocks, wherein OBS-based structured pruning and activation-whitened SVD are evaluated as competing alternatives irrespective of their architectural categories. The evaluation will be conducted under matched global MAC reduction budgets of 10\%, 20\%, and 30\%, focusing on moderate compression regimes wherein low-rank decomposition remains structurally viable (Yuan et al., 2023; Sieberling et al., 2024; Wang et al., 2025). This strategy will contribute an empirical mapping of the relative suitability of compression operators across Transformer sub-layers and network depth under strict computational constraints. Accordingly, the present study will evaluate whether evolutionary-searched block-level operator allocations incur lower Kullback--Leibler (KL) divergence and perplexity than a fixed attention-SVD/MLP-pruning baseline under matched MAC reduction budgets.\par
+Based on the identified literature gaps, the proposed study will investigate whether
+automated block-level compression operator selection can improve the post-training
+compression of small Transformer language models relative to predefined block-specific
+operator assignments. Specifically, the study will employ evolutionary search to
+determine both the compression operator and compression level for individual attention
+and MLP blocks, wherein OBS-based structured pruning and activation-whitened SVD are
+evaluated as competing alternatives irrespective of their architectural categories. The
+evaluation will be conducted under matched global MAC reduction budgets of 10\%, 20\%,
+and 30\%, focusing on moderate compression regimes wherein low-rank decomposition
+remains structurally viable (Yuan et al., 2023; Sieberling et al., 2024; Wang et al.,
+2025). This strategy will contribute an empirical mapping of the relative suitability of
+compression operators across Transformer sub-layers and network depth under strict
+computational constraints. Accordingly, the present study will evaluate whether
+evolutionary-searched block-level operator allocations incur lower Kullback--Leibler
+(KL) divergence and perplexity than a fixed attention-SVD/MLP-pruning baseline under
+matched MAC reduction budgets.\par
 
 \addvspace{12bp}
 
 \thesisHeading{2.2 Single-Operator Non-Uniform \& Evolutionary Search Spaces}
 
-Recent advances in LLM compression have shifted focus from uniform parameter reduction toward non-uniform, search-driven allocation profiles that optimize compression ratios across individual network layers. This methodology is central to model optimization because uniform compression treats highly sensitive middle layers identically to redundant early or late layers, leading to premature catastrophic degradation. Scholars generally agree that non-uniform compression profiles discovered via search heuristics significantly outperform uniform baselines under global size or latency constraints; however, they disagree on whether local importance metrics or global optimization heuristics provide the most reliable search signals.\par
+Recent advances in LLM compression have shifted focus from uniform parameter reduction
+toward non-uniform, search-driven allocation profiles that optimize compression ratios
+across individual network layers. This methodology is central to model optimization
+because uniform compression treats highly sensitive middle layers identically to
+redundant early or late layers, leading to premature catastrophic degradation. Scholars
+generally agree that non-uniform compression profiles discovered via search heuristics
+significantly outperform uniform baselines under global size or latency constraints;
+however, they disagree on whether local importance metrics or global optimization
+heuristics provide the most reliable search signals.\par
 
 \addvspace{6bp}
 
-Numerous studies demonstrate that non-uniform parameter allocation via search algorithms yields effective non-uniform compression profiles. For example, EvoPress utilizes an elitist (1+\(\lambda\)) evolutionary algorithm over precomputed layer level-databases, proving that non-uniform depth pruning, unstructured sparsity, and dynamic bitwidth allocation achieve state-of-the-art perplexity retention across LLaMA and Mistral architectures (Sieberling et al., 2024). In a similar vein, DarwinLM integrates evolutionary search with level-switch mutation and multi-step training-aware selection, successfully discovering non-uniform structured pruning configurations that surpass uniform schedules while drastically reducing recovery training tokens (Tang et al., 2025). Furthermore, hardware-aware post-training frameworks such as ZipLM iteratively prune attention heads and FFN channels by mapping second-order saliency metrics against empirical lookup tables, confirming that non-uniform layer profiles maximize throughput on target execution hardware (Kurti\'{c} et al., 2023). Task-aware parameter sufficiency frameworks, exemplified by LLM-Sieve, further corroborate that genetic algorithms effectively discover matrix-specific pruning levels, exposing highly uneven distributions of task-relevant knowledge across model layers (Reda et al., 2025). Collectively, these findings establish that dynamic, search-based allocation is essential for bypassing the sensitivity bottlenecks inherent in uniform model compression.\par
+Numerous studies demonstrate that non-uniform parameter allocation via search algorithms
+yields effective non-uniform compression profiles. For example, EvoPress utilizes an
+elitist (1+\(\lambda\)) evolutionary algorithm over precomputed layer level-databases,
+proving that non-uniform depth pruning, unstructured sparsity, and dynamic bitwidth
+allocation achieve state-of-the-art perplexity retention across LLaMA and Mistral
+architectures (Sieberling et al., 2024). In a similar vein, DarwinLM integrates
+evolutionary search with level-switch mutation and multi-step training-aware selection,
+successfully discovering non-uniform structured pruning configurations that surpass
+uniform schedules while drastically reducing recovery training tokens (Tang et al.,
+2025). Furthermore, hardware-aware post-training frameworks such as ZipLM iteratively
+prune attention heads and FFN channels by mapping second-order saliency metrics against
+empirical lookup tables, confirming that non-uniform layer profiles maximize throughput
+on target execution hardware (Kurti\'{c} et al., 2023). Task-aware parameter sufficiency
+frameworks, exemplified by LLM-Sieve, further corroborate that genetic algorithms
+effectively discover matrix-specific pruning levels, exposing highly uneven
+distributions of task-relevant knowledge across model layers (Reda et al., 2025).
+Collectively, these findings establish that dynamic, search-based allocation is
+essential for bypassing the sensitivity bottlenecks inherent in uniform model
+compression.\par
 
 \addvspace{6bp}
 
 \addvspace{12bp}
 
-In contrast, other studies have explored combining different compression modalities through hybrid and sequential approaches. LoSparse, for instance, approximates individual weight matrices as the sum of low-rank and sparse components, integrating low-rank approximation and pruning within a composite representation (Li et al., 2023). Similarly, Low-Rank Prune-and-Factorize (LPAF) employs a sequential compression procedure in which network pruning is first applied to induce sparsity patterns suitable for subsequent matrix factorization (Ren \& Zhu, 2024). These approaches demonstrate that combining pruning and low-rank approximation is not an entirely unexplored direction. However, their methods integrate the techniques through a predefined composite representation or a fixed sequence of operations, rather than allowing them to compete as alternative compression operators for individual Transformer modules. Consequently, it remains unclear whether jointly searching over different operator identities, rather than following a prescribed combination, can identify more effective non-uniform compression configurations.\par
+In contrast, other studies have explored combining different compression modalities
+through hybrid and sequential approaches. LoSparse, for instance, approximates
+individual weight matrices as the sum of low-rank and sparse components, integrating
+low-rank approximation and pruning within a composite representation (Li et al., 2023).
+Similarly, Low-Rank Prune-and-Factorize (LPAF) employs a sequential compression
+procedure in which network pruning is first applied to induce sparsity patterns suitable
+for subsequent matrix factorization (Ren \& Zhu, 2024). These approaches demonstrate
+that combining pruning and low-rank approximation is not an entirely unexplored
+direction. However, their methods integrate the techniques through a predefined
+composite representation or a fixed sequence of operations, rather than allowing them to
+compete as alternative compression operators for individual Transformer modules.
+Consequently, it remains unclear whether jointly searching over different operator
+identities, rather than following a prescribed combination, can identify more effective
+non-uniform compression configurations.\par
 
 \addvspace{12bp}
 
-Despite the success of non-uniform compression search, a gap remains in the composition of the search space. The evolutionary and allocation approaches reviewed primarily explore compression decisions within a prescribed operator family, rather than allowing distinct compression operators to compete as alternatives for the same Transformer block. In particular, it remains unclear whether jointly searching over structured pruning and low-rank factorization can identify more effective compression configurations than searching within a single operator family. Therefore, there is a need to investigate a mixed-operator search space in which both compression methods are available for selection under a common computational budget.\par
+Despite the success of non-uniform compression search, a gap remains in the composition
+of the search space. The evolutionary and allocation approaches reviewed primarily
+explore compression decisions within a prescribed operator family, rather than allowing
+distinct compression operators to compete as alternatives for the same Transformer
+block. In particular, it remains unclear whether jointly searching over structured
+pruning and low-rank factorization can identify more effective compression
+configurations than searching within a single operator family. Therefore, there is a
+need to investigate a mixed-operator search space in which both compression methods are
+available for selection under a common computational budget.\par
 
 \addvspace{6bp}
 
-To resolve these search space constraints, the proposed research will construct a unified block-level candidate database containing both OBS-pruning and whitened-SVD candidates structured along a shared MAC reduction ladder. This formulation will enable an evolutionary search algorithm to simultaneously select operator identity and compression level per module. For this reason, the proposed model will determine how a joint evolutionary search over mixed operators distributes pruning and low-rank decomposition across model depth and block type when constrained by an end-to-end MAC budget.\par
+To resolve these search space constraints, the proposed research will construct a
+unified block-level candidate database containing both OBS-pruning and whitened-SVD
+candidates structured along a shared MAC reduction ladder. This formulation will enable
+an evolutionary search algorithm to simultaneously select operator identity and
+compression level per module. For this reason, the proposed model will determine how a
+joint evolutionary search over mixed operators distributes pruning and low-rank
+decomposition across model depth and block type when constrained by an end-to-end MAC
+budget.\par
 
 \addvspace{6bp}
 
@@ -181,31 +385,98 @@ To resolve these search space constraints, the proposed research will construct 
 
 \addvspace{12bp}
 
-Post-training compression increasingly relies on calibration-derived statistics and second-order information to guide compression decisions. These approaches include input-activation statistics, such as activation second-moment matrices, and approximations of loss curvature, such as Hessian- and Fisher-based information. These forms of information can help estimate the effects of modifying network parameters and guide operations such as structural pruning, weight compensation, and low-rank decomposition. This is important because the effectiveness of post-training compression depends not only on the amount of parameters or computation removed, but also on how well the resulting model preserves its original behavior. Scholars generally agree that incorporating input and curvature information can provide more informed compression decisions than relying solely on weight magnitude or unweighted approximations (Frantar \& Alistarh, 2023; Frantar et al., 2022; Yuan et al., 2023). However, questions remain about the extent to which locally optimized compression decisions preserve global, end-to-end model quality and whether the benefits of more elaborate curvature estimation justify their computational costs.\par
+Post-training compression increasingly relies on calibration-derived statistics and
+second-order information to guide compression decisions. These approaches include
+input-activation statistics, such as activation second-moment matrices, and
+approximations of loss curvature, such as Hessian- and Fisher-based information. These
+forms of information can help estimate the effects of modifying network parameters and
+guide operations such as structural pruning, weight compensation, and low-rank
+decomposition. This is important because the effectiveness of post-training compression
+depends not only on the amount of parameters or computation removed, but also on how
+well the resulting model preserves its original behavior. Scholars generally agree that
+incorporating input and curvature information can provide more informed compression
+decisions than relying solely on weight magnitude or unweighted approximations (Frantar
+\& Alistarh, 2023; Frantar et al., 2022; Yuan et al., 2023). However, questions remain
+about the extent to which locally optimized compression decisions preserve global,
+end-to-end model quality and whether the benefits of more elaborate curvature estimation
+justify their computational costs.\par
 
 \addvspace{12bp}
 
 \addvspace{12bp}
 
-Several studies demonstrate the effectiveness of incorporating second-order information into post-training compression. SparseGPT applies approximate second-order information to large-scale one-shot weight pruning, while GPTQ uses similar information for post-training weight quantization (Frantar \& Alistarh, 2023; Frantar et al., 2022). Extending curvature-informed approaches to structured compression, LLM Surgeon employs Kronecker-Factored Approximate Curvature (KFAC) to estimate structural removal costs and update retained weights (van der Ouderaa et al., 2024). Related developments have also emerged in low-rank compression. ASVD incorporates activation-distribution information into singular-value decomposition (Yuan et al., 2023), while SVD-LLM introduces truncation-aware data whitening and sequential parameter updates to improve low-rank approximation (Wang et al., 2024). More recently, Optimal Brain Decomposition investigates second-order information for accurate low-rank approximation, while SVD-Surgeon investigates optimal singular-value modification for large language model compression (Li et al., 2026; Safari \& Hutter, 2026). Collectively, these studies demonstrate how activation statistics and second-order information can guide more informed compression and approximation procedures.\par
+Several studies demonstrate the effectiveness of incorporating second-order information
+into post-training compression. SparseGPT applies approximate second-order information
+to large-scale one-shot weight pruning, while GPTQ uses similar information for
+post-training weight quantization (Frantar \& Alistarh, 2023; Frantar et al., 2022).
+Extending curvature-informed approaches to structured compression, LLM Surgeon employs
+Kronecker-Factored Approximate Curvature (KFAC) to estimate structural removal costs and
+update retained weights (van der Ouderaa et al., 2024). Related developments have also
+emerged in low-rank compression. ASVD incorporates activation-distribution information
+into singular-value decomposition (Yuan et al., 2023), while SVD-LLM introduces
+truncation-aware data whitening and sequential parameter updates to improve low-rank
+approximation (Wang et al., 2024). More recently, Optimal Brain Decomposition
+investigates second-order information for accurate low-rank approximation, while
+SVD-Surgeon investigates optimal singular-value modification for large language model
+compression (Li et al., 2026; Safari \& Hutter, 2026). Collectively, these studies
+demonstrate how activation statistics and second-order information can guide more
+informed compression and approximation procedures.\par
 
 \addvspace{12bp}
 
 \addvspace{12bp}
 
-Despite these advances, the use of second-order information and local approximation objectives presents practical and methodological challenges. From a computational perspective, methods that estimate curvature through gradient- or Fisher-based approximations may require additional forward-backward calibration passes and the aggregation of activation and gradient statistics, increasing their computational and memory requirements (Frantar \& Alistarh, 2023; van der Ouderaa et al., 2024). From a model-level perspective, optimizing individual layers or relying on aggregated layer-wise importance estimates does not necessarily capture how compression decisions interact across the complete network. EvoPress, for example, challenges the assumption that layer contributions to compression error can be treated independently, demonstrating that the relationship between individual compression decisions and end-to-end model performance can be non-monotonic (Sieberling et al., 2024). These findings suggest that although local approximation measures are useful for guiding and characterizing compression operations, they cannot independently establish the quality of the resulting compressed model.\par
+Despite these advances, the use of second-order information and local approximation
+objectives presents practical and methodological challenges. From a computational
+perspective, methods that estimate curvature through gradient- or Fisher-based
+approximations may require additional forward-backward calibration passes and the
+aggregation of activation and gradient statistics, increasing their computational and
+memory requirements (Frantar \& Alistarh, 2023; van der Ouderaa et al., 2024). From a
+model-level perspective, optimizing individual layers or relying on aggregated
+layer-wise importance estimates does not necessarily capture how compression decisions
+interact across the complete network. EvoPress, for example, challenges the assumption
+that layer contributions to compression error can be treated independently,
+demonstrating that the relationship between individual compression decisions and
+end-to-end model performance can be non-monotonic (Sieberling et al., 2024). These
+findings suggest that although local approximation measures are useful for guiding and
+characterizing compression operations, they cannot independently establish the quality
+of the resulting compressed model.\par
 
 \addvspace{12bp}
 
 \addvspace{12bp}
 
-Despite these studies, a methodological gap remains in the comparative characterization of activation- and curvature-informed compression operators. OBS-based structured pruning and activation-whitened SVD utilize input-activation statistics through different approximation mechanisms, yet the reviewed literature provides limited controlled evidence comparing their relative effectiveness across different Transformer block types and compression levels under matched computational constraints (van der Ouderaa et al., 2024; Wang et al., 2024). Furthermore, the relationship between their operator-level approximation characteristics and the global quality of the resulting compressed models remains insufficiently characterized. Therefore, there is a need for a controlled comparative investigation of these operators that considers both their individual compression behavior and their effects on complete-model performance.\par
+Despite these studies, a methodological gap remains in the comparative characterization
+of activation- and curvature-informed compression operators. OBS-based structured
+pruning and activation-whitened SVD utilize input-activation statistics through
+different approximation mechanisms, yet the reviewed literature provides limited
+controlled evidence comparing their relative effectiveness across different Transformer
+block types and compression levels under matched computational constraints (van der
+Ouderaa et al., 2024; Wang et al., 2024). Furthermore, the relationship between their
+operator-level approximation characteristics and the global quality of the resulting
+compressed models remains insufficiently characterized. Therefore, there is a need for a
+controlled comparative investigation of these operators that considers both their
+individual compression behavior and their effects on complete-model performance.\par
 
 \addvspace{12bp}
 
 \addvspace{12bp}
 
-Based on the review, this study will address the identified gap by investigating whether evolutionary selection between OBS-based structured pruning and activation-whitened SVD can produce more effective compression configurations for small Transformer language models under equivalent MAC budgets. The study will construct a hybrid candidate space containing both compression operators and employ evolutionary search guided by KL divergence between the compressed model and its dense reference. Empirically, it will contribute insights into the relative behavior of activation- and curvature-informed compression methods across Transformer components and examine how operator-level approximation characteristics relate to global model quality. Practically, it will evaluate the resulting configurations through perplexity and downstream task performance and compare the hybrid approach against single-operator, fixed-assignment, and alternative allocation strategies. Accordingly, the present study will characterize the conditions under which each operator is more advantageous and investigate whether allowing operator identity to vary during compression allocation improves the quality of compressed language models.\par
+Based on the review, this study will address the identified gap by investigating whether
+evolutionary selection between OBS-based structured pruning and activation-whitened SVD
+can produce more effective compression configurations for small Transformer language
+models under equivalent MAC budgets. The study will construct a hybrid candidate space
+containing both compression operators and employ evolutionary search guided by KL
+divergence between the compressed model and its dense reference. Empirically, it will
+contribute insights into the relative behavior of activation- and curvature-informed
+compression methods across Transformer components and examine how operator-level
+approximation characteristics relate to global model quality. Practically, it will
+evaluate the resulting configurations through perplexity and downstream task performance
+and compare the hybrid approach against single-operator, fixed-assignment, and
+alternative allocation strategies. Accordingly, the present study will characterize the
+conditions under which each operator is more advantageous and investigate whether
+allowing operator identity to vary during compression allocation improves the quality of
+compressed language models.\par
 
 \addvspace{12bp}
 
@@ -213,35 +484,69 @@ Based on the review, this study will address the identified gap by investigating
 
 \addvspace{12bp}
 
-Taken together, the literature demonstrates the growing importance of component-aware and non-uniform decision-making in post-training LLM compression. Prior research has identified differences in the structural characteristics and compression behavior of attention and feed-forward network (FFN) components (Yuan et al., 2023; Yao \& Gultepe, 2026), while search-based approaches have demonstrated the potential of non-uniform compression allocation over uniform schedules (Sieberling et al., 2024; Tang et al., 2024). In parallel, activation- and curvature-informed methods have incorporated calibration-derived statistics to guide structural pruning, weight compensation, and low-rank approximation (van der Ouderaa et al., 2024; Wang et al., 2025). Despite these advances, the three strands remain insufficiently connected: compression heuristics often prescribe operator assignments to specific components, existing search approaches generally explore allocation within a defined compression modality, and the relative behavior of different activation-informed compression operators remains insufficiently characterized under controlled conditions. These limitations motivate the identification of three related research gaps.\par
+Taken together, the literature demonstrates the growing importance of component-aware
+and non-uniform decision-making in post-training LLM compression. Prior research has
+identified differences in the structural characteristics and compression behavior of
+attention and feed-forward network (FFN) components (Yuan et al., 2023; Yao \& Gultepe,
+2026), while search-based approaches have demonstrated the potential of non-uniform
+compression allocation over uniform schedules (Sieberling et al., 2024; Tang et al.,
+2024). In parallel, activation- and curvature-informed methods have incorporated
+calibration-derived statistics to guide structural pruning, weight compensation, and
+low-rank approximation (van der Ouderaa et al., 2024; Wang et al., 2025). Despite these
+advances, the three strands remain insufficiently connected: compression heuristics
+often prescribe operator assignments to specific components, existing search approaches
+generally explore allocation within a defined compression modality, and the relative
+behavior of different activation-informed compression operators remains insufficiently
+characterized under controlled conditions. These limitations motivate the identification
+of three related research gaps.\par
 
 \addvspace{12bp}
 
-To address these overarching limitations, three explicit research gaps are identified:\par
+To address these overarching limitations, three explicit research gaps are
+identified:\par
 
 \addvspace{6bp}
 
 \addvspace{2bp}
 
-{\leftskip=18bp\relax \textbf{Gap 1:} First, existing compression frameworks prescribe operator identities through rigid, block-level heuristics (e.g., assigning SVD strictly to attention and pruning strictly to MLPs) or uniform allocation rules, failing to evaluate whether an automated search over operator identity (OBS pruning versus whitened SVD) per module achieves superior perplexity and KL divergence under an identical, end-to-end MAC budget.\par}
+{\leftskip=18bp\relax \textbf{Gap 1:} First, existing compression frameworks prescribe
+operator identities through rigid, block-level heuristics (e.g., assigning SVD strictly
+to attention and pruning strictly to MLPs) or uniform allocation rules, failing to
+evaluate whether an automated search over operator identity (OBS pruning versus whitened
+SVD) per module achieves superior perplexity and KL divergence under an identical,
+end-to-end MAC budget.\par}
 
 \addvspace{4bp}
 
 \addvspace{2bp}
 
-{\leftskip=18bp\relax \textbf{Gap 2:} Second, state-of-the-art non-uniform search algorithms (such as EvoPress and DarwinLM) restrict candidate selection to a single compression modality (pruning-only, depth-dropping-only, or quantization-only), leaving open a unified search paradigm where OBS pruning and truncation-aware whitened SVD compete directly as alternative candidate operators on a shared block-level MAC reduction ladder.\par}
+{\leftskip=18bp\relax \textbf{Gap 2:} Second, state-of-the-art non-uniform search
+algorithms (such as EvoPress and DarwinLM) restrict candidate selection to a single
+compression modality (pruning-only, depth-dropping-only, or quantization-only), leaving
+open a unified search paradigm where OBS pruning and truncation-aware whitened SVD
+compete directly as alternative candidate operators on a shared block-level MAC
+reduction ladder.\par}
 
 \addvspace{4bp}
 
 \addvspace{2bp}
 
-{\leftskip=18bp\relax \textbf{Gap 3:} Third, although OBS-based structured pruning and activation-whitened SVD both utilize input-activation statistics to guide compression, they employ different mechanisms to approximate and reduce compression-induced distortion. The reviewed literature provides limited controlled evidence characterizing their relative effectiveness across different Transformer block types and compression levels under matched MAC reductions. Furthermore, how the operator-level approximation characteristics of these methods relate to the global quality of the resulting compressed models remains insufficiently characterized.\par}
+{\leftskip=18bp\relax \textbf{Gap 3:} Third, although OBS-based structured pruning and
+activation-whitened SVD both utilize input-activation statistics to guide compression,
+they employ different mechanisms to approximate and reduce compression-induced
+distortion. The reviewed literature provides limited controlled evidence characterizing
+their relative effectiveness across different Transformer block types and compression
+levels under matched MAC reductions. Furthermore, how the operator-level approximation
+characteristics of these methods relate to the global quality of the resulting
+compressed models remains insufficiently characterized.\par}
 
 \addvspace{4bp}
 
 \addvspace{8bp}
 
-Table 2.1 presents a thematic comparison of the related literature categorized by compression paradigm, evaluating key architectural features and explicitly positioning the proposed study as the unifying framework.\par
+Table 2.1 presents a thematic comparison of the related literature categorized by
+compression paradigm, evaluating key architectural features and explicitly positioning
+the proposed study as the unifying framework.\par
 
 \addvspace{6bp}
 
@@ -254,50 +559,81 @@ Table 2.1 presents a thematic comparison of the related literature categorized b
 \setlength{\LTcapwidth}{\linewidth}
 \chaptertwoTableWidth=\dimexpr\linewidth-14\tabcolsep-8\arrayrulewidth\relax
 \fontsize{11bp}{18bp}\selectfont
-\begin{longtable}{|>{\raggedright\arraybackslash}p{0.12879884\chaptertwoTableWidth}|>{\raggedright\arraybackslash}p{0.15050651\chaptertwoTableWidth}|>{\centering\arraybackslash}p{0.10709117\chaptertwoTableWidth}|>{\centering\arraybackslash}p{0.13169320\chaptertwoTableWidth}|>{\centering\arraybackslash}p{0.12590449\chaptertwoTableWidth}|>{\centering\arraybackslash}p{0.15195369\chaptertwoTableWidth}|>{\raggedright\arraybackslash}p{0.20405210\chaptertwoTableWidth}|}
-\multicolumn{7}{@{}p{\linewidth}@{}}{{\fontsize{12bp}{18bp}\selectfont \textbf{Table 2.1. Thematic Comparison of Related Literature in LLM Post-Training Compression}}\vspace{4bp}} \\
+\begin{longtable}{|%
+  >{\raggedright\arraybackslash}p{0.12879884\chaptertwoTableWidth}|%
+  >{\raggedright\arraybackslash}p{0.15050651\chaptertwoTableWidth}|%
+  >{\centering\arraybackslash}p{0.10709117\chaptertwoTableWidth}|%
+  >{\centering\arraybackslash}p{0.13169320\chaptertwoTableWidth}|%
+  >{\centering\arraybackslash}p{0.12590449\chaptertwoTableWidth}|%
+  >{\centering\arraybackslash}p{0.15195369\chaptertwoTableWidth}|%
+  >{\raggedright\arraybackslash}p{0.20405210\chaptertwoTableWidth}|%
+}
+\multicolumn{7}{@{}p{\linewidth}@{}}%
+  {{\fontsize{12bp}{18bp}\selectfont \textbf{Table 2.1. Thematic Comparison of Related
+  Literature in LLM Post-Training Compression}}\vspace{4bp}} \\
 \hline
-\multicolumn{1}{|>{\centering\arraybackslash}p{0.12879884\chaptertwoTableWidth}|}{\textbf{Category of Related Work}} &
-\multicolumn{1}{>{\centering\arraybackslash}p{0.15050651\chaptertwoTableWidth}|}{\textbf{Key Sources}} &
-\multicolumn{1}{>{\centering\arraybackslash}p{0.10709117\chaptertwoTableWidth}|}{\textbf{Joint Operator Search?}} &
-\multicolumn{1}{>{\centering\arraybackslash}p{0.13169320\chaptertwoTableWidth}|}{\textbf{Mixed Pruning/ SVD Space?}} &
-\multicolumn{1}{>{\centering\arraybackslash}p{0.12590449\chaptertwoTableWidth}|}{\textbf{Equal-MAC Constraint?}} &
-\multicolumn{1}{>{\centering\arraybackslash}p{0.15195369\chaptertwoTableWidth}|}{\textbf{Sub-1B Model Calibration?}} &
-\multicolumn{1}{>{\centering\arraybackslash}p{0.20405210\chaptertwoTableWidth}|}{\textbf{Methodological Limitation}} \\ \hline
+\multicolumn{1}{|>{\centering\arraybackslash}p{0.12879884\chaptertwoTableWidth}|}%
+  {\textbf{Category of Related Work}} &
+\multicolumn{1}{>{\centering\arraybackslash}p{0.15050651\chaptertwoTableWidth}|}%
+  {\textbf{Key Sources}} &
+\multicolumn{1}{>{\centering\arraybackslash}p{0.10709117\chaptertwoTableWidth}|}%
+  {\textbf{Joint Operator Search?}} &
+\multicolumn{1}{>{\centering\arraybackslash}p{0.13169320\chaptertwoTableWidth}|}%
+  {\textbf{Mixed Pruning/ SVD Space?}} &
+\multicolumn{1}{>{\centering\arraybackslash}p{0.12590449\chaptertwoTableWidth}|}%
+  {\textbf{Equal-MAC Constraint?}} &
+\multicolumn{1}{>{\centering\arraybackslash}p{0.15195369\chaptertwoTableWidth}|}%
+  {\textbf{Sub-1B Model Calibration?}} &
+\multicolumn{1}{>{\centering\arraybackslash}p{0.20405210\chaptertwoTableWidth}|}%
+  {\textbf{Methodological Limitation}} \\ \hline
 \endfirsthead
 \hline
-\multicolumn{1}{|>{\centering\arraybackslash}p{0.12879884\chaptertwoTableWidth}|}{\textbf{Category of Related Work}} &
-\multicolumn{1}{>{\centering\arraybackslash}p{0.15050651\chaptertwoTableWidth}|}{\textbf{Key Sources}} &
-\multicolumn{1}{>{\centering\arraybackslash}p{0.10709117\chaptertwoTableWidth}|}{\textbf{Joint Operator Search?}} &
-\multicolumn{1}{>{\centering\arraybackslash}p{0.13169320\chaptertwoTableWidth}|}{\textbf{Mixed Pruning/ SVD Space?}} &
-\multicolumn{1}{>{\centering\arraybackslash}p{0.12590449\chaptertwoTableWidth}|}{\textbf{Equal-MAC Constraint?}} &
-\multicolumn{1}{>{\centering\arraybackslash}p{0.15195369\chaptertwoTableWidth}|}{\textbf{Sub-1B Model Calibration?}} &
-\multicolumn{1}{>{\centering\arraybackslash}p{0.20405210\chaptertwoTableWidth}|}{\textbf{Methodological Limitation}} \\ \hline
+\multicolumn{1}{|>{\centering\arraybackslash}p{0.12879884\chaptertwoTableWidth}|}%
+  {\textbf{Category of Related Work}} &
+\multicolumn{1}{>{\centering\arraybackslash}p{0.15050651\chaptertwoTableWidth}|}%
+  {\textbf{Key Sources}} &
+\multicolumn{1}{>{\centering\arraybackslash}p{0.10709117\chaptertwoTableWidth}|}%
+  {\textbf{Joint Operator Search?}} &
+\multicolumn{1}{>{\centering\arraybackslash}p{0.13169320\chaptertwoTableWidth}|}%
+  {\textbf{Mixed Pruning/ SVD Space?}} &
+\multicolumn{1}{>{\centering\arraybackslash}p{0.12590449\chaptertwoTableWidth}|}%
+  {\textbf{Equal-MAC Constraint?}} &
+\multicolumn{1}{>{\centering\arraybackslash}p{0.15195369\chaptertwoTableWidth}|}%
+  {\textbf{Sub-1B Model Calibration?}} &
+\multicolumn{1}{>{\centering\arraybackslash}p{0.20405210\chaptertwoTableWidth}|}%
+  {\textbf{Methodological Limitation}} \\ \hline
 \endhead
 \rowcolor[HTML]{F2F5F9}
 Fixed Block-Heuristic Rules &
-        SPQ (Yao \& Gultepe, 2026), ASVD (Yuan et al., 2023), LoSparse (Li et al., 2023) &
+        SPQ (Yao \& Gultepe, 2026), ASVD (Yuan et al., 2023), LoSparse (Li et al., 2023)
+        &
         No &
         No &
         No &
         No &
-        Enforces rigid block-to-operator mappings; ignores intra-layer sensitivity variation across depth. \\ \hline
+        Enforces rigid block-to-operator mappings; ignores intra-layer sensitivity
+        variation across depth. \\ \hline
 \rowcolor[HTML]{FFFFFF}
 Single-Operator Evolutionary / Adaptive Search &
-        EvoPress (Sieberling et al., 2024), DarwinLM (Tang et al., 2025), ZipLM (Kurti\'{c} et al., 2023), LLM-Sieve (Reda  et al., 2025 &
+        EvoPress (Sieberling et al., 2024), DarwinLM (Tang et al., 2025), ZipLM
+        (Kurti\'{c} et al., 2023), LLM-Sieve (Reda  et al., 2025 &
         No &
         No &
         Yes &
         No &
-        Confined to a single compression family (pruning-only or projection-only); fails to explore mixed-operator trade-offs. \\ \hline
+        Confined to a single compression family (pruning-only or projection-only); fails
+        to explore mixed-operator trade-offs. \\ \hline
 \rowcolor[HTML]{F2F5F9}
 Second-Order Information in Post-training Compression &
-        LLM Surgeon (van der Ouderaa et al., 2024), SparseGPT (Frantar \& Alistarh, 2023), ASVD (Yuan et al., 2023), SVD-LLM (Wang et al., 2024), OBD-LLM (Li et al., 2026), SVD-Surgeon (Safari \& Hutter, 2026) &
+        LLM Surgeon (van der Ouderaa et al., 2024), SparseGPT (Frantar \& Alistarh,
+        2023), ASVD (Yuan et al., 2023), SVD-LLM (Wang et al., 2024), OBD-LLM (Li et
+        al., 2026), SVD-Surgeon (Safari \& Hutter, 2026) &
         No &
         No &
         Not directly established &
         Partial &
-        Primarily investigates operator-specific compression approaches, leaving their comparative effectiveness and trade-offs insufficiently characterized. \\ \hline
+        Primarily investigates operator-specific compression approaches, leaving their
+        comparative effectiveness and trade-offs insufficiently characterized. \\ \hline
 \rowcolor[HTML]{E6ECF5}
 Proposed Study &
 \multicolumn{1}{>{\centering\arraybackslash}p{0.15050651\chaptertwoTableWidth}|}{---} &
@@ -305,13 +641,20 @@ Proposed Study &
         Yes &
         Yes &
         Yes &
-        Integrates OBS pruning and whitened SVD into a joint evolutionary search under matched MAC budgets on small language models. \\ \hline
+        Integrates OBS pruning and whitened SVD into a joint evolutionary search under
+        matched MAC budgets on small language models. \\ \hline
 \end{longtable}
 \endgroup
 
 \addvspace{12bp}
 
-In summary, while individual compression operators and non-uniform search heuristics have been independently developed, the cross-operator dynamics between OBS pruning and whitened SVD under a shared, equal-MAC budget remain insufficiently unestablished in the existing literature. Therefore, this study will execute a controlled, joint evolutionary search over a mixed-operator candidate database to determine the optimal block-level allocation of OBS pruning and whitened SVD on small models, utilizing the empirical methodology detailed in Chapter 3.\par
+In summary, while individual compression operators and non-uniform search heuristics
+have been independently developed, the cross-operator dynamics between OBS pruning and
+whitened SVD under a shared, equal-MAC budget remain insufficiently unestablished in the
+existing literature. Therefore, this study will execute a controlled, joint evolutionary
+search over a mixed-operator candidate database to determine the optimal block-level
+allocation of OBS pruning and whitened SVD on small models, utilizing the empirical
+methodology detailed in Chapter 3.\par
 
 \addvspace{6bp}
 
@@ -319,91 +662,125 @@ In summary, while individual compression operators and non-uniform search heuris
 
 \addvspace{2bp}
 
-{\hangindent=21.6bp\hangafter=1\relax Frantar, E., Ashkboos, S., Hoefler, T., \& Alistarh, D. (2022). GPTQ: Accurate post-training quantization for generative pre-trained transformers (arXiv:2210.17323v2). arXiv. \url{https://arxiv.org/abs/2210.17323}\par}
+{\hangindent=21.6bp\hangafter=1\relax Frantar, E., Ashkboos, S., Hoefler, T., \&
+Alistarh, D. (2022). GPTQ: Accurate post-training quantization for generative
+pre-trained transformers (arXiv:2210.17323v2). arXiv.
+\url{https://arxiv.org/abs/2210.17323}\par}
 
 \addvspace{4bp}
 
 \addvspace{2bp}
 
-{\hangindent=21.6bp\hangafter=1\relax Frantar, E., \& Alistarh, D. (2023). SparseGPT: Massive language models can be accurately pruned in one-shot (arXiv:2301.00774). arXiv. \url{https://arxiv.org/abs/2301.00774}v3\par}
+{\hangindent=21.6bp\hangafter=1\relax Frantar, E., \& Alistarh, D. (2023). SparseGPT:
+Massive language models can be accurately pruned in one-shot (arXiv:2301.00774). arXiv.
+\url{https://arxiv.org/abs/2301.00774}v3\par}
 
 \addvspace{4bp}
 
 \addvspace{2bp}
 
-{\hangindent=21.6bp\hangafter=1\relax Kurti\'{c}, E., Frantar, E., \& Alistarh, D. (2023). ZipLM: Inference-aware structured pruning of language models (arXiv:2302.04089v2). arXiv. \url{https://arxiv.org/abs/2302.04089}\par}
+{\hangindent=21.6bp\hangafter=1\relax Kurti\'{c}, E., Frantar, E., \& Alistarh, D.
+(2023). ZipLM: Inference-aware structured pruning of language models
+(arXiv:2302.04089v2). arXiv. \url{https://arxiv.org/abs/2302.04089}\par}
 
 \addvspace{4bp}
 
 \addvspace{2bp}
 
-{\hangindent=21.6bp\hangafter=1\relax Li, Y., Yu, Y., Zhang, Q., Liang, C., He, P., Chen, W., \& Zhao, T. (2023). LoSparse: Structured compression of large language models based on low-rank and sparse approximation (arXiv:2306.11222v2). arXiv. \url{https://arxiv.org/abs/2306.11222v2}\par}
+{\hangindent=21.6bp\hangafter=1\relax Li, Y., Yu, Y., Zhang, Q., Liang, C., He, P.,
+Chen, W., \& Zhao, T. (2023). LoSparse: Structured compression of large language models
+based on low-rank and sparse approximation (arXiv:2306.11222v2). arXiv.
+\url{https://arxiv.org/abs/2306.11222v2}\par}
 
 \addvspace{4bp}
 
 \addvspace{2bp}
 
-{\hangindent=21.6bp\hangafter=1\relax Li, Y., Lee, D., Yin, R., \& Panda, P. (2026). \emph{Optimal brain decomposition for accurate LLM low-rank approximation} (arXiv:2604.00821v1). arXiv. \url{https://arxiv.org/abs/2604.00821}\par}
+{\hangindent=21.6bp\hangafter=1\relax Li, Y., Lee, D., Yin, R., \& Panda, P. (2026).
+\emph{Optimal brain decomposition for accurate LLM low-rank approximation}
+(arXiv:2604.00821v1). arXiv. \url{https://arxiv.org/abs/2604.00821}\par}
 
 \addvspace{4bp}
 
 \addvspace{2bp}
 
-{\leftskip=21.6bp\relax Reda, W., Jangda, A., \& Chintalapudi, K. (2025). Task specific pruning with LLM-Sieve: How many parameters does your task really need? (arXiv:2505.18350v1). arXiv. \url{https://arxiv.org/abs/2505.18350}v2\par}
+{\leftskip=21.6bp\relax Reda, W., Jangda, A., \& Chintalapudi, K. (2025). Task specific
+pruning with LLM-Sieve: How many parameters does your task really need?
+(arXiv:2505.18350v1). arXiv. \url{https://arxiv.org/abs/2505.18350}v2\par}
 
 \addvspace{4bp}
 
 \addvspace{2bp}
 
-{\hangindent=21.6bp\hangafter=1\relax Ren, S., \& Zhu, K. Q. (2023). Low-rank prune-and-factorize for language model compression. arXiv preprint arXiv:2306.14152.\par}
+{\hangindent=21.6bp\hangafter=1\relax Ren, S., \& Zhu, K. Q. (2023). Low-rank
+prune-and-factorize for language model compression. arXiv preprint
+arXiv:2306.14152.\par}
 
 \addvspace{4bp}
 
 \addvspace{2bp}
 
-{\hangindent=21.6bp\hangafter=1\relax Safari, M., \& Hutter, F. (2026). SVD-Surgeon: Optimal singular-value surgery for large language model compression. arXiv. \url{https://arxiv.org/abs/2606.23568}.\par}
+{\hangindent=21.6bp\hangafter=1\relax Safari, M., \& Hutter, F. (2026). SVD-Surgeon:
+Optimal singular-value surgery for large language model compression. arXiv.
+\url{https://arxiv.org/abs/2606.23568}.\par}
 
 \addvspace{4bp}
 
 \addvspace{2bp}
 
-{\hangindent=21.6bp\hangafter=1\relax Sieberling, O., Kuznedelev, D., Kurtic, E., \& Alistarh, D. (2024). EvoPress: Accurate dynamic model compression via evolutionary search (arXiv:2410.14649v2). arXiv. \url{https://arxiv.org/abs/2410.14649}\par}
+{\hangindent=21.6bp\hangafter=1\relax Sieberling, O., Kuznedelev, D., Kurtic, E., \&
+Alistarh, D. (2024). EvoPress: Accurate dynamic model compression via evolutionary
+search (arXiv:2410.14649v2). arXiv. \url{https://arxiv.org/abs/2410.14649}\par}
 
 \addvspace{4bp}
 
 \addvspace{2bp}
 
-{\hangindent=21.6bp\hangafter=1\relax Tang, S., Sieberling, O., Kurtic, E., Shen, Z., \& Alistarh, D. (2025). \emph{DarwinLM: Evolutionary structured pruning of large language models} (arXiv:2502.07780v4). arXiv. \url{https://arxiv.org/abs/2502.07780v4}\par}
+{\hangindent=21.6bp\hangafter=1\relax Tang, S., Sieberling, O., Kurtic, E., Shen, Z., \&
+Alistarh, D. (2025). \emph{DarwinLM: Evolutionary structured pruning of large language
+models} (arXiv:2502.07780v4). arXiv. \url{https://arxiv.org/abs/2502.07780v4}\par}
 
 \addvspace{4bp}
 
 \addvspace{2bp}
 
-{\hangindent=21.6bp\hangafter=1\relax van der Ouderaa, T. F. A., Nagel, M., van Baalen, M., Asano, Y. M., \& Blankevoort, T. (2024). The LLM Surgeon (arXiv:2312.17244v2). arXiv. \url{https://arxiv.org/abs/2312.17244}\par}
+{\hangindent=21.6bp\hangafter=1\relax van der Ouderaa, T. F. A., Nagel, M., van Baalen,
+M., Asano, Y. M., \& Blankevoort, T. (2024). The LLM Surgeon (arXiv:2312.17244v2).
+arXiv. \url{https://arxiv.org/abs/2312.17244}\par}
 
 \addvspace{4bp}
 
 \addvspace{2bp}
 
-{\hangindent=21.6bp\hangafter=1\relax Wang, X., Zheng, Y., Wan, Z., \& Zhang, M. (2024). SVD-LLM: Truncation-aware singular value decomposition for large language model compression (arXiv:2403.07378v5). arXiv. \url{https://arxiv.org/abs/2403.07378}\par}
+{\hangindent=21.6bp\hangafter=1\relax Wang, X., Zheng, Y., Wan, Z., \& Zhang, M. (2024).
+SVD-LLM: Truncation-aware singular value decomposition for large language model
+compression (arXiv:2403.07378v5). arXiv. \url{https://arxiv.org/abs/2403.07378}\par}
 
 \addvspace{4bp}
 
 \addvspace{2bp}
 
-{\hangindent=21.6bp\hangafter=1\relax Wang, X., Alam, S., Wan, Z., Shen, H., \& Zhang, M. (2025). SVD-LLM V2: Optimizing singular value truncation for large language model compression. arXiv preprint arXiv:2503.12340. \url{https://arxiv.org/abs/2503.12340}v1\par}
+{\hangindent=21.6bp\hangafter=1\relax Wang, X., Alam, S., Wan, Z., Shen, H., \& Zhang,
+M. (2025). SVD-LLM V2: Optimizing singular value truncation for large language model
+compression. arXiv preprint arXiv:2503.12340.
+\url{https://arxiv.org/abs/2503.12340}v1\par}
 
 \addvspace{4bp}
 
 \addvspace{2bp}
 
-{\hangindent=21.6bp\hangafter=1\relax Yuan, Z., Shang, Y., Song, Y., Yang, D., Wu, Q., Yan, Y., \& Sun, G. (2023). ASVD: Activation-aware singular value decomposition for compressing large language models (arXiv:2312.05821v5). arXiv. \url{https://arxiv.org/abs/2312.05821v5}\par}
+{\hangindent=21.6bp\hangafter=1\relax Yuan, Z., Shang, Y., Song, Y., Yang, D., Wu, Q.,
+Yan, Y., \& Sun, G. (2023). ASVD: Activation-aware singular value decomposition for
+compressing large language models (arXiv:2312.05821v5). arXiv.
+\url{https://arxiv.org/abs/2312.05821v5}\par}
 
 \addvspace{4bp}
 
 \addvspace{2bp}
 
-{\leftskip=21.6bp\relax Yao, J., \& Gultepe, E. (2026). \emph{SPQ: An ensemble technique for large language model compression} (arXiv:2602.18420v1). arXiv. \url{https://arxiv.org/abs/2602.18420}\par}
+{\leftskip=21.6bp\relax Yao, J., \& Gultepe, E. (2026). \emph{SPQ: An ensemble technique
+for large language model compression} (arXiv:2602.18420v1). arXiv.
+\url{https://arxiv.org/abs/2602.18420}\par}
 
 \addvspace{4bp}
 \label{chaptertwo:last}

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>MAC allocation and evolutionary search | EvoHybrid-SLM Study Guide</title>
+    <link rel="stylesheet" href="assets/textbook.css">
+    <script defer src="assets/search-index.js"></script>
+    <script defer src="assets/textbook.js"></script>
+</head>
+<body>
+    <a class="skip" href="#main">Skip to lesson</a>
+    <header class="top">
+        <a class="brand" href="index.html">EvoHybrid-SLM</a>
+        <nav aria-label="Tools">
+            <a href="coverage.html">Progress</a>
+            <button type="button" id="theme">Dark mode</button>
+        </nav>
+    </header>
+    <div class="layout">
+        <aside aria-label="Study guide navigation">
+            <label for="search">Search the textbook</label>
+            <input id="search" type="search" placeholder="Try “rank” or “test KL”" autocomplete="off"
+                   aria-controls="search-results">
+            <ul id="search-results" class="search-results" aria-live="polite" hidden></ul>
+            <h2>Course contents</h2>
+            <nav class="course-nav" aria-label="Course contents"><ul><li><a href="index.html">Course index</a></li><li><a href="01_pipeline_foundations.html"><span>01</span>Pipeline foundations</a></li><li><a href="02_compression_operators.html"><span>02</span>Mathematical compression operators</a></li><li><a href="03_evolutionary_search.html" aria-current="page"><span>03</span>MAC allocation and evolutionary search</a></li><li><a href="04_model_evaluation.html"><span>04</span>Model reconstruction and evaluation</a></li><li><a href="05_validation_optimization.html"><span>05</span>Validation and memory optimization</a></li><li><a href="06_experimental_methodology.html"><span>06</span>Reproducible experiments</a></li><li><a href="07_complete_pipeline.ipynb"><span>07</span>Integration notebook</a></li><li><a href="coverage.html">Progress and coverage</a></li></ul></nav>
+            <h2 class="part">On this page</h2><nav class="section-nav" aria-label="On this page"><ul><li><a href="#count-macs">Use the whole-model denominator</a></li><li><a href="#design-rungs">Map structural rungs to feasible ranks</a></li><li><a href="#evolve-under-budget">Build a feasible elitist search</a></li><li><a href="#search-simulator">Experiment with the search</a></li></ul></nav>
+        </aside>
+        <main id="main">
+            
+<header class="intro">
+    <p class="phase">Phase 3 of 6</p>
+    <h1>MAC allocation and evolutionary search</h1>
+    <p class="subtitle">Derive every counted projection and enforce the actual budget after each discrete search move.</p>
+    <p><a href="coverage.html">Requirements 3, 4, 8, 9</a> · 13 hours estimated</p>
+    <div class="actions">
+        <a class="button" href="03_evolutionary_search.ipynb">Open lesson notebook</a>
+        <a class="button" href="solutions/03_evolutionary_search_solutions.ipynb">Open solutions</a>
+    </div>
+</header>
+<article class="chapter">
+<section id="count-macs"><h2>Use the whole-model denominator</h2><p>Qwen2.5-0.5B has 24 layers, hidden width 896, intermediate width 4,864, 14 Q heads, two KV heads, head width 64 and vocabulary 151,936. Calculate each projection from these dimensions. Count Q, K, V, O, gate, up, down and the LM head per processed token. The attention products, embedding lookup and elementwise operations are outside the locked metric.</p><math display="block" aria-label="Block MACs plus LM head MACs equal 493,961,216"><msub><mi>M</mi><mi>whole</mi></msub><mo>=</mo><mn>357826560</mn><mo>+</mo><mn>136134656</mn><mo>=</mo><mn>493961216</mn></math><div class="lab" data-lab="budget" role="group" aria-label="Whole-model budget"><p>Apply the same plain structural removal in all 24 layers. The meter is the whole-model reduction. The ceiling includes the fixed LM head.</p><div class="control"><label for="heads-removed">Q heads removed per attention block</label><input type="range" id="heads-removed" min="0" max="13" value="2" step="1"></div><div class="control"><label for="mlp-groups">Groups of 32 removed per MLP block</label><input type="range" id="mlp-groups" min="0" max="151" value="16" step="1"></div><div class="control"><label for="target">Whole-model reduction target (%)</label><select id="target"><option value="10">10</option><option value="20" selected>20</option><option value="30">30</option><option value="40">40</option></select></div><output aria-live="polite"></output><div class="meter" aria-hidden="true"><div class="fill"></div></div></div><p>The 40% setting tests the accounting formula. The thesis treats that budget as conditional. The simulator makes no quality or hardware claim.</p></section>
+<section id="design-rungs"><h2>Map structural rungs to feasible ranks</h2><p>Remove one whole Q head at a time for attention. Create MLP rungs at valid channel group boundaries and deduplicate rounded steps. A rank-r factor executes r(m+n) MACs. Use integer arithmetic when converting a rational retention fraction to a rank. For attention compute the shared Q/O fraction using their removable subtotal, then add unchanged K/V to the block. Store both operators’ realized cost because same-rung rounding can differ.</p><details><summary>Edge case</summary><p>When an SVD rank rounds to zero, omit the candidate rather than force rank one and silently miss the desired reduction.</p></details></section>
+<section id="evolve-under-budget"><h2>Build a feasible elitist search</h2><ol class="flow" aria-label="Data flow"><li><span>Uniform parent</span></li><li><span>Generate level or operator moves</span></li><li><span>Check actual MACs</span></li><li><span>Evaluate KL</span></li><li><span>Keep best parent</span></li></ol><p>A chromosome stays immutable so it can key the fitness cache. A level move raises one rung and lowers another within a block type. An operator move keeps the selected rung. Check feasibility after either move. With elitism, the recorded best score can only stay constant or improve. Log proposals and unique objective calls separately.</p><div class="code"><header><span>Python</span><button type="button" data-copy>Copy code</button></header><pre><code><span class="k">def</span><span class="w"> </span><span class="nf">actual_macs</span><span class="p">(</span><span class="n">entries</span><span class="p">,</span> <span class="n">lm_head_macs</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">lm_head_macs</span> <span class="o">+</span> <span class="nb">sum</span><span class="p">(</span><span class="n">entry</span><span class="p">[</span><span class="s2">"macs"</span><span class="p">]</span> <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">entries</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">feasible</span><span class="p">(</span><span class="n">entries</span><span class="p">,</span> <span class="n">lm_head_macs</span><span class="p">,</span> <span class="n">cap</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">actual_macs</span><span class="p">(</span><span class="n">entries</span><span class="p">,</span> <span class="n">lm_head_macs</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="n">cap</span>
+</code></pre></div><details><summary>Independent oracle</summary><p>Enumerate every chromosome in a two-block fixture. Compare the chosen allocation, count objective calls and force a same-rung switch to fail by one MAC.</p></details></section>
+<section id="search-simulator"><h2>Experiment with the search</h2><div class="lab" data-search-simulator role="group" aria-label="Evolutionary search simulator">
+<p>Three blocks share this small ladder. Each block has its own synthetic reconstruction errors.
+The fixed LM head costs 40 MACs. Selection uses one parent and a fixed illustrative seed.</p>
+<div class="table-wrap"><table>
+<thead><tr><th scope="col">Rung</th><th scope="col">Dense MACs</th><th scope="col">OBS MACs</th><th scope="col">SVD MACs</th></tr></thead>
+<tbody><tr><th scope="row">0</th><td>100</td><td>—</td><td>—</td></tr>
+<tr><th scope="row">1</th><td>—</td><td>80</td><td>78</td></tr>
+<tr><th scope="row">2</th><td>—</td><td>60</td><td>58</td></tr></tbody>
+</table></div>
+<div class="control"><label for="sim-cap">Whole-model MAC ceiling</label><input type="range" id="sim-cap" min="214" max="340" value="280" step="1"></div><div class="control"><label for="sim-offspring">Offspring per generation</label><input type="range" id="sim-offspring" min="1" max="12" value="4" step="1"></div><div class="control"><label for="sim-generations">Generations</label><input type="range" id="sim-generations" min="1" max="20" value="8" step="1"></div><div class="control"><label for="sim-probability">Operator-switch probability (%)</label><input type="range" id="sim-probability" min="0" max="100" value="50" step="1"></div><label class="repair-option"><input type="checkbox"> Repair infeasible proposals</label>
+<output aria-live="polite"></output>
+<h3>Final chromosome</h3><ul data-allocation></ul>
+<h3>Best synthetic error by generation</h3>
+<div class="trace" role="img" data-history></div>
+<details><summary>Numeric generation trace</summary><p data-trace-text></p></details>
+<p>Set operator switching to 0% to isolate level swaps. Enable repair and lower the ceiling to explore when
+a rejected operator switch can be made feasible by increasing compression elsewhere.</p></div></section>
+<nav class="actions" aria-label="Chapter sequence"><a class="button" href="02_compression_operators.html">Previous</a><a class="button" href="04_model_evaluation.html">Next phase</a></nav></article>
+            <footer>Sources for the study guide:
+                <a href="../AGENTS.md">Design contract</a> ·
+                <a href="../docs/vault/CONTRACT.md">Thesis contract</a> ·
+                <a href="../docs/vault/PIPELINE.md">Prototype pipeline</a> ·
+                <a href="../docs/vault/decisions/0_DECISION_MATRIX.md">Decision matrix</a> ·
+                <a href="../docs/vault/decisions/MAC_ACCOUNTING_AND_ARCHITECTURE_AWARE_LADDER.md">MAC convention</a> ·
+                <a href="../docs/vault/deviation_map.md">Implementation gaps</a>
+            </footer>
+        </main>
+    </div>
+</body>
+</html>

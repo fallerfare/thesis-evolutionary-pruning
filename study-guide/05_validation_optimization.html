@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Validation and memory optimization | EvoHybrid-SLM Study Guide</title>
+    <link rel="stylesheet" href="assets/textbook.css">
+    <script defer src="assets/search-index.js"></script>
+    <script defer src="assets/textbook.js"></script>
+</head>
+<body>
+    <a class="skip" href="#main">Skip to lesson</a>
+    <header class="top">
+        <a class="brand" href="index.html">EvoHybrid-SLM</a>
+        <nav aria-label="Tools">
+            <a href="coverage.html">Progress</a>
+            <button type="button" id="theme">Dark mode</button>
+        </nav>
+    </header>
+    <div class="layout">
+        <aside aria-label="Study guide navigation">
+            <label for="search">Search the textbook</label>
+            <input id="search" type="search" placeholder="Try “rank” or “test KL”" autocomplete="off"
+                   aria-controls="search-results">
+            <ul id="search-results" class="search-results" aria-live="polite" hidden></ul>
+            <h2>Course contents</h2>
+            <nav class="course-nav" aria-label="Course contents"><ul><li><a href="index.html">Course index</a></li><li><a href="01_pipeline_foundations.html"><span>01</span>Pipeline foundations</a></li><li><a href="02_compression_operators.html"><span>02</span>Mathematical compression operators</a></li><li><a href="03_evolutionary_search.html"><span>03</span>MAC allocation and evolutionary search</a></li><li><a href="04_model_evaluation.html"><span>04</span>Model reconstruction and evaluation</a></li><li><a href="05_validation_optimization.html" aria-current="page"><span>05</span>Validation and memory optimization</a></li><li><a href="06_experimental_methodology.html"><span>06</span>Reproducible experiments</a></li><li><a href="07_complete_pipeline.ipynb"><span>07</span>Integration notebook</a></li><li><a href="coverage.html">Progress and coverage</a></li></ul></nav>
+            <h2 class="part">On this page</h2><nav class="section-nav" aria-label="On this page"><ul><li><a href="#test-the-invariants">Test an independent mathematical reference</a></li><li><a href="#validate-cost">Count executable shapes</a></li><li><a href="#stream-and-cache">Stream vocabulary logits and reuse valid computation</a></li></ul></nav>
+        </aside>
+        <main id="main">
+            
+<header class="intro">
+    <p class="phase">Phase 5 of 6</p>
+    <h1>Validation and memory optimization</h1>
+    <p class="subtitle">Use independent reference computations to validate algorithms and reduce memory without changing the metrics.</p>
+    <p><a href="coverage.html">Requirements 14–16</a> · 7 hours estimated</p>
+    <div class="actions">
+        <a class="button" href="05_validation_optimization.ipynb">Open lesson notebook</a>
+        <a class="button" href="solutions/05_validation_optimization_solutions.ipynb">Open solutions</a>
+    </div>
+</header>
+<article class="chapter">
+<section id="test-the-invariants"><h2>Test an independent mathematical reference</h2><p>Write tests for a joint OBS refit, the inverse downdate, the discarded singular-value energy, full-rank SVD reconstruction, balanced/asymmetric factors and unequal calibration batches. Use a known nondiagonal covariance for the Cholesky orientation test. Compare compact MLP against masked down columns, compact attention against masked O with GQA/RoPE, and factorized output against a dense reconstructed product.</p><details><summary>Failure diagnosis</summary><p>An OBS sign error makes removed weights roughly twice their original values. An inverse orientation error can pass on a diagonal covariance. Create a fixture that distinguishes those cases.</p></details></section>
+<section id="validate-cost"><h2>Count executable shapes</h2><p>A zeroed dense matrix still executes the dense MAC cost. Count both factors of a low-rank layer, all three MLP projections, Q/O and fixed K/V, and the fixed LM head. Test totals from executable modules and verify every accepted chromosome is below the realized whole-model ceiling.</p><details><summary>Regression exercise</summary><p>Make metadata credit a shape-preserving masked matrix as physically compact. Confirm the independent counter catches the incorrect cost.</p></details></section>
+<section id="stream-and-cache"><h2>Stream vocabulary logits and reuse valid computation</h2><ol class="flow" aria-label="Data flow"><li><span>Hidden rows</span></li><li><span>Chunked head projection</span></li><li><span>Global log normalizers</span></li><li><span>Exact KL and NLL</span></li></ol><p>For exact streaming KL across vocabulary chunks, first accumulate global log normalizers. Project again and accumulate contributions using those normalizers. Cache teacher hidden states on CPU if full logits are too large. Reuse a prefix only when upstream candidate identities and inputs agree, including data, masks, positions and precision.</p><div class="lab" data-lab="memory" role="group" aria-label="Logits memory"><p>Batch size one, vocabulary 151,936, bf16 logits. The meter is the chunk’s fraction of one full logits tensor. This estimate excludes all other allocations.</p><div class="control"><label for="chunk-tokens">Processed tokens</label><input type="range" id="chunk-tokens" min="32" max="1024" value="512" step="32"></div><div class="control"><label for="chunk-size">Vocabulary columns per chunk</label><select id="chunk-size"><option value="512">512</option><option value="2048">2048</option><option value="8192" selected>8192</option><option value="32768">32768</option><option value="151936">151936</option></select></div><output aria-live="polite"></output><div class="meter" aria-hidden="true"><div class="fill"></div></div></div><p>Profile each pipeline stage. CUDA reserved and allocated memory differ. Record measured peak memory and distinguish it from a tensor-size estimate before assessing 8 GB VRAM feasibility.</p><math display="block" aria-label="The log normalizer is logsumexp of all vocabulary logits"><mi>log</mi><mi>Z</mi><mo>=</mo><mi>logsumexp</mi><mo>(</mo><mi>ℓ</mi><mo>)</mo></math><div class="code"><header><span>Python</span><button type="button" data-copy>Copy code</button></header><pre><code><span class="n">log_z</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">full</span><span class="p">((</span><span class="n">token_rows</span><span class="p">,),</span> <span class="o">-</span><span class="n">torch</span><span class="o">.</span><span class="n">inf</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">hidden</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">logits_chunk</span> <span class="ow">in</span> <span class="n">produce_vocabulary_chunks</span><span class="p">(</span><span class="n">hidden</span><span class="p">):</span>
+    <span class="n">chunk_log_z</span> <span class="o">=</span> <span class="n">logits_chunk</span><span class="o">.</span><span class="n">float</span><span class="p">()</span><span class="o">.</span><span class="n">logsumexp</span><span class="p">(</span><span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">log_z</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">logaddexp</span><span class="p">(</span><span class="n">log_z</span><span class="p">,</span> <span class="n">chunk_log_z</span><span class="p">)</span>
+</code></pre></div><details><summary>Choose a partition</summary><p>If full vocabulary rows fit, chunking tokens lets you complete a token’s metric in one pass. Chunk vocabulary when full rows are the bottleneck.</p></details></section>
+<nav class="actions" aria-label="Chapter sequence"><a class="button" href="04_model_evaluation.html">Previous</a><a class="button" href="06_experimental_methodology.html">Next phase</a></nav></article>
+            <footer>Sources for the study guide:
+                <a href="../AGENTS.md">Design contract</a> ·
+                <a href="../docs/vault/CONTRACT.md">Thesis contract</a> ·
+                <a href="../docs/vault/PIPELINE.md">Prototype pipeline</a> ·
+                <a href="../docs/vault/decisions/0_DECISION_MATRIX.md">Decision matrix</a> ·
+                <a href="../docs/vault/decisions/MAC_ACCOUNTING_AND_ARCHITECTURE_AWARE_LADDER.md">MAC convention</a> ·
+                <a href="../docs/vault/deviation_map.md">Implementation gaps</a>
+            </footer>
+        </main>
+    </div>
+</body>
+</html>

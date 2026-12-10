@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Model reconstruction and evaluation | EvoHybrid-SLM Study Guide</title>
+    <link rel="stylesheet" href="assets/textbook.css">
+    <script defer src="assets/search-index.js"></script>
+    <script defer src="assets/textbook.js"></script>
+</head>
+<body>
+    <a class="skip" href="#main">Skip to lesson</a>
+    <header class="top">
+        <a class="brand" href="index.html">EvoHybrid-SLM</a>
+        <nav aria-label="Tools">
+            <a href="coverage.html">Progress</a>
+            <button type="button" id="theme">Dark mode</button>
+        </nav>
+    </header>
+    <div class="layout">
+        <aside aria-label="Study guide navigation">
+            <label for="search">Search the textbook</label>
+            <input id="search" type="search" placeholder="Try “rank” or “test KL”" autocomplete="off"
+                   aria-controls="search-results">
+            <ul id="search-results" class="search-results" aria-live="polite" hidden></ul>
+            <h2>Course contents</h2>
+            <nav class="course-nav" aria-label="Course contents"><ul><li><a href="index.html">Course index</a></li><li><a href="01_pipeline_foundations.html"><span>01</span>Pipeline foundations</a></li><li><a href="02_compression_operators.html"><span>02</span>Mathematical compression operators</a></li><li><a href="03_evolutionary_search.html"><span>03</span>MAC allocation and evolutionary search</a></li><li><a href="04_model_evaluation.html" aria-current="page"><span>04</span>Model reconstruction and evaluation</a></li><li><a href="05_validation_optimization.html"><span>05</span>Validation and memory optimization</a></li><li><a href="06_experimental_methodology.html"><span>06</span>Reproducible experiments</a></li><li><a href="07_complete_pipeline.ipynb"><span>07</span>Integration notebook</a></li><li><a href="coverage.html">Progress and coverage</a></li></ul></nav>
+            <h2 class="part">On this page</h2><nav class="section-nav" aria-label="On this page"><ul><li><a href="#rebuild-the-model">Reproduce dense logits before compressing</a></li><li><a href="#held-out-quality">Evaluate the same held-out transitions</a></li><li><a href="#compare-baselines">Compare restrictions of the same candidate database</a></li></ul></nav>
+        </aside>
+        <main id="main">
+            
+<header class="intro">
+    <p class="phase">Phase 4 of 6</p>
+    <h1>Model reconstruction and evaluation</h1>
+    <p class="subtitle">Install executable candidates, then measure search and held-out quality on separate token windows.</p>
+    <p><a href="coverage.html">Requirements 10, 11, 13, 17</a> · 7 hours estimated</p>
+    <div class="actions">
+        <a class="button" href="04_model_evaluation.ipynb">Open lesson notebook</a>
+        <a class="button" href="solutions/04_model_evaluation_solutions.ipynb">Open solutions</a>
+    </div>
+</header>
+<article class="chapter">
+<section id="rebuild-the-model"><h2>Reproduce dense logits before compressing</h2><ol class="flow" aria-label="Data flow"><li><span>Load candidate</span></li><li><span>Bind original block paths</span></li><li><span>Install compact modules</span></li><li><span>Run Hugging Face forward</span></li><li><span>Restore dense modules</span></li></ol><p>Use a dense copy as your first test. Check biases, dtypes, devices and residual width. For uneven attention pruning, select K/V outputs by original head membership and keep K/V projections at full width. The lab uses a compatibility wrapper that gathers projected K/V and lets the stock eager forward apply RoPE. It can materialize extra KV data and the compressed structural test uses no KV cache.</p><details><summary>Debug the first mismatch</summary><p>If replacing a dense block already changes logits, compare state dictionary shapes, dtype, device, dropout mode, masks and positions. Diagnose dense parity before measuring compression quality.</p></details></section>
+<section id="held-out-quality"><h2>Evaluate the same held-out transitions</h2><p>Partition source documents before building fixed-length windows. Use calibration for moments, search windows for KL fitness, and unseen test windows for final KL and perplexity. For next-token metrics align logits at t with the token at t+1. Mask padded pairs. Average summed token loss once and exponentiate for perplexity.</p><math display="block" aria-label="KL equals the sum of teacher probability times log teacher over student"><mi>D</mi><mo>(</mo><mi>p</mi><mo>∥</mo><mi>q</mi><mo>)</mo><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>p</mi><mi>i</mi></msub><mi>log</mi><mfrac><msub><mi>p</mi><mi>i</mi></msub><msub><mi>q</mi><mi>i</mi></msub></mfrac></math><div class="lab" data-lab="evaluation" role="group" aria-label="KL and perplexity"><p>Teacher P(A) = 0.75. The target for this one transition is A. The meter shows the student probability of A.</p><div class="control"><label for="probability">Student probability of A (%)</label><input type="range" id="probability" min="5" max="95" value="55" step="1"></div><output aria-live="polite"></output><div class="meter" aria-hidden="true"><div class="fill"></div></div></div><details><summary>Explain the two minima</summary><p>KL is minimized when the complete distributions match. Perplexity for one observed A decreases as student probability of A rises.</p></details><div class="code"><header><span>Python</span><button type="button" data-copy>Copy code</button></header><pre><code><span class="n">valid</span> <span class="o">=</span> <span class="n">attention_mask</span><span class="p">[:,</span> <span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">bool</span><span class="p">()</span> <span class="o">&amp;</span> <span class="n">attention_mask</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">:]</span><span class="o">.</span><span class="n">bool</span><span class="p">()</span>
+<span class="n">aligned_logits</span> <span class="o">=</span> <span class="n">logits</span><span class="p">[:,</span> <span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="n">valid</span><span class="p">]</span>
+<span class="n">targets</span> <span class="o">=</span> <span class="n">token_ids</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">:][</span><span class="n">valid</span><span class="p">]</span>
+<span class="k">assert</span> <span class="nb">len</span><span class="p">(</span><span class="n">aligned_logits</span><span class="p">)</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">targets</span><span class="p">)</span>
+</code></pre></div></section>
+<section id="compare-baselines"><h2>Compare restrictions of the same candidate database</h2><p>Use dense as the reference and compare hybrid, OBS-only, SVD-only, fixed attention-SVD/MLP-OBS, uniform and random. Give search-based methods the same proposal allowance and report unique evaluations. Reuse the dense teacher and the calibration, search and test splits. Compare quality at matched actual costs. Flag costs outside a predeclared tolerance.</p><p>For ARC-Easy, ARC-Challenge, PIQA, HellaSwag and WinoGrande, preserve each task’s answer scoring and evaluation template. In a multiple-choice exercise, sum log-probabilities only over the proposed continuation. The supporting resource measurements include counted MACs, distinct tied parameters, checkpoint size, prefill/decode latency, throughput and memory. Hold workload constant and synchronize CUDA for latency.</p></section>
+<nav class="actions" aria-label="Chapter sequence"><a class="button" href="03_evolutionary_search.html">Previous</a><a class="button" href="05_validation_optimization.html">Next phase</a></nav></article>
+            <footer>Sources for the study guide:
+                <a href="../AGENTS.md">Design contract</a> ·
+                <a href="../docs/vault/CONTRACT.md">Thesis contract</a> ·
+                <a href="../docs/vault/PIPELINE.md">Prototype pipeline</a> ·
+                <a href="../docs/vault/decisions/0_DECISION_MATRIX.md">Decision matrix</a> ·
+                <a href="../docs/vault/decisions/MAC_ACCOUNTING_AND_ARCHITECTURE_AWARE_LADDER.md">MAC convention</a> ·
+                <a href="../docs/vault/deviation_map.md">Implementation gaps</a>
+            </footer>
+        </main>
+    </div>
+</body>
+</html>

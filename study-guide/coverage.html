@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Progress and coverage | EvoHybrid-SLM Study Guide</title>
+    <link rel="stylesheet" href="assets/textbook.css">
+    <script defer src="assets/search-index.js"></script>
+    <script defer src="assets/textbook.js"></script>
+</head>
+<body>
+    <a class="skip" href="#main">Skip to lesson</a>
+    <header class="top">
+        <a class="brand" href="index.html">EvoHybrid-SLM</a>
+        <nav aria-label="Tools">
+            <a href="coverage.html">Progress</a>
+            <button type="button" id="theme">Dark mode</button>
+        </nav>
+    </header>
+    <div class="layout">
+        <aside aria-label="Study guide navigation">
+            <label for="search">Search the textbook</label>
+            <input id="search" type="search" placeholder="Try “rank” or “test KL”" autocomplete="off"
+                   aria-controls="search-results">
+            <ul id="search-results" class="search-results" aria-live="polite" hidden></ul>
+            <h2>Course contents</h2>
+            <nav class="course-nav" aria-label="Course contents"><ul><li><a href="index.html">Course index</a></li><li><a href="01_pipeline_foundations.html"><span>01</span>Pipeline foundations</a></li><li><a href="02_compression_operators.html"><span>02</span>Mathematical compression operators</a></li><li><a href="03_evolutionary_search.html"><span>03</span>MAC allocation and evolutionary search</a></li><li><a href="04_model_evaluation.html"><span>04</span>Model reconstruction and evaluation</a></li><li><a href="05_validation_optimization.html"><span>05</span>Validation and memory optimization</a></li><li><a href="06_experimental_methodology.html"><span>06</span>Reproducible experiments</a></li><li><a href="07_complete_pipeline.ipynb"><span>07</span>Integration notebook</a></li><li><a href="coverage.html" aria-current="page">Progress and coverage</a></li></ul></nav>
+            
+        </aside>
+        <main id="main">
+            
+<header class="intro"><h1>Progress and coverage</h1>
+<p class="subtitle">Check a requirement once you can implement it and pass the linked correctness check.</p></header>
+<article class="progress">
+    <p id="progress-status" aria-live="polite">0 of 19 requirements checked</p>
+    <progress id="course-progress" max="19" value="0" aria-label="Completed requirements"></progress>
+    <p id="progress-storage">Checks are stored locally in this browser when supported.</p>
+    <div class="table-wrap"><table>
+        <thead><tr><th scope="col">Requirement</th><th scope="col">Materials</th><th scope="col">Evidence of learning</th><th scope="col">Done</th></tr></thead>
+        <tbody>
+<tr>
+    <th scope="row">1. Database generation flow</th>
+    <td><a href="01_pipeline_foundations.html#calibrate-and-store">Guide</a> · <a href="01_pipeline_foundations.ipynb">Practice</a> ·
+        <a href="solutions/01_pipeline_foundations_solutions.ipynb">Solution</a></td>
+    <td>Build and reload the toy manifest and verify tensor keys and costs.</td>
+    <td class="check"><input type="checkbox" aria-label="Complete requirement 1: Database generation flow" data-requirement="1"></td>
+</tr>
+<tr>
+    <th scope="row">2. Architecture adapters</th>
+    <td><a href="01_pipeline_foundations.html#trace-attention">Guide</a> · <a href="01_pipeline_foundations.ipynb">Practice</a> ·
+        <a href="solutions/01_pipeline_foundations_solutions.ipynb">Solution</a></td>
+    <td>Discover coupled blocks and reject missing or incompatible paths.</td>
+    <td class="check"><input type="checkbox" aria-label="Complete requirement 2: Architecture adapters" data-requirement="2"></td>
+</tr>
+<tr>
+    <th scope="row">3. Architecture-aware MAC ladder</th>
+    <td><a href="03_evolutionary_search.html#design-rungs">Guide</a> · <a href="03_evolutionary_search.ipynb">Practice</a> ·
+        <a href="solutions/03_evolutionary_search_solutions.ipynb">Solution</a></td>
+    <td>Derive Q-head and grouped MLP rungs with integer rank rounding.</td>
+    <td class="check"><input type="checkbox" aria-label="Complete requirement 3: Architecture-aware MAC ladder" data-requirement="3"></td>
+</tr>
+<tr>
+    <th scope="row">4. Elitist evolutionary search</th>
+    <td><a href="03_evolutionary_search.html#evolve-under-budget">Guide</a> · <a href="03_evolutionary_search.ipynb">Practice</a> ·
+        <a href="solutions/03_evolutionary_search_solutions.ipynb">Solution</a></td>
+    <td>Compare a tiny run with exhaustive search and check monotone fitness.</td>
+    <td class="check"><input type="checkbox" aria-label="Complete requirement 4: Elitist evolutionary search" data-requirement="4"></td>
+</tr>
+<tr>
+    <th scope="row">5. Block-coupled database</th>
+    <td><a href="02_compression_operators.html#database-schema">Guide</a> · <a href="02_compression_operators.ipynb">Practice</a> ·
+        <a href="solutions/02_compression_operators_solutions.ipynb">Solution</a></td>
+    <td>Reload a coupled OBS and SVD candidate and validate its shapes.</td>
+    <td class="check"><input type="checkbox" aria-label="Complete requirement 5: Block-coupled database" data-requirement="5"></td>
+</tr>
+<tr>
+    <th scope="row">6. Joint OBS compensation</th>
+    <td><a href="02_compression_operators.html#joint-obs">Guide</a> · <a href="02_compression_operators.ipynb">Practice</a> ·
+        <a href="solutions/02_compression_operators_solutions.ipynb">Solution</a></td>
+    <td>Match the direct retained-column least-squares refit.</td>
+    <td class="check"><input type="checkbox" aria-label="Complete requirement 6: Joint OBS compensation" data-requirement="6"></td>
+</tr>
+<tr>
+    <th scope="row">7. Whitened SVD scope</th>
+    <td><a href="02_compression_operators.html#whitened-svd">Guide</a> · <a href="02_compression_operators.ipynb">Practice</a> ·
+        <a href="solutions/02_compression_operators_solutions.ipynb">Solution</a></td>
+    <td>Share a block fraction across Q/O or gate/up/down and keep K/V dense.</td>
+    <td class="check"><input type="checkbox" aria-label="Complete requirement 7: Whitened SVD scope" data-requirement="7"></td>
+</tr>
+<tr>
+    <th scope="row">8. Actual MAC budget</th>
+    <td><a href="03_evolutionary_search.html#count-macs">Guide</a> · <a href="03_evolutionary_search.ipynb">Practice</a> ·
+        <a href="solutions/03_evolutionary_search_solutions.ipynb">Solution</a></td>
+    <td>Include LM head and enforce the integer ceiling on actual costs.</td>
+    <td class="check"><input type="checkbox" aria-label="Complete requirement 8: Actual MAC budget" data-requirement="8"></td>
+</tr>
+<tr>
+    <th scope="row">9. Independent operator switches</th>
+    <td><a href="03_evolutionary_search.html#evolve-under-budget">Guide</a> · <a href="03_evolutionary_search.ipynb">Practice</a> ·
+        <a href="solutions/03_evolutionary_search_solutions.ipynb">Solution</a></td>
+    <td>Keep the rung and reject a real-cost overflow.</td>
+    <td class="check"><input type="checkbox" aria-label="Complete requirement 9: Independent operator switches" data-requirement="9"></td>
+</tr>
+<tr>
+    <th scope="row">10. Independent evaluation data</th>
+    <td><a href="04_model_evaluation.html#held-out-quality">Guide</a> · <a href="04_model_evaluation.ipynb">Practice</a> ·
+        <a href="solutions/04_model_evaluation_solutions.ipynb">Solution</a></td>
+    <td>Separate source splits and use the same test windows for KL and perplexity.</td>
+    <td class="check"><input type="checkbox" aria-label="Complete requirement 10: Independent evaluation data" data-requirement="10"></td>
+</tr>
+<tr>
+    <th scope="row">11. Baselines</th>
+    <td><a href="04_model_evaluation.html#compare-baselines">Guide</a> · <a href="04_model_evaluation.ipynb">Practice</a> ·
+        <a href="solutions/04_model_evaluation_solutions.ipynb">Solution</a></td>
+    <td>Run all seven methods on the same tiny candidate space in the capstone.</td>
+    <td class="check"><input type="checkbox" aria-label="Complete requirement 11: Baselines" data-requirement="11"></td>
+</tr>
+<tr>
+    <th scope="row">12. Run reproducibility</th>
+    <td><a href="06_experimental_methodology.html#configuration">Guide</a> · <a href="06_experimental_methodology.ipynb">Practice</a> ·
+        <a href="solutions/06_experimental_methodology_solutions.ipynb">Solution</a></td>
+    <td>Write complete JSON for three seeds and reject incompatible resume.</td>
+    <td class="check"><input type="checkbox" aria-label="Complete requirement 12: Run reproducibility" data-requirement="12"></td>
+</tr>
+<tr>
+    <th scope="row">13. Real attention forward</th>
+    <td><a href="04_model_evaluation.html#rebuild-the-model">Guide</a> · <a href="04_model_evaluation.ipynb">Practice</a> ·
+        <a href="solutions/04_model_evaluation_solutions.ipynb">Solution</a></td>
+    <td>Verify dense parity before compact versus masked attention with RoPE and biases.</td>
+    <td class="check"><input type="checkbox" aria-label="Complete requirement 13: Real attention forward" data-requirement="13"></td>
+</tr>
+<tr>
+    <th scope="row">14. Mathematical validation</th>
+    <td><a href="05_validation_optimization.html#test-the-invariants">Guide</a> · <a href="05_validation_optimization.ipynb">Practice</a> ·
+        <a href="solutions/05_validation_optimization_solutions.ipynb">Solution</a></td>
+    <td>Test OBS, SVD and both coupled removal equivalences independently.</td>
+    <td class="check"><input type="checkbox" aria-label="Complete requirement 14: Mathematical validation" data-requirement="14"></td>
+</tr>
+<tr>
+    <th scope="row">15. MAC accounting validation</th>
+    <td><a href="05_validation_optimization.html#validate-cost">Guide</a> · <a href="05_validation_optimization.ipynb">Practice</a> ·
+        <a href="solutions/05_validation_optimization_solutions.ipynb">Solution</a></td>
+    <td>Count installed shapes and reproduce block and whole-model totals.</td>
+    <td class="check"><input type="checkbox" aria-label="Complete requirement 15: MAC accounting validation" data-requirement="15"></td>
+</tr>
+<tr>
+    <th scope="row">16. Memory optimization</th>
+    <td><a href="05_validation_optimization.html#stream-and-cache">Guide</a> · <a href="05_validation_optimization.ipynb">Practice</a> ·
+        <a href="solutions/05_validation_optimization_solutions.ipynb">Solution</a></td>
+    <td>Compare streamed metrics with dense metrics and test cache invalidation.</td>
+    <td class="check"><input type="checkbox" aria-label="Complete requirement 16: Memory optimization" data-requirement="16"></td>
+</tr>
+<tr>
+    <th scope="row">17. Supporting evaluation metrics</th>
+    <td><a href="04_model_evaluation.html#compare-baselines">Guide</a> · <a href="04_model_evaluation.ipynb">Practice</a> ·
+        <a href="solutions/04_model_evaluation_solutions.ipynb">Solution</a></td>
+    <td>Score toy continuations and measure controlled latency and parameter count.</td>
+    <td class="check"><input type="checkbox" aria-label="Complete requirement 17: Supporting evaluation metrics" data-requirement="17"></td>
+</tr>
+<tr>
+    <th scope="row">18. Ablations</th>
+    <td><a href="06_experimental_methodology.html#ablations">Guide</a> · <a href="06_experimental_methodology.ipynb">Practice</a> ·
+        <a href="solutions/06_experimental_methodology_solutions.ipynb">Solution</a></td>
+    <td>Design paired variants and keep the sequential extension conditional.</td>
+    <td class="check"><input type="checkbox" aria-label="Complete requirement 18: Ablations" data-requirement="18"></td>
+</tr>
+<tr>
+    <th scope="row">19. Experimental reporting</th>
+    <td><a href="06_experimental_methodology.html#report">Guide</a> · <a href="06_experimental_methodology.ipynb">Practice</a> ·
+        <a href="solutions/06_experimental_methodology_solutions.ipynb">Solution</a></td>
+    <td>Report means/spread and realized costs; separate optional LoRA recovery.</td>
+    <td class="check"><input type="checkbox" aria-label="Complete requirement 19: Experimental reporting" data-requirement="19"></td>
+</tr></tbody>
+    </table></div>
+    <p><a href="07_complete_pipeline.ipynb">Open the integration assessment</a></p>
+</article>
+
+            <footer>Sources for the study guide:
+                <a href="../AGENTS.md">Design contract</a> ·
+                <a href="../docs/vault/CONTRACT.md">Thesis contract</a> ·
+                <a href="../docs/vault/PIPELINE.md">Prototype pipeline</a> ·
+                <a href="../docs/vault/decisions/0_DECISION_MATRIX.md">Decision matrix</a> ·
+                <a href="../docs/vault/decisions/MAC_ACCOUNTING_AND_ARCHITECTURE_AWARE_LADDER.md">MAC convention</a> ·
+                <a href="../docs/vault/deviation_map.md">Implementation gaps</a>
+            </footer>
+        </main>
+    </div>
+</body>
+</html>

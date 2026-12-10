@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Pipeline foundations | EvoHybrid-SLM Study Guide</title>
+    <link rel="stylesheet" href="assets/textbook.css">
+    <script defer src="assets/search-index.js"></script>
+    <script defer src="assets/textbook.js"></script>
+</head>
+<body>
+    <a class="skip" href="#main">Skip to lesson</a>
+    <header class="top">
+        <a class="brand" href="index.html">EvoHybrid-SLM</a>
+        <nav aria-label="Tools">
+            <a href="coverage.html">Progress</a>
+            <button type="button" id="theme">Dark mode</button>
+        </nav>
+    </header>
+    <div class="layout">
+        <aside aria-label="Study guide navigation">
+            <label for="search">Search the textbook</label>
+            <input id="search" type="search" placeholder="Try “rank” or “test KL”" autocomplete="off"
+                   aria-controls="search-results">
+            <ul id="search-results" class="search-results" aria-live="polite" hidden></ul>
+            <h2>Course contents</h2>
+            <nav class="course-nav" aria-label="Course contents"><ul><li><a href="index.html">Course index</a></li><li><a href="01_pipeline_foundations.html" aria-current="page"><span>01</span>Pipeline foundations</a></li><li><a href="02_compression_operators.html"><span>02</span>Mathematical compression operators</a></li><li><a href="03_evolutionary_search.html"><span>03</span>MAC allocation and evolutionary search</a></li><li><a href="04_model_evaluation.html"><span>04</span>Model reconstruction and evaluation</a></li><li><a href="05_validation_optimization.html"><span>05</span>Validation and memory optimization</a></li><li><a href="06_experimental_methodology.html"><span>06</span>Reproducible experiments</a></li><li><a href="07_complete_pipeline.ipynb"><span>07</span>Integration notebook</a></li><li><a href="coverage.html">Progress and coverage</a></li></ul></nav>
+            <h2 class="part">On this page</h2><nav class="section-nav" aria-label="On this page"><ul><li><a href="#build-a-linear">Predict shapes before coding</a></li><li><a href="#trace-attention">Trace attention and the gated MLP</a></li><li><a href="#calibrate-and-store">Turn activations into candidate records</a></li><li><a href="#select-a-candidate">Choose one candidate per block</a></li></ul></nav>
+        </aside>
+        <main id="main">
+            
+<header class="intro">
+    <p class="phase">Phase 1 of 6</p>
+    <h1>Pipeline foundations</h1>
+    <p class="subtitle">Follow a token window from module discovery to a serialized, selectable block candidate.</p>
+    <p><a href="coverage.html">Requirements 1–4</a> · 19 hours estimated</p>
+    <div class="actions">
+        <a class="button" href="01_pipeline_foundations.ipynb">Open lesson notebook</a>
+        <a class="button" href="solutions/01_pipeline_foundations_solutions.ipynb">Open solutions</a>
+    </div>
+</header>
+<article class="chapter">
+<section id="build-a-linear"><h2>Predict shapes before coding</h2><p>Write a shape above every tensor. A batch of token states is <code>[B,T,d]</code>, a linear weight is <code>[m,d]</code>, and the result is <code>[B,T,m]</code>. Predict the scalar value at one index before using broadcasting. Use a dataclass when every record has the same fields and a dictionary when looking up modules by dotted name. A module owns registered parameters and buffers, which move together between devices.</p><math display="block" aria-label="Y equals X times W transpose plus bias"><mi>Y</mi><mo>=</mo><mi>X</mi><msup><mi>W</mi><mi>T</mi></msup><mo>+</mo><mi>b</mi></math><div class="code"><header><span>Python</span><button type="button" data-copy>Copy code</button></header><pre><code><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+
+<span class="n">x</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">([[[</span><span class="mf">1.</span><span class="p">,</span> <span class="mf">2.</span><span class="p">],</span> <span class="p">[</span><span class="mf">3.</span><span class="p">,</span> <span class="mf">4.</span><span class="p">]]])</span>
+<span class="n">w</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">([[</span><span class="mf">2.</span><span class="p">,</span> <span class="mf">1.</span><span class="p">],</span> <span class="p">[</span><span class="o">-</span><span class="mf">1.</span><span class="p">,</span> <span class="mf">0.</span><span class="p">]])</span>
+<span class="n">b</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">([</span><span class="mf">1.</span><span class="p">,</span> <span class="mf">0.</span><span class="p">])</span>
+<span class="n">y</span> <span class="o">=</span> <span class="n">x</span> <span class="o">@</span> <span class="n">w</span><span class="o">.</span><span class="n">T</span> <span class="o">+</span> <span class="n">b</span>
+<span class="k">assert</span> <span class="n">y</span><span class="o">.</span><span class="n">shape</span> <span class="o">==</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+<span class="k">assert</span> <span class="n">y</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span> <span class="o">==</span> <span class="p">[</span><span class="mf">5.</span><span class="p">,</span> <span class="o">-</span><span class="mf">1.</span><span class="p">]</span>
+</code></pre></div><details><summary>Debugging prompt</summary><p>Compare <code>x[0,0] @ w.T</code> to the corresponding output row. Then add the bias and verify which axis broadcasts.</p></details></section>
+<section id="trace-attention"><h2>Trace attention and the gated MLP</h2><ol class="flow" aria-label="Data flow"><li><span>Token IDs [B,T]</span></li><li><span>Embedding [B,T,d]</span></li><li><span>Decoder blocks [B,T,d]</span></li><li><span>Logits [B,T,V]</span></li></ol><p>Within each decoder block, the Q, K and V projections produce head vectors. RoPE rotates Q/K features before score formation. Softmax selects along the key axis, and the weighted values are merged before O projects back to the residual width. The MLP expands through gate and up, multiplies the two intermediate branches after SiLU on the gate, and contracts through down. Both residual additions require equal hidden width.</p><div class="lab" data-lab="shapes" role="group" aria-label="Attention shapes"><p>Four query heads, head width four and a batch size of one. The meter shows context length relative to this demo’s maximum.</p><div class="control"><label for="tokens">Context tokens</label><input type="range" id="tokens" min="1" max="12" value="6" step="1"></div><div class="control"><label for="kv">KV heads</label><select id="kv"><option value="1">1</option><option value="2" selected>2</option><option value="4">4</option></select></div><output aria-live="polite"></output><div class="meter" aria-hidden="true"><div class="fill"></div></div></div><details><summary>Shape checkpoint</summary><p>Query heads share KV states in contiguous groups. Set KV heads to four and identify which axis stops repeating.</p></details></section>
+<section id="calibrate-and-store"><h2>Turn activations into candidate records</h2><ol class="flow" aria-label="Data flow"><li><span>Discover block paths</span></li><li><span>Hook input activations</span></li><li><span>Sum XᵀX and counts</span></li><li><span>Damp</span></li><li><span>Serialize entries</span></li></ol><p>A calibration pre-hook sees the input to its projection. Flatten batch and time into observations. Sum outer products across windows, count valid tokens, and divide after collection. This is an uncentered activation moment. For the half squared local error its curvature acts per output row. The model-level loss Hessian would include downstream interactions. The lesson compares a hand-built Gram matrix to Cholesky, SVD, eigenvectors and an automatic Hessian.</p><math display="block" aria-label="Damped moment equals X transpose X over N plus one percent of mean diagonal times identity"><msub><mi>H</mi><mi>d</mi></msub><mo>=</mo><mfrac><mrow><msup><mi>X</mi><mi>T</mi></msup><mi>X</mi></mrow><mi>N</mi></mfrac><mo>+</mo><mn>0.01</mn><mover><mrow><mi>diag</mi><mo>(</mo><mi>H</mi><mo>)</mo></mrow><mo>¯</mo></mover><mi>I</mi></math><details><summary>Implementation checkpoint</summary><p>With batch sizes 2 and 1, sum products weighted by the observations. Remove hook handles in a <code>finally</code> block and verify the manifest entries reference the expected tensors.</p></details></section>
+<section id="select-a-candidate"><h2>Choose one candidate per block</h2><p>Represent a block with an identifier, a type and ordered projection paths. The adapter validates the coupling and declares what architectures it supports. Build a menu of candidate entries per block. Each entry exposes operator, rung, actual MACs and local error. Add the fixed LM head to each chromosome’s cost. Use enumeration to verify a tiny feasible allocation before writing mutation.</p><details><summary>Read the prototype alongside the contract</summary><p>Prototype entries are per-linear. The target granularity is a coupled attention or MLP block. The toy plain-removal example demonstrates storage and selection. Phase 2 adds the operators.</p></details></section>
+<nav class="actions" aria-label="Chapter sequence"><a class="button" href="index.html">Previous</a><a class="button" href="02_compression_operators.html">Next phase</a></nav></article>
+            <footer>Sources for the study guide:
+                <a href="../AGENTS.md">Design contract</a> ·
+                <a href="../docs/vault/CONTRACT.md">Thesis contract</a> ·
+                <a href="../docs/vault/PIPELINE.md">Prototype pipeline</a> ·
+                <a href="../docs/vault/decisions/0_DECISION_MATRIX.md">Decision matrix</a> ·
+                <a href="../docs/vault/decisions/MAC_ACCOUNTING_AND_ARCHITECTURE_AWARE_LADDER.md">MAC convention</a> ·
+                <a href="../docs/vault/deviation_map.md">Implementation gaps</a>
+            </footer>
+        </main>
+    </div>
+</body>
+</html>
