@@ -1,3 +1,9 @@
+> **Alignment-v2 note (2026-12-09).** This map describes the pre-cutover per-linear prototype and
+> is kept for history. The executed pipeline is now block-level (48 units), uses the v2 database,
+> the explicit D1 attention mapping, the actual-MAC budget band, separated splits, and the
+> config/hash workflow. See `HANDOFF.md`, `README.md`, and
+> `docs/misc/CONTRACT_ALIGNMENT_IMPLEMENTATION_updated.md` for the current execution path.
+
 - **Current implementation:** What your existing pipeline document says the code currently does.
 - **Thesis contract:** What the intended EvoHybrid-SLM methodology requires.
 - **Verification needed:** Details that the current pipeline map does not establish and that should be checked against the source code.

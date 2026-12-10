@@ -104,21 +104,32 @@ An honest negative result (pruning dominates everywhere) is an acceptable outcom
 7. **Honesty.** Never invent or round up results. Mark unverified claims. Do not change the
    design contract silently; propose changes with the evidence for them.
 
-## Known deviations in the current code (fix to match the contract)
-- Modules are per-linear (down_proj, o_proj, q_proj), not block-coupled.
-- MLP pruning is not credited for gate/up savings; q_proj/o_proj "prune" is single-matrix
-  input-column pruning, not head removal.
-- SVD scope covers only o_proj/down_proj, with no SVD entries for q_proj.
-- The 5% level grid is not head-aligned (attention needs one-head rungs).
-- The budget covers only the searched modules (about 40% of layer MACs).
-- Operator changes happen only together with level changes.
-- KL is evaluated on the set the search optimized.
-- The unique-evaluation counter in the log looks glitched (one jump).
+## Alignment status (alignment-v2 branch)
+The per-linear prototype deviations listed in earlier revisions are closed in code (see
+`docs/vault/deviation_map.md` and `HANDOFF.md`):
 
-## Current status (first end-to-end run, unverified code)
-- Layer-local MLP tests (layers 0, 11, 23): OBS beat whitened SVD at every fraction (1.7 to 3.3x
-  lower error); compensation beat plain removal (1.3 to 2.4x). Attention comparison needs a
-  rerun with the real forward.
-- First search (30% of q/o/down_proj MACs, about 12% of layer linear MACs): KL 0.357 (uniform)
-  to 0.229 (search); test perplexity 21.11 to 19.56 vs. dense 16.52. About 3.6 h per run.
-- Open: prune-only/SVD-only/random searches, multiple seeds and budgets, attention results.
+- 48 block units (attention q+o, MLP gate+up+down), not per-linear modules.
+- MLP group OBS credits gate/up/down jointly; attention OBS removes whole query heads with an
+  explicit original query-to-KV map (D1 selected direction).
+- SVD covers q/o and gate/up/down; k/v stay dense; ranks are solved from the prune rungs.
+- Architecture-aware ladders; actual-MAC whole-model budget with `lm_head` and a two-sided band.
+- Independent same-rung operator mutation; separated calibration/diag/fitness/test data; test KL
+  and PPL streamed on the same windows.
+- Baselines (prune-only, SVD-only, fixed rule, fixed-operator search, uniform, random) and a
+  multi-seed grid runner are present.
+
+## Current status (alignment-v2, partially verified)
+- Real-checkpoint D1 gates pass on the installed Transformers/HF Qwen2 path: dense round trip,
+  uneven-head equivalence against zeroed `o` columns, mapping integrity, MAC equivalence, and
+  KV-cache equivalence. Adviser approval is still required if the real-HF-forward rule is read as
+  requiring the unmodified stock forward method.
+- A smoke database (`configs/qwen05_smoke.json`, 48 blocks, 2 rungs) built in ~313 s at 1.85 GB;
+  the full probe database (`configs/qwen05_probe.json`) built in ~455 s at 3.95 GB. Search,
+  baselines, the grid runner, streamed test evaluation, and the profiler ran end to end.
+- 10-generation certification (λ=16): 0.925 s/eval median, predicted 200-generation search
+  ~0.82 h, peak VRAM 5.73 GB, disk 3.95 GB (`outputs/runtime/profile_10gen.json`).
+- The full 144–240 h grid has not been run. A 20-generation, 1-seed probe at 20% shows the D9
+  proxy prior starts all-SVD at KL 2.865 and reaches 1.327, while a fixed-rule start begins at
+  0.567 and reaches 0.493; `search.uniform_operator_rule` isolates this choice.
+- Deferred by the plan: zero-shot benchmarks, LoRA recovery, compensation ablation, sequential
+  prune-then-SVD, deployed inference latency, and other architectures.
