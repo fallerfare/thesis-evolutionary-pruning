@@ -1,4 +1,4 @@
-"""Locked MAC accounting for EvoHybrid-SLM.
+"""MAC accounting for EvoHybrid-SLM.
 
 This module is the single definition of the counted-MAC convention used by the
 database, the search, the evaluation, and the tests.  No other module may
@@ -8,12 +8,23 @@ Counted MACs are linear-projection multiply-accumulates per processed token.
 Included: q, k, v, o, gate, up, down and lm_head.  Excluded: the embedding
 lookup, QK^T, the attention-weighted value product, normalization, activations,
 softmax, RoPE, residual adds, masking, biases, and other elementwise work.
+
+The convention is model-independent: every function takes a :class:`ModelDims`
+describing the geometry of the model being compressed, and nothing here
+defaults to one model.  ``QWEN25_05B`` and ``QWEN25_15B`` are the geometries the
+pipeline has been certified against; the module-level constants near the bottom
+are Qwen2.5-0.5B reference values for the tests and the documentation only.
 """
 
 from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from typing import Dict, Mapping
+
+#: MLP pruning granularity: intermediate channels are removed in multiples of
+#: this, and a group-OBS group is this many columns of ``down_proj``.
+MLP_GROUP = 32
 
 
 @dataclass(frozen=True)
@@ -88,9 +99,14 @@ class ModelDims:
     def target_block_share(self) -> float:
         return self.target_blocks_macs / self.whole_model
 
+    @property
+    def lm_head_share(self) -> float:
+        return self.lm_head / self.whole_model
+
+    # -- construction ------------------------------------------------------
     @classmethod
     def from_config(cls, cfg) -> "ModelDims":
-        """Build from a Hugging Face config, validating the locked shapes."""
+        """Build from a Hugging Face config."""
         hidden = int(cfg.hidden_size)
         heads = int(cfg.num_attention_heads)
         head_dim = int(getattr(cfg, "head_dim", None) or hidden // heads)
@@ -104,12 +120,80 @@ class ModelDims:
             head_dim=head_dim,
         )
 
-    def validate_locked(self) -> None:
-        if self != QWEN25_05B:
-            raise ValueError(
-                "The countable-MAC convention is locked to Qwen2.5-0.5B "
-                f"(896/4864/24/14/2/64/151936); got {self}."
-            )
+    @classmethod
+    def from_dict(cls, d: Mapping) -> "ModelDims":
+        return cls(hidden=int(d["hidden"]), intermediate=int(d["intermediate"]),
+                   vocab=int(d["vocab"]), layers=int(d["layers"]),
+                   q_heads=int(d["q_heads"]), kv_heads=int(d["kv_heads"]),
+                   head_dim=int(d["head_dim"]))
+
+    def as_dict(self) -> Dict[str, int]:
+        return {"hidden": self.hidden, "intermediate": self.intermediate,
+                "vocab": self.vocab, "layers": self.layers,
+                "q_heads": self.q_heads, "kv_heads": self.kv_heads,
+                "head_dim": self.head_dim}
+
+    def with_layers(self, layers: int) -> "ModelDims":
+        return ModelDims(**{**self.as_dict(), "layers": int(layers)})
+
+    # -- validation --------------------------------------------------------
+    def validate_structural(self) -> None:
+        """Check the invariants the counted-MAC convention relies on.
+
+        These are geometry requirements, not a model allowlist: any decoder with
+        grouped-query attention and a 32-divisible MLP width satisfies them.
+        They exist so an unsupported checkpoint fails here instead of producing
+        a plausible but wrong database.
+        """
+        problems = []
+        fields = self.as_dict()
+        if any(v <= 0 for v in fields.values()):
+            problems.append(f"every dimension must be positive; got {fields}")
+        if self.kv_heads <= 0 or self.q_heads % self.kv_heads:
+            problems.append("num_attention_heads must be a positive multiple of "
+                            "num_key_value_heads (grouped-query attention)")
+        if self.q_heads <= self.kv_heads:
+            problems.append("head pruning needs more query heads than KV heads so "
+                            "that at least one query head per KV group survives")
+        if self.intermediate % MLP_GROUP:
+            problems.append(f"intermediate_size must be a multiple of the MLP group "
+                            f"({MLP_GROUP}); got {self.intermediate}")
+        if self.layers < 2:
+            problems.append("at least two layers are needed for level-swap mutations")
+        if min(self.hidden, self.q_heads * self.head_dim) < 2:
+            problems.append("attention width too small to factorize")
+        if min(self.intermediate, self.hidden) < 2:
+            problems.append("MLP width too small to factorize")
+        if problems:
+            raise ValueError("invalid model geometry: " + "; ".join(problems))
+
+    def validate_for_model(self, model_id: str, allow_unknown: bool = False) -> None:
+        """Validate the geometry of ``model_id`` against the registered set.
+
+        A geometry is accepted when (a) ``model_id`` is registered and the
+        dimensions match exactly, or (b) it is identical to a registered
+        geometry under another name (a fine-tune or a local path).  Anything
+        else needs an explicit opt-in: a new geometry changes every budget
+        conversion in the thesis and must not happen by accident.
+        """
+        self.validate_structural()
+        known = KNOWN_DIMS.get(model_id)
+        if known is not None:
+            if self != known:
+                raise ValueError(
+                    f"{model_id} is registered as {known.as_dict()} but the checkpoint "
+                    f"reports {self.as_dict()}; fix model.id or model.dims.")
+            return
+        if any(self == d for d in KNOWN_DIMS.values()):
+            return
+        if allow_unknown:
+            return
+        registered = ", ".join(sorted(KNOWN_DIMS))
+        raise ValueError(
+            f"the geometry {self.as_dict()} of {model_id!r} is not registered "
+            f"(known: {registered}). The counted-MAC convention and every budget "
+            f"conversion depend on it, so a new geometry must be reviewed first; "
+            f"set model.allow_unknown_dims=true in the config to proceed anyway.")
 
 
 QWEN25_05B = ModelDims(
@@ -122,7 +206,25 @@ QWEN25_05B = ModelDims(
     head_dim=64,
 )
 
-# Frequently quoted concrete numbers (per token).
+QWEN25_15B = ModelDims(
+    hidden=1536,
+    intermediate=8960,
+    vocab=151936,
+    layers=28,
+    q_heads=12,
+    kv_heads=2,
+    head_dim=128,
+)
+
+#: Geometries whose counted MACs the pipeline has been verified against.
+KNOWN_DIMS: Dict[str, ModelDims] = {
+    "Qwen/Qwen2.5-0.5B": QWEN25_05B,
+    "Qwen/Qwen2.5-1.5B": QWEN25_15B,
+}
+
+# Qwen2.5-0.5B reference values (per token).  Convenience constants for tests,
+# documentation and the study guide; no pipeline code may read them, because a
+# single model's numbers must not leak into a model-independent path.
 Q = QWEN25_05B.q_macs                      # 802,816
 K = QWEN25_05B.k_macs                      # 114,688
 V = QWEN25_05B.v_macs                      # 114,688
@@ -140,19 +242,23 @@ WHOLE_MODEL = QWEN25_05B.whole_model       # 493,961,216
 MAC_UNIT = "whole_model_counted_linear_macs_per_token"
 
 
-def budget_whole(reduction: float, dims: ModelDims = QWEN25_05B) -> int:
+# =============================================================================
+# Budget conversions
+# =============================================================================
+
+def budget_whole(reduction: float, dims: ModelDims) -> int:
     """Exact upper bound on whole-model counted MACs.  Floor, never round."""
     if not 0.0 <= reduction < 1.0:
         raise ValueError(f"whole-model reduction must be in [0, 1); got {reduction}")
     return math.floor((1.0 - reduction) * dims.whole_model)
 
 
-def budget_blocks(reduction: float, dims: ModelDims = QWEN25_05B) -> int:
+def budget_blocks(reduction: float, dims: ModelDims) -> int:
     """MACs available to the searchable blocks (lm_head is fixed)."""
     return budget_whole(reduction, dims) - dims.lm_head
 
 
-def budget_band(reduction: float, delta: float, dims: ModelDims = QWEN25_05B) -> tuple[int, int]:
+def budget_band(reduction: float, delta: float, dims: ModelDims) -> tuple[int, int]:
     """Two-sided feasible band (B_lo, B_hi) in whole-model counted MACs.
 
     The upper bound is the contract constraint.  The lower bound implements the
@@ -165,22 +271,26 @@ def budget_band(reduction: float, delta: float, dims: ModelDims = QWEN25_05B) ->
     return lo, hi
 
 
-def target_block_reduction(reduction: float, dims: ModelDims = QWEN25_05B) -> float:
+def target_block_reduction(reduction: float, dims: ModelDims) -> float:
     """Target-block reduction implied by a whole-model target."""
     return 1.0 - budget_blocks(reduction, dims) / dims.target_blocks_macs
 
 
-def whole_from_block(block_reduction: float, dims: ModelDims = QWEN25_05B) -> float:
+def whole_from_block(block_reduction: float, dims: ModelDims) -> float:
     """Whole-model reduction when every target block has the same reduction."""
     return dims.target_block_share * block_reduction
 
 
-def block_reduction(block_type: str, actual: int, dims: ModelDims = QWEN25_05B) -> float:
+def block_reduction(block_type: str, actual: int, dims: ModelDims) -> float:
     base = dims.attention_block if block_type == "attention" else dims.mlp_block
     return 1.0 - actual / base
 
 
-def attention_prune_macs(heads_removed: int, dims: ModelDims = QWEN25_05B) -> int:
+# =============================================================================
+# Executable block shapes
+# =============================================================================
+
+def attention_prune_macs(heads_removed: int, dims: ModelDims) -> int:
     """q/o sliced to the retained query heads; k/v dense."""
     if not 0 <= heads_removed < dims.q_heads:
         raise ValueError(f"heads_removed must be in [0, {dims.q_heads}); got {heads_removed}")
@@ -188,29 +298,28 @@ def attention_prune_macs(heads_removed: int, dims: ModelDims = QWEN25_05B) -> in
     return 2 * kept + dims.k_macs + dims.v_macs
 
 
-def attention_svd_macs(rank: int, dims: ModelDims = QWEN25_05B) -> int:
+def attention_svd_macs(rank: int, dims: ModelDims) -> int:
     """q and o at `rank`; k/v dense."""
     if not 0 <= rank <= min(dims.hidden, dims.head_dim * dims.q_heads):
         raise ValueError(f"invalid attention rank {rank}")
     return 2 * rank * (dims.hidden + dims.head_dim * dims.q_heads) + dims.k_macs + dims.v_macs
 
 
-def mlp_prune_macs(channels_removed: int, dims: ModelDims = QWEN25_05B) -> int:
+def mlp_prune_macs(channels_removed: int, dims: ModelDims) -> int:
     """gate/up rows and down columns removed together; all three credited."""
     if not 0 <= channels_removed < dims.intermediate:
         raise ValueError(f"channels_removed must be in [0, {dims.intermediate})")
     return 3 * dims.hidden * (dims.intermediate - channels_removed)
 
 
-def mlp_svd_macs(rank: int, dims: ModelDims = QWEN25_05B) -> int:
+def mlp_svd_macs(rank: int, dims: ModelDims) -> int:
     """All three MLP matrices at `rank`."""
     if not 0 <= rank <= min(dims.intermediate, dims.hidden):
         raise ValueError(f"invalid MLP rank {rank}")
     return 3 * rank * (dims.intermediate + dims.hidden)
 
 
-def block_macs(block_type: str, operator: str, param: int,
-               dims: ModelDims = QWEN25_05B) -> int:
+def block_macs(block_type: str, operator: str, param: int, dims: ModelDims) -> int:
     """Actual block MACs from the executable shapes.
 
     param is operator-specific: heads removed (attention prune), channels
@@ -228,14 +337,14 @@ def block_macs(block_type: str, operator: str, param: int,
 
 
 def max_whole_reduction(attention_rung_reduction: float, mlp_rung_reduction: float,
-                        dims: ModelDims = QWEN25_05B) -> float:
+                        dims: ModelDims) -> float:
     """Maximum whole-model reduction for a uniform deepest-rung allocation."""
     saved = (dims.layers * dims.attention_block * attention_rung_reduction
              + dims.layers * dims.mlp_block * mlp_rung_reduction)
     return saved / dims.whole_model
 
 
-def rank_for_macs(block_type: str, target_macs: int, dims: ModelDims = QWEN25_05B) -> int:
+def rank_for_macs(block_type: str, target_macs: int, dims: ModelDims) -> int:
     """Rank whose SVD block cost is nearest to `target_macs`."""
     fixed = dims.k_macs + dims.v_macs
     if block_type == "attention":

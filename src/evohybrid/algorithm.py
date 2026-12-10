@@ -1,11 +1,12 @@
 """Block-level (1+lambda) evolutionary search with a two-sided MAC band.
 
-The chromosome has one ``(operator, rung)`` gene per searchable block: 24
-attention blocks (q+o) and 24 MLP blocks (gate+up+down).  Level switches swap
-rungs inside one block type; operator switches change the operator at the same
-rung and are counted separately.  Every accepted allocation stays inside
+The chromosome has one ``(operator, rung)`` gene per searchable block: one
+attention block (q+o) and one MLP block (gate+up+down) per decoder layer.  Level
+switches swap rungs inside one block type; operator switches change the operator
+at the same rung and are counted separately.  Every accepted allocation stays
+inside
 
-    B_lo(R) <= LM_HEAD + sum(actual_block_macs) <= B(R).
+    B_lo(R) <= lm_head + sum(actual_block_macs) <= B(R).
 """
 
 from __future__ import annotations
@@ -68,11 +69,15 @@ class SearchProblem:
                  operator_filter: Optional[Sequence[str]] = None, p_op_switch: float = 0.3,
                  fixed_operators: Optional[Dict[str, str]] = None,
                  repair: bool = True, operator_rule: str = "proxy",
-                 dims: contract.ModelDims = contract.QWEN25_05B):
+                 dims: contract.ModelDims | None = None):
         self.blocks = list(blocks)
         self.db = db
         self.target = float(target)
         self.band_delta = float(band_delta)
+        dims = dims if dims is not None else getattr(db, "dims", None)
+        if dims is None:
+            raise ValueError("SearchProblem needs the model geometry: pass dims= or use a "
+                             "database whose manifest records model_dims")
         self.dims = dims
         self.N = len(self.blocks)
         self.p_op_switch = float(p_op_switch)
@@ -541,6 +546,7 @@ def parse_args(argv=None):
 
 def build_problem(cfg, db, target: float, strategy: str, **kwargs) -> SearchProblem:
     delta = float(cfg.search["budget_band_delta"])
+    kwargs.setdefault("dims", db.dims)
     kwargs.setdefault("repair", bool(cfg.search.get("allocation_repair", True)))
     kwargs.setdefault("operator_rule", cfg.search.get("uniform_operator_rule", "proxy"))
     if strategy == "prune":

@@ -1,7 +1,11 @@
 # EvoHybrid-SLM
 
 Thesis code for evolutionary operator selection between **group-OBS structured pruning** and
-**whitened truncated SVD** on Qwen2.5-0.5B, per decoder block, under a hard whole-model MAC budget.
+**whitened truncated SVD** on Qwen2.5 models, per decoder block, under a hard whole-model MAC
+budget. The primary model is Qwen2.5-0.5B; Qwen2.5-1.5B is the scale check. Every counted-MAC
+number, budget conversion, ladder and SVD rank is derived from the geometry of the model being
+compressed (`model.dims` in the config, `contract.KNOWN_DIMS` for the registered set), so the
+pipeline is not tied to one checkpoint.
 
 The candidate database, search, and evaluation are training-free. Search fitness is KL to the dense
 model on a held-out **fitness** split; final metrics are KL and WikiText-2 perplexity on a held-out
@@ -30,7 +34,7 @@ https://pytorch.org/get-started/locally/.
 
 | Module | Role |
 |---|---|
-| `evohybrid.contract` | Locked MAC constants, budget floors, block-cost equations, SVD/prune pairing |
+| `evohybrid.contract` | Per-geometry MAC accounting, budget floors, block-cost equations, SVD/prune pairing, registered geometries |
 | `evohybrid.config` | Three-category config (`build` / `search` / `evaluation`), validation, hashes |
 | `evohybrid.adapters.qwen` | 48 block units, four covariance spaces, disjoint splits, block runtime, D1 attention mapping, KL fitness |
 | `evohybrid.database` | Block candidates (OBS + SVD), actual MACs, switch table, storage guard, manifest v2 |
@@ -111,6 +115,35 @@ adviser approval for this adapter is still required (see `HANDOFF.md`).
 
 `configs/qwen05_smoke.json` is a small local ladder used by the tests and smoke runs.
 
+`configs/qwen15_probe.json` and `configs/qwen15_smoke.json` are the same two ladders for
+Qwen2.5-1.5B: MLP rungs at 640-channel steps up to 6400 (of 8960), attention rungs 1–8 (of 12
+query heads, 4 kept), `cov_chunk_layers: 4`. The ladders are model-specific on purpose — rungs are
+spaced for the model's `intermediate_size` and head count, and a 0.5B ladder reused on 1.5B covers
+far too little of the MLP block to reach the same targets.
+
+### Geometry
+
+`model.dims` (`hidden`, `intermediate`, `vocab`, `layers`, `q_heads`, `kv_heads`, `head_dim`)
+declares the geometry. It is part of `build_hash`, is checked against the loaded checkpoint when
+the model loads, and is recorded in the database manifest, from which the search reads it. Omitting
+it makes the loader fall back to the cached Hugging Face config of `model.id`. A geometry that is
+not in `contract.KNOWN_DIMS` and does not match a registered shape is refused unless the config
+sets `model.allow_unknown_dims: true`, because every budget conversion depends on it.
+
+Adding a model: register its geometry, write a ladder for it, and — for a different architecture
+family — add an adapter. SmolLM-1.7B is not implemented.
+
+`build.calibration.cov_chunk_layers` bounds how many layers' covariances are held in memory at
+once. One Gram matrix per layer is `8960^2 x 4 B` for a 1.5B MLP, so collecting all 28 at once
+would need ~9 GB; the default chunk is 8 layers (4 for 1.5B).
+
+The architecture-only feasibility tables are regenerable per geometry:
+
+```text
+python -m evohybrid.feasibility --model qwen2.5-0.5b      # tests/feasibility-results.json
+python -m evohybrid.feasibility --model qwen2.5-1.5b --output tests/feasibility-results-qwen15.json
+```
+
 ## Tests
 
 ```text
@@ -135,6 +168,13 @@ enforcement, baselines, streamed test evaluation, and profiling. Both the smoke 
 (1.85 GB) and the full probe database (3.95 GB) are built. The 144–240 h experiment grid has not
 been launched; the 10-generation certification predicts about 0.82 h per 200-generation run on
 this machine.
+
+The 1.5B path is built and verified to the same level: `configs/qwen15_smoke.json` produces 56
+blocks, 4.449 GB (predicted 4.449 GB) in 1621 s with a peak of 6.78 GB VRAM, and
+`configs/qwen15_probe.json` is expected to land near 16 GB of database (the 0.5B probe ladder
+scales by 3.68x), so disk is the constraint for a full 1.5B ladder. The 1.5B search cost has not
+been profiled; re-run `benchmark.py` before launching a 1.5B grid.
+
 Zero-shot benchmarks, LoRA recovery, the compensation ablation, sequential prune-then-SVD, and
 deployed inference latency remain deferred (see the plan's §13). Counted MACs are not a latency
 claim.

@@ -6,8 +6,8 @@ means the plan explicitly keeps it out of this cutover (§13).
 
 |#|Area|Status|Current situation / required action|
 |---|---|---|---|
-|**1**|Database generation flow|Closed|Block discovery → three covariance spaces → OBS/SVD candidates → atomic block files → manifest, documented in `README.md`, `HANDOFF.md`, and `database.info`.|
-|**2**|Model agnosticism|Partial|`adapters/base.py` defines the protocol and `adapters/qwen.py` implements Qwen2.5-0.5B. Porting another architecture requires a separate adapter and an accounting audit; 1.5B/SmolLM remain deferred.|
+|**1**|Database generation flow|Closed|Block discovery → four covariance spaces (`layer_input`, `mlp_input`, `o_input`, `intermediate`) → OBS/SVD candidates → atomic block files → manifest, documented in `README.md`, `HANDOFF.md`, and `database.info`.|
+|**2**|Model agnosticism|Closed for the Qwen2.5 family|Geometry is an input, not a constant: `adapters/base.py` defines the protocol, `adapters/qwen.py` derives every block from `model.config`, `contract.KNOWN_DIMS` registers Qwen2.5-0.5B and 1.5B, and `model.dims` is part of `build_hash`. Every budget/ladder/SVD-rank conversion takes the geometry explicitly, so there is no silent default. Ladders exist for both models (`configs/qwen05_*.json`, `configs/qwen15_*.json`) and the 1.5B build path is verified. Another architecture family (SmolLM-1.7B) still needs a separate adapter and an accounting audit.|
 |**3**|MAC ladder|Closed|Architecture-aware rungs: MLP channel groups, one query head per attention rung, SVD ranks solved to match prune-rung MACs.|
 |**4**|Evolutionary algorithm|Closed|Eltist (1+λ) search with budget-neutral level swaps and separately counted same-rung operator switches; 10k-mutation band fuzz test.|
 |**5**|Database granularity|Closed|48 block units: 24 attention (`q_proj` + `o_proj`) and 24 MLP (`gate_proj` + `up_proj` + `down_proj`).|
@@ -20,7 +20,7 @@ means the plan explicitly keeps it out of this cutover (§13).
 |**12**|Reproducibility|Partial|Config/search/eval hashes, realized MACs, per-block allocation, history, versions, timings, and per-seed JSONs are recorded. The 3-seed grid has not been run.|
 |**13**|Attention evaluation|Closed for the tested path|Dense, uneven-head, and KV-cache equivalence pass on the installed HF Qwen2 primitives. The explicit mapping adapter is an implementation adaptation; adviser approval is still required if the real-HF-forward rule is read strictly.|
 |**14**|Mathematical validation|Closed|OBS group compensation equals the least-squares compensation; whitened-SVD residual equals discarded singular values; coupled MLP removal equals zeroed down columns; D1 head removal equals zeroed o columns.|
-|**15**|MAC accounting validation|Closed|Block, layer, target-block, `lm_head`, whole-model, conversion, and budget-floor tests reproduce the locked numbers.|
+|**15**|MAC accounting validation|Closed|Block, layer, target-block, `lm_head`, whole-model, conversion, and budget-floor tests reproduce the locked numbers for both registered geometries, and the accounting functions reject a call without a geometry.|
 |**16**|Hardware optimization|Partial|Test KL/PPL stream per batch; the search cache can live on CPU; the profiler measures peak VRAM. 8 GB compliance is certified on the smoke ladder, not yet on the full probe ladder.|
 |**17**|Evaluation metrics|Deferred|Zero-shot ARC-e/c, PIQA, HellaSwag, WinoGrande (and optional MMLU) are §13 extensions.|
 |**18**|Ablations|Deferred|Compensation-versus-removal, fixed-rule rediscovery, and sequential prune-then-SVD remain §13 items.|

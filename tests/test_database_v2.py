@@ -1,3 +1,5 @@
+import os
+
 import pytest
 import torch
 
@@ -9,8 +11,8 @@ from evohybrid.database import HybridDatabase
 
 pytestmark = pytest.mark.slow
 
-DB = "outputs/databases/qwen05_smoke_v2"
-CONFIG = "configs/qwen05_smoke.json"
+DB = os.environ.get("EVOHYBRID_TEST_DB", "outputs/databases/qwen05_smoke_v2")
+CONFIG = os.environ.get("EVOHYBRID_TEST_CONFIG", "configs/qwen05_smoke.json")
 
 
 @pytest.fixture(scope="module")
@@ -23,10 +25,11 @@ def db():
 
 def test_manifest_and_blocks(db):
     assert db.manifest["format_version"] == 2
-    assert len(db.blocks) == 48
-    assert db.manifest["accounting"]["whole_model_macs"] == contract.WHOLE_MODEL
-    assert db.manifest["accounting"]["target_blocks_macs"] == contract.TARGET_BLOCKS
-    assert db.manifest["accounting"]["lm_head_macs"] == contract.LM_HEAD
+    assert len(db.blocks) == 2 * db.dims.layers
+    assert db.dims == contract.KNOWN_DIMS[db.manifest["model"]["id"]]
+    assert db.manifest["accounting"]["whole_model_macs"] == db.dims.whole_model
+    assert db.manifest["accounting"]["target_blocks_macs"] == db.dims.target_blocks_macs
+    assert db.manifest["accounting"]["lm_head_macs"] == db.dims.lm_head
     for b in db.blocks:
         for e in db.candidates(b.name):
             assert e.actual_macs <= e.base_macs
@@ -37,23 +40,24 @@ def test_manifest_and_blocks(db):
 
 
 def test_payload_macs_match_stored(db):
+    d = db.dims
     for b in db.blocks:
         for e in db.candidates(b.name):
             if e.operator == "dense":
                 continue
             p = db.payload(b.name, e.operator, e.rung)
             if b.block_type == "mlp" and e.operator == "prune":
-                actual = (p["gate_weight"].shape[0] * 896 + p["up_weight"].shape[0] * 896
-                          + 896 * p["down_weight"].shape[1])
+                actual = (p["gate_weight"].shape[0] * d.hidden + p["up_weight"].shape[0] * d.hidden
+                          + d.hidden * p["down_weight"].shape[1])
             elif b.block_type == "attention" and e.operator == "prune":
-                actual = (p["q_weight"].shape[0] * 896 + 896 * p["o_weight"].shape[1]
-                          + 2 * 128 * 896)
+                actual = (p["q_weight"].shape[0] * d.hidden + d.hidden * p["o_weight"].shape[1]
+                          + 2 * d.kv_heads * d.head_dim * d.hidden)
             elif b.block_type == "attention":
                 r = e.params["rank"]
-                actual = 2 * r * (896 + 896) + 2 * 128 * 896
+                actual = 2 * r * (d.hidden + d.q_heads * d.head_dim) + 2 * d.kv_heads * d.head_dim * d.hidden
             else:
                 r = e.params["rank"]
-                actual = 3 * r * (4864 + 896)
+                actual = 3 * r * (d.intermediate + d.hidden)
             assert actual == e.actual_macs
 
 
@@ -62,7 +66,7 @@ def test_switch_table_pairing(db):
         if row["max_pair_delta"] is None:
             continue
         assert row["pairing_ok"], key
-        block = contract.ATTENTION_BLOCK if key[0] == "attention" else contract.MLP_BLOCK
+        block = db.dims.attention_block if key[0] == "attention" else db.dims.mlp_block
         assert row["max_pair_delta"] / block <= 0.001
 
 

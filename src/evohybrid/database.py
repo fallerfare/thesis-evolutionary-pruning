@@ -34,8 +34,7 @@ from .config import Config, load_config
 
 FORMAT_VERSION = 2
 STORE_DTYPES = {"bfloat16": torch.bfloat16, "float16": torch.float16, "float32": torch.float32}
-ATTENTION_GROUP = contract.QWEN25_05B.head_dim      # one query head = 64 columns
-MLP_GROUP = 32                                       # intermediate channels
+MLP_GROUP = contract.MLP_GROUP                        # intermediate channels per OBS group
 
 
 # =============================================================================
@@ -43,9 +42,17 @@ MLP_GROUP = 32                                       # intermediate channels
 # =============================================================================
 
 def damped_hessian(H: torch.Tensor, damp: float = 0.01) -> torch.Tensor:
-    """H + damp * mean(diag(H)) I, float64."""
+    """H + damp * mean(diag(H)) I, float64.
+
+    The damping scalar is reduced in float64 on the CPU whatever device ``H``
+    lives on: a reduction on the GPU rounds differently in the last place, and a
+    1-ulp change in the damping rotates SVD bases inside near-degenerate
+    subspaces. That is invisible in the reconstruction but changes the stored
+    bf16 coefficients, so the scalar is pinned to one device.
+    """
     H = ((H + H.t()) * 0.5).to(torch.float64)
-    mean_diag = float(H.diagonal().mean())
+    diag = H.diagonal().detach().to("cpu", torch.float64)
+    mean_diag = float(diag.sum().item()) / max(diag.numel(), 1)
     H.diagonal().add_(damp * max(mean_diag, 1e-12))
     return H
 
@@ -179,8 +186,7 @@ def _atomic_json(obj, path: Path):
 # Storage prediction
 # =============================================================================
 
-def predict_storage(blocks: Sequence[BlockSpec], cfg: Config) -> dict:
-    dims = contract.QWEN25_05B
+def predict_storage(blocks: Sequence[BlockSpec], cfg: Config, dims: contract.ModelDims) -> dict:
     byte = {"bfloat16": 2, "float16": 2, "float32": 4}[cfg.build["storage"]["dtype"]]
     mlp_rungs = cfg.mlp_rungs
     attn_rungs = cfg.attention_rungs
@@ -214,16 +220,16 @@ def _weighted_proxy(errors: Sequence[Tuple[float, int]], dense_macs: int) -> flo
 
 @torch.no_grad()
 def build_mlp_block(block: BlockSpec, layer_mod, cov: dict, diag: dict, cfg: Config,
-                    store_dtype: torch.dtype, damp: float) -> Tuple[List[BlockEntry], dict]:
-    dims = contract.QWEN25_05B
-    rungs, ranks = cfg.mlp_rungs, cfg.svd_ranks("mlp")
+                    store_dtype: torch.dtype, damp: float,
+                    dims: contract.ModelDims) -> Tuple[List[BlockEntry], dict]:
+    rungs, ranks = cfg.mlp_rungs, cfg.svd_ranks("mlp", dims)
     mlp = layer_mod.mlp
     gate = mlp.gate_proj.weight.detach().float()
     up = mlp.up_proj.weight.detach().float()
     down = mlp.down_proj.weight.detach().float()
     # gate/up consume the MLP input (post_attention_layernorm output), not the
-    # attention input hooked on q_proj.  Both are 896 wide, so the shapes agree
-    # and only the traces reveal the mismatch (audit C1).
+    # attention input hooked on q_proj.  Both are `hidden` wide, so the shapes
+    # agree and only the traces reveal the mismatch (audit C1).
     H_mlp = damped_hessian(cov[f"L{block.layer:02d}.mlp_input"], damp)
     H_int = damped_hessian(cov[f"L{block.layer:02d}.intermediate"], damp)
     H_mlp_d = diag[f"L{block.layer:02d}.mlp_input"].float()
@@ -255,7 +261,7 @@ def build_mlp_block(block: BlockSpec, layer_mod, cov: dict, diag: dict, cfg: Con
             (relative_output_error(down, Wd, H_int_d), dims.down_macs),
         ], block.dense_macs)
         entries.append(_entry(block, "prune", rung,
-                              contract.mlp_prune_macs(removed),
+                              contract.mlp_prune_macs(removed, dims),
                               {"channels_removed": removed, "channels_kept": int(keep.numel())}, err))
     del snaps
 
@@ -270,12 +276,13 @@ def build_mlp_block(block: BlockSpec, layer_mod, cov: dict, diag: dict, cfg: Con
         tensors[f"svd.{name}.B"] = B.cpu().contiguous()
         factors[name] = (A.float(), B.float(), Hd)
     for rung, rank in enumerate(ranks[1:], start=1):
+        assert rank is not None, "every SVD rung must have a rank"
         errs = []
         for name, (A, B, Hd) in factors.items():
             W = {"gate_proj": gate, "up_proj": up, "down_proj": down}[name]
             errs.append((relative_output_error(W, A[:, :rank] @ B[:rank], Hd),
                          dims.gate_macs))
-        entries.append(_entry(block, "svd", rung, contract.mlp_svd_macs(rank),
+        entries.append(_entry(block, "svd", rung, contract.mlp_svd_macs(rank, dims),
                               {"rank": rank}, _weighted_proxy(errs, block.dense_macs)))
     entries.sort(key=lambda e: (e.rung, e.operator))
     return entries, tensors
@@ -283,9 +290,10 @@ def build_mlp_block(block: BlockSpec, layer_mod, cov: dict, diag: dict, cfg: Con
 
 @torch.no_grad()
 def build_attention_block(block: BlockSpec, layer_mod, cov: dict, diag: dict, cfg: Config,
-                          store_dtype: torch.dtype, damp: float) -> Tuple[List[BlockEntry], dict]:
-    dims = contract.QWEN25_05B
-    rungs, ranks = cfg.attention_rungs, cfg.svd_ranks("attention")
+                          store_dtype: torch.dtype, damp: float,
+                          dims: contract.ModelDims) -> Tuple[List[BlockEntry], dict]:
+    rungs, ranks = cfg.attention_rungs, cfg.svd_ranks("attention", dims)
+    group = dims.head_dim                      # one query head = head_dim columns of o_proj
     attn = layer_mod.self_attn
     q = attn.q_proj.weight.detach().float()
     qb = attn.q_proj.bias.detach().float()
@@ -303,12 +311,12 @@ def build_attention_block(block: BlockSpec, layer_mod, cov: dict, diag: dict, cf
         kv = kv_of_head[g]
         return sum(1 for h in range(dims.q_heads) if alive[h] and kv_of_head[h] == kv) > 1
 
-    removed_counts = [h * ATTENTION_GROUP for h in rungs[1:]]
-    snaps = obs_group_snapshots(o, H_o, ATTENTION_GROUP, removed_counts, allowed=allowed)
+    removed_counts = [h * group for h in rungs[1:]]
+    snaps = obs_group_snapshots(o, H_o, group, removed_counts, allowed=allowed)
     for rung, removed in enumerate(rungs[1:], start=1):
-        keep, o_k = snaps[removed * ATTENTION_GROUP]
-        keep_heads = torch.unique(keep // ATTENTION_GROUP, sorted=True)
-        q_rows = torch.cat([torch.arange(int(h) * ATTENTION_GROUP, (int(h) + 1) * ATTENTION_GROUP)
+        keep, o_k = snaps[removed * group]
+        keep_heads = torch.unique(keep // group, sorted=True)
+        q_rows = torch.cat([torch.arange(int(h) * group, (int(h) + 1) * group)
                             for h in keep_heads]).to(q.device)
         q_k = q.index_select(0, q_rows).float()
         qb_k = qb.index_select(0, q_rows).float()
@@ -330,7 +338,7 @@ def build_attention_block(block: BlockSpec, layer_mod, cov: dict, diag: dict, cf
             (relative_output_error(o, Wo, H_o_d), dims.o_macs),
         ], block.dense_macs)
         entries.append(_entry(block, "prune", rung,
-                              contract.attention_prune_macs(removed),
+                              contract.attention_prune_macs(removed, dims),
                               {"heads_removed": removed, "heads_kept": len(heads),
                                "query_to_kv": mapping}, err))
     del snaps
@@ -344,11 +352,12 @@ def build_attention_block(block: BlockSpec, layer_mod, cov: dict, diag: dict, cf
         tensors[f"svd.{name}.B"] = B.cpu().contiguous()
         factors[name] = (A.float(), B.float(), Hd)
     for rung, rank in enumerate(ranks[1:], start=1):
+        assert rank is not None, "every SVD rung must have a rank"
         errs = []
         for name, (A, B, Hd) in factors.items():
             W = q if name == "q_proj" else o
             errs.append((relative_output_error(W, A[:, :rank] @ B[:rank], Hd), dims.q_macs))
-        entries.append(_entry(block, "svd", rung, contract.attention_svd_macs(rank),
+        entries.append(_entry(block, "svd", rung, contract.attention_svd_macs(rank, dims),
                               {"rank": rank}, _weighted_proxy(errs, block.dense_macs)))
     entries.sort(key=lambda e: (e.rung, e.operator))
     return entries, tensors
@@ -358,8 +367,8 @@ def build_attention_block(block: BlockSpec, layer_mod, cov: dict, diag: dict, cf
 # Build
 # =============================================================================
 
-def _storage_guard(blocks, cfg: Config, log):
-    pred = predict_storage(blocks, cfg)
+def _storage_guard(blocks, cfg: Config, log, dims: contract.ModelDims):
+    pred = predict_storage(blocks, cfg, dims)
     limit = float(cfg.build["storage"]["max_disk_gb"])
     log(f"Predicted payload storage: {pred['total_gb']:.3f} GB "
         f"(limit {limit:g} GB)")
@@ -395,25 +404,22 @@ def build_database(cfg: Config, out_dir: str, *, model=None, tokenizer=None,
     adapter = Qwen2Adapter(model, cfg)
     log(adapter.validate())
     blocks = adapter.blocks
+    dims = adapter.dims
 
     store_dtype = STORE_DTYPES[cfg.build["storage"]["dtype"]]
-    pred = _storage_guard(blocks, cfg, log)
+    pred = _storage_guard(blocks, cfg, log, dims)
     build_meta = {
         "format_version": FORMAT_VERSION,
         "build_hash": cfg.build_hash,
         "schema_version": cfg.raw["schema_version"],
         "model": cfg.model,
-        "model_dims": {
-            "hidden": adapter.dims.hidden, "intermediate": adapter.dims.intermediate,
-            "vocab": adapter.dims.vocab, "layers": len(adapter.layers),
-            "q_heads": adapter.dims.q_heads, "kv_heads": adapter.dims.kv_heads,
-            "head_dim": adapter.dims.head_dim,
-        },
+        "model_dims": dims.as_dict(),
         "accounting": {
             "unit": contract.MAC_UNIT,
-            "whole_model_macs": contract.WHOLE_MODEL,
-            "target_blocks_macs": contract.TARGET_BLOCKS,
-            "lm_head_macs": contract.LM_HEAD,
+            "whole_model_macs": dims.whole_model,
+            "target_blocks_macs": dims.target_blocks_macs,
+            "lm_head_macs": dims.lm_head,
+            "target_block_share": dims.target_block_share,
         },
         "build": cfg.build,
         "predicted_storage": pred,
@@ -448,36 +454,51 @@ def build_database(cfg: Config, out_dir: str, *, model=None, tokenizer=None,
         f"{len(pending)} to build | {cfg.build['storage']['dtype']} | device {device}")
 
     if pending:
+        chunk_size = int(cfg.calibration.get("cov_chunk_layers", 8))
+        pending_layers = sorted({b.layer for b in pending})
+        chunks = [pending_layers[i:i + chunk_size]
+                  for i in range(0, len(pending_layers), chunk_size)]
+        done_n = len(blocks) - len(pending)
         t0 = time.time()
-        log(f"Collecting covariance on cov ({splits['cov'].shape[0]} windows) ...")
-        cov = adapter.collect_covariances(splits["cov"], device=device)
-        log(f"Collecting covariance on diag ({splits['diag'].shape[0]} windows) ...")
-        diag = adapter.collect_covariances(splits["diag"], device=device)
-        log(f"  covariance done in {time.time() - t0:.0f}s")
-
-        for i, b in enumerate(pending, 1):
-            t1 = time.time()
-            layer_mod = model.model.layers[b.layer]
-            if b.block_type == "mlp":
-                entries, tensors = build_mlp_block(b, layer_mod, cov, diag, cfg, store_dtype,
-                                                   float(cfg.calibration["damp"]))
-            else:
-                entries, tensors = build_attention_block(b, layer_mod, cov, diag, cfg, store_dtype,
-                                                         float(cfg.calibration["damp"]))
-            _atomic_save(tensors, mod_dir / f"{b.name}.safetensors",
-                         {"block": b.name, "format_version": str(FORMAT_VERSION)})
-            _atomic_json({
-                "block": b.name, "block_type": b.block_type, "layer": b.layer,
-                "matrices": list(b.matrices), "dense_macs": b.dense_macs,
-                "build_hash": cfg.build_hash,
-                "entries": [e.__dict__ for e in entries],
-            }, mod_dir / f"{b.name}.json")   # written last = complete marker
-            best = {e.operator: e for e in entries if e.rung == 1}
-            msg = "  ".join(f"{op}@{r} err={e.proxy_error:.4f}"
-                            for op, e in best.items() for r in [1])
-            log(f"  [{i:3d}/{len(pending)}] {b.name:16s} {msg} ({time.time() - t1:.1f}s)")
+        log(f"Building {len(pending)} blocks over {len(pending_layers)} layers in "
+            f"{len(chunks)} covariance chunk(s) of <= {chunk_size} layers")
+        damp = float(cfg.calibration["damp"])
+        for ci, chunk in enumerate(chunks, 1):
+            tc = time.time()
+            cov = adapter.collect_covariances(splits["cov"], device=device, layers=chunk)
+            log(f"  chunk {ci}/{len(chunks)} cov ({splits['cov'].shape[0]} windows, "
+                f"layers {chunk[0]}-{chunk[-1]}) {time.time() - tc:.0f}s")
+            diag = adapter.collect_covariances(splits["diag"], device=device, layers=chunk)
+            for b in [b for b in pending if b.layer in chunk]:
+                done_n += 1
+                t1 = time.time()
+                layer_mod = model.model.layers[b.layer]
+                if b.block_type == "mlp":
+                    entries, tensors = build_mlp_block(b, layer_mod, cov, diag, cfg, store_dtype,
+                                                       damp, dims)
+                else:
+                    entries, tensors = build_attention_block(b, layer_mod, cov, diag, cfg,
+                                                             store_dtype, damp, dims)
+                _atomic_save(tensors, mod_dir / f"{b.name}.safetensors",
+                             {"block": b.name, "format_version": str(FORMAT_VERSION)})
+                _atomic_json({
+                    "block": b.name, "block_type": b.block_type, "layer": b.layer,
+                    "matrices": list(b.matrices), "dense_macs": b.dense_macs,
+                    "build_hash": cfg.build_hash,
+                    "entries": [e.__dict__ for e in entries],
+                }, mod_dir / f"{b.name}.json")   # written last = complete marker
+                best = {e.operator: e for e in entries if e.rung == 1}
+                msg = "  ".join(f"{op}@{r} err={e.proxy_error:.4f}"
+                                for op, e in best.items() for r in [1])
+                log(f"  [{done_n:3d}/{len(blocks)}] {b.name:16s} {msg} "
+                    f"({time.time() - t1:.1f}s)")
+                if device.startswith("cuda"):
+                    torch.cuda.empty_cache()
+            # Free this chunk's covariances before collecting the next one.
+            del cov, diag
             if device.startswith("cuda"):
                 torch.cuda.empty_cache()
+        log(f"  covariance + block build done in {time.time() - t0:.0f}s")
 
     # Assemble manifest from per-block sidecars (last writer wins on resume).
     manifest_blocks = []
@@ -494,9 +515,7 @@ def build_database(cfg: Config, out_dir: str, *, model=None, tokenizer=None,
             "entries": [e.__dict__ for e in ents],
         })
 
-    switch_table = _switch_table(cfg, all_entries)
-    import dataclasses
-    dims = dataclasses.replace(contract.QWEN25_05B, layers=len(adapter.layers))
+    switch_table = _switch_table(cfg, all_entries, dims)
     attn_saved = 1 - contract.attention_prune_macs(cfg.attention_rungs[-1], dims) / dims.attention_block
     mlp_saved = 1 - contract.mlp_prune_macs(cfg.mlp_rungs[-1], dims) / dims.mlp_block
     max_r = contract.max_whole_reduction(attn_saved, mlp_saved, dims)
@@ -521,7 +540,8 @@ def build_database(cfg: Config, out_dir: str, *, model=None, tokenizer=None,
     return HybridDatabase(out_dir)
 
 
-def _switch_table(cfg: Config, entries: Dict[str, List[BlockEntry]]) -> List[dict]:
+def _switch_table(cfg: Config, entries: Dict[str, List[BlockEntry]],
+                  dims: contract.ModelDims) -> List[dict]:
     by_type: Dict[Tuple[str, int], Dict[str, List[int]]] = {}
     for name, ents in entries.items():
         btype = "attention" if name.endswith(".attention") else "mlp"
@@ -536,7 +556,7 @@ def _switch_table(cfg: Config, entries: Dict[str, List[BlockEntry]]) -> List[dic
             delta = max(deltas)
         else:
             delta = None
-        block_macs = (contract.ATTENTION_BLOCK if btype == "attention" else contract.MLP_BLOCK)
+        block_macs = (dims.attention_block if btype == "attention" else dims.mlp_block)
         out.append({"block_type": btype, "rung": rung, "max_pair_delta": delta,
                     "pair_delta_fraction": None if delta is None else delta / block_macs,
                     "pairing_ok": delta is not None and delta / block_macs <= 0.001})
@@ -571,6 +591,9 @@ class HybridDatabase:
                 self.entries[(b.name, e.operator, e.rung)] = e
         self.index = {b.name: i for i, b in enumerate(self.blocks)}
         self.switch_table = {(r["block_type"], r["rung"]): r for r in self.manifest["switch_table"]}
+        if "model_dims" not in self.manifest:
+            raise ValueError(f"{mf}: manifest has no model_dims; rebuild the database")
+        self.dims = contract.ModelDims.from_dict(self.manifest["model_dims"])
         self._store: Dict[str, dict] = {}
 
     # -- lookups -----------------------------------------------------------
@@ -659,6 +682,7 @@ class HybridDatabase:
         return (f"HybridDatabase {self.path}\n"
                 f"  model {m['model']['id']} | {len(self.blocks)} blocks | format v{m['format_version']} | "
                 f"build_hash {m['build_hash'][:12]} | {self.size_bytes() / 1e9:.2f} GB\n"
+                f"  dims {self.dims.as_dict()}\n"
                 f"  whole model {acct['whole_model_macs']:,} | target blocks {acct['target_blocks_macs']:,} | "
                 f"lm_head {acct['lm_head_macs']:,} | max whole reduction {acct['max_whole_reduction']:.4f}")
 
@@ -688,8 +712,9 @@ class HybridDatabase:
         max_r = self.max_whole_reduction
         for R in (0.10, 0.20, 0.30, 0.40):
             if R <= max_r + 1e-12:
-                lines.append(f"    {R:5.0%}  {contract.budget_whole(R):>12,}  "
-                             f"{contract.budget_blocks(R):>12,}  {contract.target_block_reduction(R):8.4%}")
+                lines.append(f"    {R:5.0%}  {contract.budget_whole(R, self.dims):>12,}  "
+                             f"{contract.budget_blocks(R, self.dims):>12,}  "
+                             f"{contract.target_block_reduction(R, self.dims):8.4%}")
         return "\n".join(lines)
 
     def error_table(self) -> str:

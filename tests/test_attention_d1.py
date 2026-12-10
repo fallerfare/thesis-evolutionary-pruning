@@ -1,8 +1,17 @@
+"""D1 attention gates, runnable on any registered Qwen2.5 geometry.
+
+Set ``EVOHYBRID_TEST_MODEL`` / ``EVOHYBRID_TEST_CONFIG`` to run the same gates on
+another checkpoint (the default pair is the 0.5B smoke setup).  Every expected
+quantity is derived from ``adapter.dims``; nothing here assumes 14 heads or 64
+columns.
+"""
+
+import os
+
 import pytest
 import torch
 from transformers import DynamicCache
 
-from evohybrid import contract
 from evohybrid.adapters import qwen as qm
 from evohybrid.adapters.base import BlockEntry
 from evohybrid.config import load_config
@@ -10,7 +19,8 @@ from evohybrid.config import load_config
 pytestmark = pytest.mark.slow
 
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
-MODEL_ID = "Qwen/Qwen2.5-0.5B"
+MODEL_ID = os.environ.get("EVOHYBRID_TEST_MODEL", "Qwen/Qwen2.5-0.5B")
+CONFIG = os.environ.get("EVOHYBRID_TEST_CONFIG", "configs/qwen05_smoke.json")
 
 
 class PayloadDB:
@@ -24,7 +34,7 @@ class PayloadDB:
 @pytest.fixture(scope="module")
 def env():
     model = qm.load_model(MODEL_ID, DEVICE, "bfloat16")
-    cfg = load_config("configs/qwen05_smoke.json")
+    cfg = load_config(CONFIG)
     adapter = qm.Qwen2Adapter(model, cfg)
     ids = torch.randint(0, 1000, (2, 16), device=DEVICE)
     with torch.no_grad():
@@ -38,29 +48,38 @@ def env():
 
 def _payload(env, removed):
     model, adapter = env["model"], env["adapter"]
+    dims, hd = adapter.dims, adapter.dims.head_dim
     attn = model.model.layers[0].self_attn
-    kept = [h for h in range(adapter.dims.q_heads) if h not in removed]
-    cols = torch.cat([torch.arange(h * adapter.dims.head_dim, (h + 1) * adapter.dims.head_dim)
-                      for h in kept]).to(DEVICE)
+    kept = [h for h in range(dims.q_heads) if h not in removed]
+    cols = torch.cat([torch.arange(h * hd, (h + 1) * hd) for h in kept]).to(DEVICE)
     return kept, {
         "heads": kept,
         "q_weight": attn.q_proj.weight.detach()[cols],
         "q_bias": attn.q_proj.bias.detach()[cols],
         "o_weight": attn.o_proj.weight.detach()[:, cols],
-        "query_to_kv": [h // (adapter.dims.q_heads // adapter.dims.kv_heads) for h in kept],
+        "query_to_kv": [h // (dims.q_heads // dims.kv_heads) for h in kept],
     }
 
 
 def _apply(env, removed, kept_payload):
+    from evohybrid import contract
+
     adapter = env["adapter"]
     attn = env["model"].model.layers[0].self_attn
     idx = next(i for i, b in enumerate(adapter.blocks) if b.name == "L00.attention")
     entries = list(env["dense_entries"])
     entries[idx] = BlockEntry("L00.attention", "attention", "prune", 1,
-                              contract.attention_prune_macs(len(removed)),
+                              contract.attention_prune_macs(len(removed), adapter.dims),
                               adapter.blocks[idx].dense_macs, {"heads_removed": len(removed)})
     env["compressor"].apply(entries, PayloadDB(kept_payload))
     return attn
+
+
+def _each_kv_group_still_has_a_head(env, removed):
+    dims = env["adapter"].dims
+    group = dims.q_heads // dims.kv_heads
+    kept = [h for h in range(dims.q_heads) if h not in removed]
+    return {h // group for h in kept} == set(range(dims.kv_heads))
 
 
 def test_dense_round_trip(env):
@@ -74,16 +93,18 @@ def test_dense_round_trip(env):
     [3], [3, 10], [0, 1, 7, 8], [2, 3, 4, 5], [0, 1, 2, 3, 4, 5, 7, 8],
 ])
 def test_uneven_pruned_equivalence(env, removed):
+    dims, hd = env["adapter"].dims, env["adapter"].dims.head_dim
+    if not _each_kv_group_still_has_a_head(env, removed):
+        pytest.skip("this removal leaves a KV group without a query head")
     kept, payload = _payload(env, removed)
-    assert len(kept) == 14 - len(removed)
-    assert {h // 7 for h in kept} == {0, 1}
+    assert len(kept) == dims.q_heads - len(removed)
     # Dense-shaped reference: zero the removed heads' o columns.
     attn = env["model"].model.layers[0].self_attn
     orig = attn.o_proj.weight.detach().clone()
     env["compressor"].set_dense()
     with torch.no_grad():
         for h in removed:
-            attn.o_proj.weight[:, h * 64:(h + 1) * 64] = 0
+            attn.o_proj.weight[:, h * hd:(h + 1) * hd] = 0
         ref = env["model"](input_ids=env["ids"], use_cache=False).logits.float()
         attn.o_proj.weight.copy_(orig)
     _apply(env, removed, payload)
@@ -93,19 +114,24 @@ def test_uneven_pruned_equivalence(env, removed):
 
 
 def test_mapping_and_projection_integrity(env):
+    from evohybrid import contract
+
+    dims, hd = env["adapter"].dims, env["adapter"].dims.head_dim
     removed = [3, 10]
     kept, payload = _payload(env, removed)
-    assert payload["query_to_kv"] == [h // 7 for h in kept]
-    assert payload["q_weight"].shape[0] == payload["o_weight"].shape[1] == len(kept) * 64
-    assert payload["q_bias"].shape[0] == len(kept) * 64
+    group = dims.q_heads // dims.kv_heads
+    assert payload["query_to_kv"] == [h // group for h in kept]
+    assert payload["q_weight"].shape[0] == payload["o_weight"].shape[1] == len(kept) * hd
+    assert payload["q_bias"].shape[0] == len(kept) * hd
     # MACs recomputed from the executable shapes.
-    q = payload["q_weight"].shape[0] * 896
-    o = 896 * payload["o_weight"].shape[1]
-    k = v = 128 * 896
-    assert q + o + k + v == contract.attention_prune_macs(len(removed))
+    q = payload["q_weight"].shape[0] * dims.hidden
+    o = dims.hidden * payload["o_weight"].shape[1]
+    k = v = dims.kv_heads * hd * dims.hidden
+    assert q + o + k + v == contract.attention_prune_macs(len(removed), dims)
 
 
 def test_kv_cache_equivalence(env):
+    hd = env["adapter"].dims.head_dim
     removed = [3]
     kept, payload = _payload(env, removed)
     attn = env["model"].model.layers[0].self_attn
@@ -113,7 +139,7 @@ def test_kv_cache_equivalence(env):
     env["compressor"].set_dense()
     with torch.no_grad():
         for h in removed:
-            attn.o_proj.weight[:, h * 64:(h + 1) * 64] = 0
+            attn.o_proj.weight[:, h * hd:(h + 1) * hd] = 0
         ref_cache = DynamicCache()
         ref0 = env["model"](input_ids=env["ids"][:, :8], use_cache=True,
                             past_key_values=ref_cache).logits.float()

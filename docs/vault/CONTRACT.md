@@ -455,6 +455,8 @@ These are different research questions and should not be treated as interchangea
 
 **Important scope distinction:** Qwen2.5-0.5B is the binding primary model. The two larger models are proposed extensions, not automatic requirements.
 
+**Implementation status (2026-12-10):** the pipeline is geometry-parameterised. `contract.KNOWN_DIMS` registers both Qwen2.5 geometries, `model.dims` is part of the build hash, and every counted-MAC conversion, ladder step and SVD rank is derived from the geometry of the model being compressed, so there is no model default anywhere in the accounting path. Ladders exist for both models (`configs/qwen05_probe.json`, `configs/qwen15_probe.json` plus smoke variants), and the 1.5B database build has been exercised end to end. SmolLM-1.7B has no adapter yet: it remains a design target, not a runnable model. Whether 1.5B enters the thesis matrix is still the scope decision below.
+
 #### E.2 Why These Models?
 
 ##### 1. Qwen2.5-0.5B — Primary Experimental Model

@@ -81,7 +81,8 @@ def main(argv=None):
                                cache_device=args.cache_device or cfg.search["fitness"]["cache_device"],
                                cache_dtype=cfg.search["fitness"]["cache_dtype"])
 
-    problem = SearchProblem(db.blocks, db, target, float(cfg.search["budget_band_delta"]))
+    problem = SearchProblem(db.blocks, db, target, float(cfg.search["budget_band_delta"]),
+                            dims=db.dims)
     rows: List[dict] = []
     rows.append(_row(problem, problem.dense_chromosome(), "dense", fitness, model, compressor,
                      db, splits, cfg, evaluate_test=not args.no_test))

@@ -1,0 +1,137 @@
+{
+  "schema_version": 2,
+  "model": {
+    "id": "Qwen/Qwen2.5-1.5B",
+    "dtype": "bfloat16",
+    "dims": {
+      "hidden": 1536,
+      "intermediate": 8960,
+      "vocab": 151936,
+      "layers": 28,
+      "q_heads": 12,
+      "kv_heads": 2,
+      "head_dim": 128
+    }
+  },
+  "accounting": {
+    "unit": "whole_model_counted_linear_macs_per_token"
+  },
+  "build": {
+    "layers": null,
+    "blocks": {
+      "attention": {
+        "matrices": [
+          "q_proj",
+          "o_proj"
+        ],
+        "fixed": [
+          "k_proj",
+          "v_proj"
+        ]
+      },
+      "mlp": {
+        "matrices": [
+          "gate_proj",
+          "up_proj",
+          "down_proj"
+        ]
+      }
+    },
+    "calibration": {
+      "source": "wikitext2",
+      "seq_len": 128,
+      "n_cov": 4,
+      "n_diag": 2,
+      "n_fitness": 4,
+      "n_test": 4,
+      "split_seed": 0,
+      "damp": 0.01,
+      "cov_chunk_layers": 8
+    },
+    "ladder": {
+      "mlp_prune": {
+        "rung_unit": "channels_removed",
+        "rungs": [
+          0,
+          1280
+        ],
+        "min_kept_channels": 2048
+      },
+      "attention_prune": {
+        "rung_unit": "query_heads_removed",
+        "rungs": [
+          0,
+          1
+        ],
+        "min_kept_heads": 4,
+        "head_step": 1,
+        "granularity": "one_query_head",
+        "mapping": "explicit_original_query_to_kv",
+        "mapping_version": 1,
+        "note": "Local smoke configuration for the 1.5B geometry; not the thesis ladder"
+      },
+      "svd": {
+        "rank_rule": "match_prune_rung_macs",
+        "matched_to": "prune_rungs",
+        "min_rank": 8,
+        "scope": {
+          "attention": [
+            "q_proj",
+            "o_proj"
+          ],
+          "mlp": [
+            "gate_proj",
+            "up_proj",
+            "down_proj"
+          ]
+        }
+      }
+    },
+    "storage": {
+      "dtype": "bfloat16",
+      "max_disk_gb": 8.0
+    }
+  },
+  "search": {
+    "targets": [
+      0.07
+    ],
+    "conditional_targets": [],
+    "budget_band_delta": 0.005,
+    "strategy": "hybrid",
+    "lambda": 2,
+    "generations": 2,
+    "seeds": [
+      0
+    ],
+    "p_op_switch": 0.3,
+    "patience": 3,
+    "fitness": {
+      "split": "fitness",
+      "n_seqs": 2,
+      "context_len": 64,
+      "batch_size": 1,
+      "cache_dtype": "float16",
+      "cache_device": "cpu"
+    },
+    "allocation_repair": true,
+    "uniform_operator_rule": "proxy"
+  },
+  "evaluation": {
+    "test": {
+      "split": "test",
+      "n_windows": 2,
+      "context_len": 128,
+      "batch_size": 1
+    },
+    "metrics": [
+      "test_kl",
+      "test_perplexity"
+    ],
+    "zero_shot": null
+  },
+  "runtime": {
+    "checkpoint_every": 1,
+    "profile": true
+  }
+}

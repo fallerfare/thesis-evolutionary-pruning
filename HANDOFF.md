@@ -11,7 +11,7 @@ Implemented: WP1–WP8 (accounting/config, adapter/D1, database v2, search, eval
 baselines/grid, profiler, tests/docs). Verified end to end on the real `Qwen/Qwen2.5-0.5B`
 checkpoint:
 
-- 52 tests pass with `EVOHYBRID_SLOW=1` (38 default tests + 14 real-checkpoint/database tests).
+- 71 tests pass with `EVOHYBRID_SLOW=1` (57 default tests + 14 real-checkpoint/database tests).
 - Smoke database: 48 blocks, 2-rung local ladder, **1.845 GB**, built in **313 s**.
 - Probe database: 48 blocks, full ladder, **3.951 GB** (predicted 3.951 GB), built in **455 s**
   including covariance collection and writes.
@@ -49,6 +49,59 @@ or dimension checks could catch it.
 - Attention candidates are bit-identical under both covariance maps (regression test
   `test_attention_block_ignores_mlp_input_covariance`), i.e. no unrelated projection changed.
 
+## Model geometry refactor (2026-12-10)
+
+The counted-MAC convention was locked to Qwen2.5-0.5B in four places. Deleting the lock alone would
+have produced *wrong numbers*, not working ones, because eight independent sites read the 0.5B
+constants. `docs/audit/multimodel_hardlock_audit.md` lists them with measured evidence.
+
+What changed:
+
+- **Geometry is a required argument.** `budget_whole`, `budget_blocks`, `budget_band`,
+  `target_block_reduction`, `whole_from_block`, `block_reduction`, `attention_prune_macs`,
+  `attention_svd_macs`, `mlp_prune_macs`, `mlp_svd_macs`, `block_macs`, `rank_for_macs`,
+  `max_whole_reduction`, `predict_storage`, both block builders and `_switch_table` no longer
+  default to `QWEN25_05B`. A forgotten call site is a `TypeError`, not a wrong MAC. The module
+  constants (`Q`, `ATTENTION_BLOCK`, `WHOLE_MODEL`, ...) survive as documented 0.5B reference
+  values for tests and the study guide only.
+- **Registry instead of a lock.** `contract.KNOWN_DIMS` registers `Qwen/Qwen2.5-0.5B` and
+  `Qwen/Qwen2.5-1.5B`. `ModelDims.validate_structural` checks what the accounting actually needs
+  (GQA divisibility, at least one removable query head per KV group, 32-divisible MLP width,
+  factorizable widths); `validate_for_model` also rejects a registered id whose dims disagree, and
+  refuses an unregistered geometry unless the config sets `model.allow_unknown_dims: true`.
+- **Geometry travels with the run.** `model.dims` declares it in the config, is folded into
+  `build_hash`, is cross-checked against the checkpoint in `Qwen2Adapter.__init__`, and is stored in
+  the manifest, from which `HybridDatabase.dims` and the search read it.
+- **`database.py` is geometry-driven.** `ATTENTION_GROUP` is `dims.head_dim` (not 64); the manifest
+  accounting, storage prediction, switch-table denominators and `info()` conversions all use the
+  real dims.
+- **Covariance collection is chunked.** One Gram matrix per layer is `8960^2 x 4 B = 321 MB` at
+  1.5B, so holding all 28 layers' four spaces would need ~9.8 GB and cannot fit an 8 GB card.
+  Accumulators now live in float32 on the CPU and are filled from a single GPU scratch set that is
+  flushed at the end of each layer's forward; `build.calibration.cov_chunk_layers` bounds how many
+  layers are held per pass. The 0.5B build is **bit-reproducible**: two consecutive rebuilds
+  produce byte-identical tensors. Against the *pre-refactor* build, every prune payload and the
+  `down_proj` SVD factors are byte-identical; the `gate`/`up` SVD coefficients differ only in bf16
+  rounding, because the damping scalar used to be reduced on the GPU (3.8e-19 relative difference
+  in `damped_hessian`, which rotates SVD bases inside near-degenerate subspaces). The rank-r
+  product changes by <= 6.3e-9 and the stored proxy errors are bitwise identical (L00.mlp:
+  prune@1 0.075466, svd@1 0.047244). `damped_hessian` now reduces the damping scalar in float64 on
+  the CPU, so the stored tensors no longer depend on where the covariance lives.
+  Measured on `configs/qwen15_smoke.json` (56 blocks, 2 rungs): **4.449 GB** written (4.449 GB
+  predicted), **1621 s** (27 min), peak VRAM **6.78 GB** of the 8 GB limit. Per block: attention
+  ~8 s, MLP 33-75 s.
+- **Configs.** `configs/qwen15_probe.json` and `configs/qwen15_smoke.json` (MLP rungs of 640 up to
+  6400 of 8960, attention rungs 1-8 of 12). The 0.5B configs gained `model.dims` and
+  `cov_chunk_layers`.
+- **Tooling.** `feasibility.py --model qwen2.5-1.5b`; `tests/test_attention_d1.py` honours
+  `EVOHYBRID_TEST_MODEL` / `EVOHYBRID_TEST_CONFIG` and derives every expected shape from
+  `adapter.dims`; `tests/test_model_geometry.py` covers the registry, the config/geometry
+  cross-checks, the hash and the refusal paths.
+
+Consequence: every database built before this change is stale because `model.dims` is now part of
+`build_hash`. Rebuild once (`--overwrite`) before running the slow tests or a search; nothing about
+the 0.5B tensors changed, only the hash and the recorded accounting.
+
 ## What changed
 
 | Path | Change |
@@ -74,10 +127,11 @@ rejected with a format-version error.
 
 ## Contract invariants now enforced
 
-- 48 searchable blocks: 24 attention (`q_proj` + `o_proj`, k/v dense) and 24 MLP
-  (`gate_proj` + `up_proj` + `down_proj`).
-- Counted MACs: q, k, v, o, gate, up, down, `lm_head`; per-token; `lm_head` = 136,134,656,
-  target blocks = 357,826,560, whole model = 493,961,216.
+- `2 * layers` searchable blocks: one attention block (`q_proj` + `o_proj`, k/v dense) and one MLP
+  block (`gate_proj` + `up_proj` + `down_proj`) per decoder layer — 48 for 0.5B, 56 for 1.5B.
+- Counted MACs: q, k, v, o, gate, up, down, `lm_head`; per-token; 0.5B `lm_head` = 136,134,656,
+  target blocks = 357,826,560, whole model = 493,961,216; 1.5B 233,373,696 / 1,310,195,712 /
+  1,543,569,408. Every number is derived from `ModelDims`, never hardcoded.
 - Candidates store MACs computed from executed shapes, never from a nominal percentage.
 - Budget: `B_lo(R) ≤ LM_HEAD + Σ actual_b ≤ B(R)`, integer arithmetic, floor on the upper bound.
 - MLP OBS: 32-channel groups, gate/up rows and down columns removed together, all three credited,
@@ -100,6 +154,12 @@ Build the probe database (~20–30 min, ~4 GB, depends on the HF cache being war
 ```text
 python -m evohybrid.database build --config configs/qwen05_probe.json --out outputs/databases/qwen05_probe_v2
 python -m evohybrid.database info  --db outputs/databases/qwen05_probe_v2
+```
+
+The 1.5B equivalent (`qwen15_probe.json`, ~16 GB of database — check free disk first):
+
+```text
+python -m evohybrid.database build --config configs/qwen15_probe.json --out outputs/databases/qwen15_probe_v2
 ```
 
 Inspect the ladder and MACs without a model: `info` prints each rung's prune parameter, SVD rank,
@@ -138,8 +198,17 @@ python -m evohybrid.benchmark --config configs/qwen05_probe.json --db outputs/da
 Tests:
 
 ```text
-python -m pytest tests -q                 # 35 fast tests
-EVOHYBRID_SLOW=1 python -m pytest tests -q # + real checkpoint / smoke database (48 total)
+python -m pytest tests -q                 # 57 fast tests
+EVOHYBRID_SLOW=1 python -m pytest tests -q # + real checkpoint / smoke database (71 total)
+```
+
+The real-checkpoint tests follow `EVOHYBRID_TEST_MODEL` / `EVOHYBRID_TEST_CONFIG` (D1 gates) and
+`EVOHYBRID_TEST_DB` / `EVOHYBRID_TEST_CONFIG` (database round trip), so the same gates can be run
+against the 1.5B database:
+
+```text
+EVOHYBRID_SLOW=1 EVOHYBRID_TEST_DB=outputs/databases/qwen15_smoke_v2 \
+  EVOHYBRID_TEST_CONFIG=configs/qwen15_smoke.json python -m pytest tests/test_database_v2.py -q
 ```
 
 The smoke database is at `outputs/databases/qwen05_smoke_v2`; rebuild it with
@@ -202,7 +271,14 @@ adviser sign-off.
 5. **Runtime.** 0.82 h/run is measured on this RTX 4060 for the probe ladder and 10 generations;
    the full 200-generation run was not executed. Re-certify after any ladder/database change.
 6. **Deferred.** Zero-shot benchmarks, LoRA recovery, compensation ablation, sequential
-   prune-then-SVD, cross-architecture portability, and deployed latency.
+   prune-then-SVD, cross-architecture portability (SmolLM-1.7B needs its own adapter), and deployed
+   latency.
+7. **1.5B scope (adviser).** The geometry work makes 1.5B runnable, but it is not yet in the
+   thesis matrix. Two things change at that size and must be stated when comparing budgets: a
+   whole-model target converts to a smaller target-block cut (20% -> 23.56% instead of 27.61%)
+   because `lm_head` is 15.12% of the model instead of 27.56%, and a full 1.5B probe database is
+   ~16 GB. The 1.5B search cost has not been profiled; run `benchmark.py` before any 1.5B grid.
+   Adding it is a scope expansion under `docs/vault/CONTRACT.md` §E.5.
 
 ## Regeneration and cleanup notes
 

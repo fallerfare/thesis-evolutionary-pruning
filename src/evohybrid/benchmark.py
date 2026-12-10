@@ -101,7 +101,7 @@ def main(argv=None):
     with stage("load_calibration"):
         splits, split_meta = qm.load_splits(tokenizer, cfg)
     adapter = qm.Qwen2Adapter(model, cfg)
-    pred = predict_storage(adapter.blocks, cfg)
+    pred = predict_storage(adapter.blocks, cfg, adapter.dims)
     print(adapter.validate())
     print(f"predicted database storage {pred['total_gb']:.3f} GB")
 

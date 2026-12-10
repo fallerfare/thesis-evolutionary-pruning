@@ -24,21 +24,42 @@ An honest negative result (pruning dominates everywhere) is an acceptable outcom
 ## Design contract
 
 ### Model and budget
-- Model: `Qwen/Qwen2.5-0.5B` (24 layers, hidden 896, MLP 4864, 14 query heads, 2 KV heads,
-  head_dim 64). Load in bf16; do decompositions in float32 (float64 if Cholesky is unstable).
-- **Counted MACs are locked to linear projections per processed token** — a defined accounting
+- **Primary model:** `Qwen/Qwen2.5-0.5B`. **Scale check:** `Qwen/Qwen2.5-1.5B` (same Qwen2
+  block layout, different geometry). Both are registered in `contract.KNOWN_DIMS`; the counted-MAC
+  arithmetic is per-geometry and nothing defaults to one model. Load in bf16; do decompositions in
+  float32 (float64 if Cholesky is unstable).
+- Geometry (hidden / MLP / layers / q heads / kv heads / head_dim): 0.5B 896 / 4864 / 24 / 14 / 2 /
+  64; 1.5B 1536 / 8960 / 28 / 12 / 2 / 128. `model.dims` in a config declares the geometry and is
+  checked against the checkpoint when the model loads; the database manifest records it and the
+  search reads it from there.
+- **Counted MACs are linear projections per processed token** — a defined accounting
   metric, not a complete inference-cost measurement. Included: q, k, v, o, gate, up, down, and
   `lm_head`. Excluded: the embedding lookup, the attention score product `QK^T`, the
   attention-weighted value product, normalization, activations, softmax, RoPE, residual adds and
-  other elementwise operations. Per layer: q 802,816; k 114,688; v 114,688; o 802,816;
-  gate/up/down 4,358,144 each (MLP block 13,074,432; attention block 1,835,008). Per token:
+  other elementwise operations. Per layer, 0.5B: q 802,816; k 114,688; v 114,688; o 802,816;
+  gate/up/down 4,358,144 each (MLP block 13,074,432; attention block 1,835,008). Per token, 0.5B:
   24 layers 357,826,560; `lm_head` 136,134,656; whole model 493,961,216 (target blocks = 72.44%).
+  Per token, 1.5B: 28 layers 1,310,195,712; `lm_head` 233,373,696; whole model 1,543,569,408
+  (target blocks = 84.88%).
 - Constraint: total actual counted MACs <= target. Enforce on **actual** MACs (round toward more
   compression or repair), never on nominal levels. Report reduction both for the searched
   modules and for the whole model; `lm_head` **is** included in the whole-model count.
 - Budgets: 10%, 20%, 30% of whole-model counted MACs (40% only if realistic without recovery).
-  Because `lm_head` is fixed at 27.56%, a whole-model target implies a larger target-block
-  reduction: 13.80%, 27.61%, 41.41%, 55.22%.
+  `lm_head` is fixed, so a whole-model target implies a larger target-block reduction, and the
+  conversion depends on the geometry (`lm_head` is 27.56% of 0.5B, 15.12% of 1.5B):
+
+  | whole-model target | target-block reduction, 0.5B | 1.5B |
+  |---|---|---|
+  | 10% | 13.80% | 11.78% |
+  | 20% | 27.61% | 23.56% |
+  | 30% | 41.41% | 35.34% |
+  | 40% | 55.22% | 47.12% |
+
+  A "same 20% budget" comparison across the two models is therefore **not** the same block-level
+  compression; state the model when quoting a budget.
+- A new model needs, in this order: its geometry registered in `contract.KNOWN_DIMS`, its own
+  ladder in a config (MLP rungs spaced for its `intermediate`, attention rungs for its head
+  count), and for a different architecture family an adapter (SmolLM-1.7B is not implemented).
 
 ### Operators (choice is per block: attention block or MLP block)
 - **A: OBS structured pruning.** Covariance H = X X^T from a calibration pass, damped by 1% of
@@ -117,6 +138,9 @@ The per-linear prototype deviations listed in earlier revisions are closed in co
   and PPL streamed on the same windows.
 - Baselines (prune-only, SVD-only, fixed rule, fixed-operator search, uniform, random) and a
   multi-seed grid runner are present.
+- Model geometry is an input, not a constant: `contract.KNOWN_DIMS` registers 0.5B and 1.5B,
+  `model.dims` is part of `build_hash`, and every budget/ladder/SVD-rank conversion takes the
+  geometry explicitly (there is no default). SmolLM-1.7B still needs an adapter.
 
 ## Current status (alignment-v2, partially verified)
 - Real-checkpoint D1 gates pass on the installed Transformers/HF Qwen2 path: dense round trip,
@@ -126,6 +150,11 @@ The per-linear prototype deviations listed in earlier revisions are closed in co
 - A smoke database (`configs/qwen05_smoke.json`, 48 blocks, 2 rungs) built in ~313 s at 1.85 GB;
   the full probe database (`configs/qwen05_probe.json`) built in ~455 s at 3.95 GB. Search,
   baselines, the grid runner, streamed test evaluation, and the profiler ran end to end.
+  Databases built before the geometry change are stale (the build hash now covers `model.dims`):
+  rebuild the smoke database once before running the slow tests.
+- 1.5B build path verified end to end on `configs/qwen15_smoke.json`; covariance collection is
+  chunked (`build.calibration.cov_chunk_layers`) because one Gram matrix per layer would be ~9 GB
+  for 8960-wide MLPs. A 1.5B probe database is ~15–17 GB, so disk, not VRAM, is the binding limit.
 - 10-generation certification (λ=16): 0.925 s/eval median, predicted 200-generation search
   ~0.82 h, peak VRAM 5.73 GB, disk 3.95 GB (`outputs/runtime/profile_10gen.json`).
 - The full 144–240 h grid has not been run. A 20-generation, 1-seed probe at 20% shows the D9

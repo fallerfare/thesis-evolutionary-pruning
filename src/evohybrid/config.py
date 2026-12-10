@@ -4,6 +4,12 @@ A configuration has three logical categories (``build``, ``search``,
 ``evaluation``) and an optional ``runtime`` section.  The database hash covers
 only the build category, so search- or evaluation-only changes reuse a built
 database while remaining visible in result JSONs.
+
+Every configuration carries the geometry of the model it targets.  It is read
+from ``model.dims`` when present, otherwise from the cached Hugging Face config
+of ``model.id``.  The resolved :class:`~evohybrid.contract.ModelDims` is part of
+``build_hash`` and of every budget conversion in validation, so a 1.5B ladder
+can never be validated against 0.5B numbers.
 """
 
 from __future__ import annotations
@@ -35,18 +41,56 @@ ATTENTION_FIXED = ("k_proj", "v_proj")
 MLP_MATRICES = ("gate_proj", "up_proj", "down_proj")
 
 
+def resolve_dims(raw: Dict[str, Any],
+                 dims: contract.ModelDims | None = None) -> contract.ModelDims:
+    """Resolve the geometry of the configured model.
+
+    Priority: explicit argument, then ``model.dims`` in the config, then the
+    cached Hugging Face config of ``model.id``.  Declaring ``model.dims`` keeps
+    configuration loading offline; the two are cross-checked against the real
+    checkpoint when the model is loaded.
+    """
+    if dims is not None:
+        return dims
+    model = raw.get("model") or {}
+    declared = model.get("dims")
+    if declared:
+        return contract.ModelDims.from_dict(declared)
+    model_id = model.get("id")
+    if not model_id:
+        raise ConfigError("model.id is required")
+    try:
+        from transformers import AutoConfig
+        hf = AutoConfig.from_pretrained(model_id, revision=model.get("revision"),
+                                        local_files_only=True)
+    except Exception as exc:  # not cached / unreadable
+        raise ConfigError(
+            f"model.dims is missing and the checkpoint config for {model_id!r} could not be "
+            f"read offline ({type(exc).__name__}). Add model.dims to the config, for example "
+            f"Qwen2.5-0.5B: {contract.QWEN25_05B.as_dict()} or "
+            f"Qwen2.5-1.5B: {contract.QWEN25_15B.as_dict()}."
+        ) from exc
+    return contract.ModelDims.from_config(hf)
+
+
 @dataclass
 class Config:
     raw: Dict[str, Any]
     path: Path | None = None
+    dims: contract.ModelDims | None = None
     _build_hash: str = field(init=False, repr=False, default="")
     _search_hash: str = field(init=False, repr=False, default="")
     _eval_hash: str = field(init=False, repr=False, default="")
 
     def __post_init__(self):
+        if self.dims is None:
+            self.dims = resolve_dims(self.raw)
+        elif isinstance(self.dims, dict):
+            self.dims = contract.ModelDims.from_dict(self.dims)
         self._build_hash = _hash({"schema_version": self.raw.get("schema_version"),
                                   "build_code_version": BUILD_CODE_VERSION,
                                   "model": self.raw.get("model"),
+                                  "model_dims": self.dims.as_dict(),
                                   "accounting": self.raw.get("accounting"),
                                   "build": self.raw.get("build")})
         self._search_hash = _hash(self.raw.get("search"))
@@ -107,18 +151,17 @@ class Config:
         layers = self.build.get("layers")
         return None if layers in (None, "all") else sorted(int(v) for v in layers)
 
-    def max_whole_reduction(self, dims: contract.ModelDims = contract.QWEN25_05B) -> float:
-        import dataclasses
-        if self.layers is not None:
-            dims = dataclasses.replace(dims, layers=len(self.layers))
+    def max_whole_reduction(self, dims: contract.ModelDims | None = None) -> float:
+        dims = dims or self.dims
         attn_saved = (self.attention_rungs[-1] * 2 * dims.head_dim * dims.hidden
                       / dims.attention_block)
         mlp_saved = self.mlp_rungs[-1] / dims.intermediate
         return contract.max_whole_reduction(attn_saved, mlp_saved, dims)
 
     def svd_ranks(self, block_type: str,
-                  dims: contract.ModelDims = contract.QWEN25_05B) -> List[int | None]:
+                  dims: contract.ModelDims | None = None) -> List[int | None]:
         """Rank per prune rung, solved from the prune rung's actual block MACs."""
+        dims = dims or self.dims
         rungs = self.attention_rungs if block_type == "attention" else self.mlp_rungs
         out: List[int | None] = [None]  # rung 0 is dense
         for removed in rungs[1:]:
@@ -129,11 +172,13 @@ class Config:
 
 
 def _hash(obj: Any) -> str:
-    payload = json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+    payload = json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=True,
+                         default=str)
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
-def load_config(source: str | Path | Dict[str, Any]) -> Config:
+def load_config(source: str | Path | Dict[str, Any],
+                dims: contract.ModelDims | None = None) -> Config:
     if isinstance(source, (str, Path)):
         path = Path(source)
         with open(path, encoding="utf-8") as f:
@@ -141,12 +186,13 @@ def load_config(source: str | Path | Dict[str, Any]) -> Config:
     else:
         raw = dict(source)
         path = None
-    cfg = Config(raw, path)
+    cfg = Config(raw, path, dims)
     validate_config(cfg)
     return cfg
 
 
-def validate_config(cfg: Config, dims: contract.ModelDims = contract.QWEN25_05B) -> None:
+def validate_config(cfg: Config, dims: contract.ModelDims | None = None) -> None:
+    dims = dims or cfg.dims
     raw = cfg.raw
     problems: List[str] = []
 
@@ -159,11 +205,22 @@ def validate_config(cfg: Config, dims: contract.ModelDims = contract.QWEN25_05B)
     model = raw.get("model") or {}
     need(bool(model.get("id")), "model.id is required")
     need(model.get("dtype") in {"bfloat16", "float16", "float32"}, "model.dtype must be bfloat16/float16/float32")
+    need(isinstance(model.get("allow_unknown_dims", False), bool),
+         "model.allow_unknown_dims must be a boolean")
+    try:
+        dims.validate_for_model(str(model.get("id", "")),
+                                bool(model.get("allow_unknown_dims", False)))
+    except ValueError as exc:
+        problems.append(str(exc))
+
     acct = raw.get("accounting") or {}
     need(acct.get("unit") == contract.MAC_UNIT,
          f"accounting.unit must be {contract.MAC_UNIT!r}")
 
     build = raw.get("build") or {}
+    need(build.get("layers") in (None, "all"),
+         "build.layers must be null or 'all': a partial build leaves the remaining layers dense "
+         "but they are not credited in the counted-MAC budget, so it cannot be budget-correct")
     blocks = build.get("blocks") or {}
     attn = blocks.get("attention") or {}
     mlp = blocks.get("mlp") or {}
@@ -180,6 +237,8 @@ def validate_config(cfg: Config, dims: contract.ModelDims = contract.QWEN25_05B)
     need(int(cal.get("n_diag", 0)) >= 1,
          "build.calibration.n_diag must be >= 1 (proxy errors are measured on diag)")
     need(int(cal.get("seq_len", 0)) > 0, "build.calibration.seq_len must be positive")
+    need(int(cal.get("cov_chunk_layers", 8)) >= 1,
+         "build.calibration.cov_chunk_layers must be >= 1")
     damp = cal.get("damp")
     need(isinstance(damp, (int, float)) and 0 <= float(damp) < 1,
          "build.calibration.damp must be in [0, 1)")
@@ -193,13 +252,15 @@ def validate_config(cfg: Config, dims: contract.ModelDims = contract.QWEN25_05B)
     need(len(mlp_rungs) >= 1 and mlp_rungs[0] == 0, "ladder.mlp_prune.rungs must start at 0")
     need(all(int(b) > int(a) for a, b in zip(mlp_rungs, mlp_rungs[1:])),
          "ladder.mlp_prune.rungs must be strictly increasing")
-    need(all(int(r) % 32 == 0 for r in mlp_rungs),
-         "every ladder.mlp_prune rung must be a multiple of 32 channels")
+    need(all(int(r) % contract.MLP_GROUP == 0 for r in mlp_rungs),
+         f"every ladder.mlp_prune rung must be a multiple of {contract.MLP_GROUP} channels")
     need(all(0 <= int(r) < dims.intermediate for r in mlp_rungs),
-         "ladder.mlp_prune rungs must be below the intermediate size")
+         f"ladder.mlp_prune rungs must be below the intermediate size ({dims.intermediate})")
     min_kept = mlp_prune.get("min_kept_channels")
-    need(isinstance(min_kept, int) and min_kept % 32 == 0 and min_kept >= 32,
-         "ladder.mlp_prune.min_kept_channels must be a multiple of 32 and >= 32")
+    need(isinstance(min_kept, int) and min_kept % contract.MLP_GROUP == 0
+         and min_kept >= contract.MLP_GROUP,
+         f"ladder.mlp_prune.min_kept_channels must be a multiple of {contract.MLP_GROUP} "
+         f"and >= {contract.MLP_GROUP}")
     if mlp_rungs and isinstance(min_kept, int):
         need(dims.intermediate - int(mlp_rungs[-1]) >= min_kept,
              "ladder.mlp_prune deepest rung keeps fewer channels than min_kept_channels")
@@ -223,6 +284,10 @@ def validate_config(cfg: Config, dims: contract.ModelDims = contract.QWEN25_05B)
     if attn_rungs and isinstance(min_heads, int):
         need(dims.q_heads - int(attn_rungs[-1]) >= min_heads,
              "ladder.attention_prune deepest rung keeps fewer heads than min_kept_heads")
+        # D1 keeps at least one query head per KV group.
+        need(dims.q_heads - int(attn_rungs[-1]) >= dims.kv_heads,
+             "ladder.attention_prune deepest rung must keep at least one query head "
+             "per KV group")
 
     need(svd.get("rank_rule") == "match_prune_rung_macs",
          "ladder.svd.rank_rule must be 'match_prune_rung_macs'")
@@ -245,13 +310,17 @@ def validate_config(cfg: Config, dims: contract.ModelDims = contract.QWEN25_05B)
     targets = search.get("targets") or []
     need(len(targets) > 0, "search.targets must not be empty")
     need(len(set(targets)) == len(targets), "search.targets must be unique")
-    max_r = cfg.max_whole_reduction(dims)
-    for t in targets:
-        need(0 < float(t) <= max_r + 1e-12,
-             f"search target {t} exceeds the ladder envelope {max_r:.4f}")
-    for t in search.get("conditional_targets") or []:
-        need(0 < float(t) <= max_r + 1e-12,
-             f"conditional target {t} exceeds the ladder envelope {max_r:.4f}")
+    try:
+        max_r = cfg.max_whole_reduction(dims)
+    except (IndexError, KeyError):  # incomplete ladder; already reported above
+        max_r = None
+    if max_r is not None:
+        for t in targets:
+            need(0 < float(t) <= max_r + 1e-12,
+                 f"search target {t} exceeds the ladder envelope {max_r:.4f}")
+        for t in search.get("conditional_targets") or []:
+            need(0 < float(t) <= max_r + 1e-12,
+                 f"conditional target {t} exceeds the ladder envelope {max_r:.4f}")
     need(search.get("strategy") in {"hybrid", "prune", "svd", "fixed_rule", "uniform",
                                     "fixed_operator", "random"},
          "search.strategy must be hybrid/prune/svd/fixed_rule/uniform/fixed_operator/random")
