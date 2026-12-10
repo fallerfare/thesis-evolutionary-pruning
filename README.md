@@ -32,7 +32,7 @@ https://pytorch.org/get-started/locally/.
 |---|---|
 | `evohybrid.contract` | Locked MAC constants, budget floors, block-cost equations, SVD/prune pairing |
 | `evohybrid.config` | Three-category config (`build` / `search` / `evaluation`), validation, hashes |
-| `evohybrid.adapters.qwen` | 48 block units, three covariance spaces, disjoint splits, block runtime, D1 attention mapping, KL fitness |
+| `evohybrid.adapters.qwen` | 48 block units, four covariance spaces, disjoint splits, block runtime, D1 attention mapping, KL fitness |
 | `evohybrid.database` | Block candidates (OBS + SVD), actual MACs, switch table, storage guard, manifest v2 |
 | `evohybrid.algorithm` | Chromosome over 48 blocks, budget band, independent operator/level mutations, arms, result JSON |
 | `evohybrid.evaluate` | Streamed test KL and PPL on the same windows/context |

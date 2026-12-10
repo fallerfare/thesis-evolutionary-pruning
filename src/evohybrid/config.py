@@ -23,6 +23,13 @@ class ConfigError(ValueError):
 
 SCHEMA_VERSION = 2
 
+# Bumped whenever the *code* that turns a build config into a database changes
+# the stored tensors without any change to the config itself.  It is folded into
+# ``build_hash`` so a stale database can never be mistaken for a fresh one.
+#   2: MLP SVD/OBS whitening switched from the attention-input covariance to the
+#      MLP input (audit C1).
+BUILD_CODE_VERSION = 2
+
 ATTENTION_MATRICES = ("q_proj", "o_proj")
 ATTENTION_FIXED = ("k_proj", "v_proj")
 MLP_MATRICES = ("gate_proj", "up_proj", "down_proj")
@@ -38,6 +45,7 @@ class Config:
 
     def __post_init__(self):
         self._build_hash = _hash({"schema_version": self.raw.get("schema_version"),
+                                  "build_code_version": BUILD_CODE_VERSION,
                                   "model": self.raw.get("model"),
                                   "accounting": self.raw.get("accounting"),
                                   "build": self.raw.get("build")})

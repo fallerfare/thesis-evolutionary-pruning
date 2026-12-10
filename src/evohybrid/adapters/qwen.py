@@ -189,11 +189,18 @@ class Qwen2Adapter:
     @torch.no_grad()
     def collect_covariances(self, ids: torch.Tensor, batch_size: int = 8,
                             device: str | None = None) -> Dict[str, torch.Tensor]:
-        """One dense pass collecting the three distinct input spaces per layer.
+        """One dense pass collecting the four distinct input spaces per layer.
 
-        layer_input (896)   : q, gate, up SVD
+        layer_input (896)   : q OBS/SVD       -- post-``input_layernorm`` attention input
+        mlp_input   (896)   : gate, up OBS/SVD -- post-``post_attention_layernorm`` MLP input
         o_input     (896)   : o OBS/SVD
         intermediate (4864) : down OBS/SVD
+
+        ``mlp_input`` has the same width as ``layer_input`` but is a different
+        distribution (it is the attention output added to the residual, then
+        normalised).  Using ``layer_input`` for ``gate``/``up`` -- whitening and
+        scoring them against the attention-input covariance -- is a silent
+        mismatch that the dimension check cannot catch (audit C1).
         """
         device = device or next(self.model.parameters()).device
         out: Dict[str, torch.Tensor] = {}
@@ -201,27 +208,40 @@ class Qwen2Adapter:
         for l in self.layers:
             out[f"L{l:02d}.layer_input"] = torch.zeros(self.dims.hidden, self.dims.hidden,
                                                       dtype=torch.float32, device=device)
+            out[f"L{l:02d}.mlp_input"] = torch.zeros(self.dims.hidden, self.dims.hidden,
+                                                     dtype=torch.float32, device=device)
             out[f"L{l:02d}.o_input"] = torch.zeros(self.dims.hidden, self.dims.hidden,
                                                   dtype=torch.float32, device=device)
             out[f"L{l:02d}.intermediate"] = torch.zeros(self.dims.intermediate, self.dims.intermediate,
                                                         dtype=torch.float32, device=device)
-            for s in ("layer_input", "o_input", "intermediate"):
+            for s in ("layer_input", "mlp_input", "o_input", "intermediate"):
                 counts[f"L{l:02d}.{s}"] = 0
 
         handles = []
 
-        def hook(key: str):
+        def hook(key: str, width: int):
             def fn(_mod, args):
-                x = args[0].detach().reshape(-1, args[0].shape[-1]).float()
+                x = args[0].detach()
+                if x.shape[-1] != width:
+                    raise ValueError(f"{key}: activation width {x.shape[-1]} != {width}; "
+                                     "a covariance would silently be built in the wrong space")
+                x = x.reshape(-1, width).float()
                 out[key].addmm_(x.t(), x)
                 counts[key] += x.shape[0]
             return fn
 
         for l in self.layers:
             layer = self.model.model.layers[l]
-            handles.append(layer.self_attn.q_proj.register_forward_pre_hook(hook(f"L{l:02d}.layer_input")))
-            handles.append(layer.self_attn.o_proj.register_forward_pre_hook(hook(f"L{l:02d}.o_input")))
-            handles.append(layer.mlp.down_proj.register_forward_pre_hook(hook(f"L{l:02d}.intermediate")))
+            handles.append(layer.self_attn.q_proj.register_forward_pre_hook(
+                hook(f"L{l:02d}.layer_input", self.dims.hidden)))
+            handles.append(layer.self_attn.o_proj.register_forward_pre_hook(
+                hook(f"L{l:02d}.o_input", self.dims.hidden)))
+            handles.append(layer.mlp.down_proj.register_forward_pre_hook(
+                hook(f"L{l:02d}.intermediate", self.dims.intermediate)))
+            # gate_proj's input is the MLP input (the output of
+            # post_attention_layernorm); up_proj receives the same tensor.
+            handles.append(layer.mlp.gate_proj.register_forward_pre_hook(
+                hook(f"L{l:02d}.mlp_input", self.dims.hidden)))
         body = getattr(self.model, "model", self.model)
         try:
             for i in range(0, ids.shape[0], batch_size):

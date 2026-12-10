@@ -221,9 +221,12 @@ def build_mlp_block(block: BlockSpec, layer_mod, cov: dict, diag: dict, cfg: Con
     gate = mlp.gate_proj.weight.detach().float()
     up = mlp.up_proj.weight.detach().float()
     down = mlp.down_proj.weight.detach().float()
-    H_lin = damped_hessian(cov[f"L{block.layer:02d}.layer_input"], damp)
+    # gate/up consume the MLP input (post_attention_layernorm output), not the
+    # attention input hooked on q_proj.  Both are 896 wide, so the shapes agree
+    # and only the traces reveal the mismatch (audit C1).
+    H_mlp = damped_hessian(cov[f"L{block.layer:02d}.mlp_input"], damp)
     H_int = damped_hessian(cov[f"L{block.layer:02d}.intermediate"], damp)
-    H_lin_d = diag[f"L{block.layer:02d}.layer_input"].float()
+    H_mlp_d = diag[f"L{block.layer:02d}.mlp_input"].float()
     H_int_d = diag[f"L{block.layer:02d}.intermediate"].float()
     tensors: dict[str, torch.Tensor] = {}
     entries: List[BlockEntry] = [_entry(block, "dense", 0, block.dense_macs, {})]
@@ -247,8 +250,8 @@ def build_mlp_block(block: BlockSpec, layer_mod, cov: dict, diag: dict, cfg: Con
         Wd = torch.zeros_like(down)
         Wd.index_copy_(1, keep, down_k)
         err = _weighted_proxy([
-            (relative_output_error(gate, Wg, H_lin_d), dims.gate_macs),
-            (relative_output_error(up, Wu, H_lin_d), dims.up_macs),
+            (relative_output_error(gate, Wg, H_mlp_d), dims.gate_macs),
+            (relative_output_error(up, Wu, H_mlp_d), dims.up_macs),
             (relative_output_error(down, Wd, H_int_d), dims.down_macs),
         ], block.dense_macs)
         entries.append(_entry(block, "prune", rung,
@@ -258,8 +261,8 @@ def build_mlp_block(block: BlockSpec, layer_mod, cov: dict, diag: dict, cfg: Con
 
     rmax = max(r for r in ranks if r)
     factors = {}
-    for name, W, H, Hd in (("gate_proj", gate, H_lin, H_lin_d),
-                           ("up_proj", up, H_lin, H_lin_d),
+    for name, W, H, Hd in (("gate_proj", gate, H_mlp, H_mlp_d),
+                           ("up_proj", up, H_mlp, H_mlp_d),
                            ("down_proj", down, H_int, H_int_d)):
         A, B = whitened_svd_factors(W, H)
         A, B = A[:, :rmax].to(store_dtype), B[:rmax].to(store_dtype)

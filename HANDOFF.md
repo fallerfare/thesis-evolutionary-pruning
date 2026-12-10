@@ -11,7 +11,7 @@ Implemented: WP1–WP8 (accounting/config, adapter/D1, database v2, search, eval
 baselines/grid, profiler, tests/docs). Verified end to end on the real `Qwen/Qwen2.5-0.5B`
 checkpoint:
 
-- 48 tests pass with `EVOHYBRID_SLOW=1` (35 default tests + 13 real-checkpoint/database tests).
+- 52 tests pass with `EVOHYBRID_SLOW=1` (38 default tests + 14 real-checkpoint/database tests).
 - Smoke database: 48 blocks, 2-rung local ladder, **1.845 GB**, built in **313 s**.
 - Probe database: 48 blocks, full ladder, **3.951 GB** (predicted 3.951 GB), built in **455 s**
   including covariance collection and writes.
@@ -25,6 +25,30 @@ Not done: the 144–240 h experiment grid, the 3-seed finalists, zero-shot metri
 the compensation ablation, sequential prune-then-SVD, and deployed latency measurement. These are
 §13 deferrals in the plan, not hidden omissions.
 
+## Audit C1 fix (2026-12-10)
+
+`gate`/`up` were whitened and scored with the attention-input covariance (`q_proj` input) instead
+of the MLP input (`post_attention_layernorm` output). Both are 896 wide, so nothing in the shapes
+or dimension checks could catch it.
+
+- New covariance key `L{layer}.mlp_input`, hooked on `gate_proj` (the hook raises if the width is
+  not the hidden size; the old silent accumulation into a fixed buffer is gone). `gate`/`up` SVD
+  factors and their proxy errors now use it; `q` keeps `layer_input`, `o` keeps `o_input`, `down`
+  keeps `intermediate`.
+- `config.BUILD_CODE_VERSION = 2` is folded into `build_hash`. Every database built before this
+  change is stale: `--resume` raises, and `search`/`baselines`/`experiments` refuse to run against
+  it. The smoke database was rebuilt (**1.845 GB**, **311 s**); the probe database has **not** been
+  rebuilt and its previous results remain withdrawn.
+- Measured on the smoke calibration windows: `tr H_L00[layer_input] = 11.79`,
+  `tr H_L00[mlp_input] = 372.60` (audit: 11.30 / 368.11); the collected `mlp_input` equals the Gram
+  of the `post_attention_layernorm` output to 1.3e-6 (float32 accumulation), and
+  `gate_proj` input == `up_proj` input == that output exactly.
+- L00 MLP SVD: executed block-output error at rung 1 **14.18% → 9.72%**, rung 2 **21.99% → 15.43%**
+  (smoke ladder, rank 682 / 607). The stored proxy moved **2.58% → 4.72%** at rung 1 — it now
+  shares the covariance with the factorization instead of under-reporting by 5.5×.
+- Attention candidates are bit-identical under both covariance maps (regression test
+  `test_attention_block_ignores_mlp_input_covariance`), i.e. no unrelated projection changed.
+
 ## What changed
 
 | Path | Change |
@@ -32,7 +56,7 @@ the compensation ablation, sequential prune-then-SVD, and deployed latency measu
 | `src/evohybrid/contract.py` | New single source of truth for locked MAC constants, per-block cost equations, budget floors/bands, target conversions, and prune↔SVD rank pairing. |
 | `src/evohybrid/config.py` | New schema v2 (`build` / `search` / `evaluation` / `runtime`), strict validation, canonical `build_hash` / `search_hash` / `eval_hash`. |
 | `src/evohybrid/adapters/base.py` | `BlockSpec`, `BlockEntry`, `ModelAdapter` protocol. |
-| `src/evohybrid/adapters/qwen.py` | 48 block discovery, three covariance input spaces, four disjoint splits, `SVDLinear`, `SearchedAttention` with explicit query→KV gather, `Qwen2BlockCompressor`, `KLFitness`. |
+| `src/evohybrid/adapters/qwen.py` | 48 block discovery, four covariance input spaces, four disjoint splits, `SVDLinear`, `SearchedAttention` with explicit query→KV gather, `Qwen2BlockCompressor`, `KLFitness`. |
 | `src/evohybrid/database.py` | Rewritten around block candidates: group OBS with group saliency/compensation, joint MLP rows/columns, whole-head attention removal, whitened SVD for q/o/gate/up/down, actual MACs, switch table, storage guard, manifest v2, `build`/`info` CLIs. |
 | `src/evohybrid/algorithm.py` | Rewritten search: 48-gene chromosome, integer actual-MAC band, independent level and operator mutations, all arms, result schema, seed/checkpoint support. |
 | `src/evohybrid/evaluate.py` | New streamed test evaluation: dense and compressed forwards per batch, KL and PPL on identical truncated windows. |
