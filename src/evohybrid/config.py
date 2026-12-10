@@ -1,0 +1,282 @@
+"""Configuration schema, validation, and hashes.
+
+A configuration has three logical categories (``build``, ``search``,
+``evaluation``) and an optional ``runtime`` section.  The database hash covers
+only the build category, so search- or evaluation-only changes reuse a built
+database while remaining visible in result JSONs.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Dict, List
+
+from . import contract
+
+
+class ConfigError(ValueError):
+    """Raised when a configuration violates the plan's validation rules."""
+
+
+SCHEMA_VERSION = 2
+
+ATTENTION_MATRICES = ("q_proj", "o_proj")
+ATTENTION_FIXED = ("k_proj", "v_proj")
+MLP_MATRICES = ("gate_proj", "up_proj", "down_proj")
+
+
+@dataclass
+class Config:
+    raw: Dict[str, Any]
+    path: Path | None = None
+    _build_hash: str = field(init=False, repr=False, default="")
+    _search_hash: str = field(init=False, repr=False, default="")
+    _eval_hash: str = field(init=False, repr=False, default="")
+
+    def __post_init__(self):
+        self._build_hash = _hash({"schema_version": self.raw.get("schema_version"),
+                                  "model": self.raw.get("model"),
+                                  "accounting": self.raw.get("accounting"),
+                                  "build": self.raw.get("build")})
+        self._search_hash = _hash(self.raw.get("search"))
+        self._eval_hash = _hash(self.raw.get("evaluation"))
+
+    # -- sections ----------------------------------------------------------
+    @property
+    def build(self) -> Dict[str, Any]:
+        return self.raw["build"]
+
+    @property
+    def search(self) -> Dict[str, Any]:
+        return self.raw.get("search", {})
+
+    @property
+    def evaluation(self) -> Dict[str, Any]:
+        return self.raw.get("evaluation", {})
+
+    @property
+    def runtime(self) -> Dict[str, Any]:
+        return self.raw.get("runtime", {})
+
+    @property
+    def model(self) -> Dict[str, Any]:
+        return self.raw["model"]
+
+    @property
+    def build_hash(self) -> str:
+        return self._build_hash
+
+    @property
+    def search_hash(self) -> str:
+        return self._search_hash
+
+    @property
+    def eval_hash(self) -> str:
+        return self._eval_hash
+
+    # -- build helpers -----------------------------------------------------
+    @property
+    def calibration(self) -> Dict[str, Any]:
+        return self.build["calibration"]
+
+    @property
+    def ladder(self) -> Dict[str, Any]:
+        return self.build["ladder"]
+
+    @property
+    def mlp_rungs(self) -> List[int]:
+        return [int(v) for v in self.ladder["mlp_prune"]["rungs"]]
+
+    @property
+    def attention_rungs(self) -> List[int]:
+        return [int(v) for v in self.ladder["attention_prune"]["rungs"]]
+
+    @property
+    def layers(self) -> List[int] | None:
+        layers = self.build.get("layers")
+        return None if layers in (None, "all") else sorted(int(v) for v in layers)
+
+    def max_whole_reduction(self, dims: contract.ModelDims = contract.QWEN25_05B) -> float:
+        import dataclasses
+        if self.layers is not None:
+            dims = dataclasses.replace(dims, layers=len(self.layers))
+        attn_saved = (self.attention_rungs[-1] * 2 * dims.head_dim * dims.hidden
+                      / dims.attention_block)
+        mlp_saved = self.mlp_rungs[-1] / dims.intermediate
+        return contract.max_whole_reduction(attn_saved, mlp_saved, dims)
+
+    def svd_ranks(self, block_type: str,
+                  dims: contract.ModelDims = contract.QWEN25_05B) -> List[int | None]:
+        """Rank per prune rung, solved from the prune rung's actual block MACs."""
+        rungs = self.attention_rungs if block_type == "attention" else self.mlp_rungs
+        out: List[int | None] = [None]  # rung 0 is dense
+        for removed in rungs[1:]:
+            target = (contract.attention_prune_macs(removed, dims) if block_type == "attention"
+                      else contract.mlp_prune_macs(removed, dims))
+            out.append(contract.rank_for_macs(block_type, target, dims))
+        return out
+
+
+def _hash(obj: Any) -> str:
+    payload = json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def load_config(source: str | Path | Dict[str, Any]) -> Config:
+    if isinstance(source, (str, Path)):
+        path = Path(source)
+        with open(path, encoding="utf-8") as f:
+            raw = json.load(f)
+    else:
+        raw = dict(source)
+        path = None
+    cfg = Config(raw, path)
+    validate_config(cfg)
+    return cfg
+
+
+def validate_config(cfg: Config, dims: contract.ModelDims = contract.QWEN25_05B) -> None:
+    raw = cfg.raw
+    problems: List[str] = []
+
+    def need(cond: bool, msg: str) -> None:
+        if not cond:
+            problems.append(msg)
+
+    need(raw.get("schema_version") == SCHEMA_VERSION,
+         f"schema_version must be {SCHEMA_VERSION} (v1 databases/configs are not supported)")
+    model = raw.get("model") or {}
+    need(bool(model.get("id")), "model.id is required")
+    need(model.get("dtype") in {"bfloat16", "float16", "float32"}, "model.dtype must be bfloat16/float16/float32")
+    acct = raw.get("accounting") or {}
+    need(acct.get("unit") == contract.MAC_UNIT,
+         f"accounting.unit must be {contract.MAC_UNIT!r}")
+
+    build = raw.get("build") or {}
+    blocks = build.get("blocks") or {}
+    attn = blocks.get("attention") or {}
+    mlp = blocks.get("mlp") or {}
+    need(tuple(attn.get("matrices") or ()) == ATTENTION_MATRICES,
+         f"build.blocks.attention.matrices must be {list(ATTENTION_MATRICES)}")
+    need(tuple(attn.get("fixed") or ()) == ATTENTION_FIXED,
+         f"build.blocks.attention.fixed must be {list(ATTENTION_FIXED)}")
+    need(tuple(mlp.get("matrices") or ()) == MLP_MATRICES,
+         f"build.blocks.mlp.matrices must be {list(MLP_MATRICES)}")
+
+    cal = build.get("calibration") or {}
+    for key in ("n_cov", "n_diag", "n_fitness", "n_test"):
+        need(int(cal.get(key, -1)) > 0, f"build.calibration.{key} must be positive")
+    need(int(cal.get("n_diag", 0)) >= 1,
+         "build.calibration.n_diag must be >= 1 (proxy errors are measured on diag)")
+    need(int(cal.get("seq_len", 0)) > 0, "build.calibration.seq_len must be positive")
+    damp = cal.get("damp")
+    need(isinstance(damp, (int, float)) and 0 <= float(damp) < 1,
+         "build.calibration.damp must be in [0, 1)")
+
+    ladder = build.get("ladder") or {}
+    mlp_prune = ladder.get("mlp_prune") or {}
+    attn_prune = ladder.get("attention_prune") or {}
+    svd = ladder.get("svd") or {}
+
+    mlp_rungs = mlp_prune.get("rungs") or []
+    need(len(mlp_rungs) >= 1 and mlp_rungs[0] == 0, "ladder.mlp_prune.rungs must start at 0")
+    need(all(int(b) > int(a) for a, b in zip(mlp_rungs, mlp_rungs[1:])),
+         "ladder.mlp_prune.rungs must be strictly increasing")
+    need(all(int(r) % 32 == 0 for r in mlp_rungs),
+         "every ladder.mlp_prune rung must be a multiple of 32 channels")
+    need(all(0 <= int(r) < dims.intermediate for r in mlp_rungs),
+         "ladder.mlp_prune rungs must be below the intermediate size")
+    min_kept = mlp_prune.get("min_kept_channels")
+    need(isinstance(min_kept, int) and min_kept % 32 == 0 and min_kept >= 32,
+         "ladder.mlp_prune.min_kept_channels must be a multiple of 32 and >= 32")
+    if mlp_rungs and isinstance(min_kept, int):
+        need(dims.intermediate - int(mlp_rungs[-1]) >= min_kept,
+             "ladder.mlp_prune deepest rung keeps fewer channels than min_kept_channels")
+
+    attn_rungs = attn_prune.get("rungs") or []
+    need(len(attn_rungs) >= 1 and attn_rungs[0] == 0, "ladder.attention_prune.rungs must start at 0")
+    need(all(int(b) > int(a) for a, b in zip(attn_rungs, attn_rungs[1:])),
+         "ladder.attention_prune.rungs must be strictly increasing")
+    need(attn_prune.get("head_step") == 1,
+         "ladder.attention_prune.head_step must be 1 (D1: one query head per attention rung)")
+    need(all(int(b) - int(a) == 1 for a, b in zip(attn_rungs, attn_rungs[1:])),
+         "ladder.attention_prune.rungs must contain every integer head count (D1)")
+    need(attn_prune.get("granularity") == "one_query_head",
+         "ladder.attention_prune.granularity must be 'one_query_head' (D1)")
+    need(attn_prune.get("mapping") == "explicit_original_query_to_kv",
+         "ladder.attention_prune.mapping must be 'explicit_original_query_to_kv' (D1); "
+         "stock repeat_kv cannot represent uneven query-to-KV groups")
+    min_heads = attn_prune.get("min_kept_heads")
+    need(isinstance(min_heads, int) and min_heads >= 1,
+         "ladder.attention_prune.min_kept_heads must be >= 1")
+    if attn_rungs and isinstance(min_heads, int):
+        need(dims.q_heads - int(attn_rungs[-1]) >= min_heads,
+             "ladder.attention_prune deepest rung keeps fewer heads than min_kept_heads")
+
+    need(svd.get("rank_rule") == "match_prune_rung_macs",
+         "ladder.svd.rank_rule must be 'match_prune_rung_macs'")
+    need(int(svd.get("min_rank", 0)) >= 1, "ladder.svd.min_rank must be >= 1")
+    scope = svd.get("scope") or {}
+    need(tuple(scope.get("attention") or ()) == ATTENTION_MATRICES,
+         f"ladder.svd.scope.attention must be {list(ATTENTION_MATRICES)}")
+    need(tuple(scope.get("mlp") or ()) == MLP_MATRICES,
+         f"ladder.svd.scope.mlp must be {list(MLP_MATRICES)}")
+
+    storage = build.get("storage") or {}
+    need(storage.get("dtype") in {"bfloat16", "float16", "float32"},
+         "build.storage.dtype must be bfloat16/float16/float32")
+    need(float(storage.get("max_disk_gb", 0)) > 0, "build.storage.max_disk_gb must be positive")
+
+    search = raw.get("search") or {}
+    delta = search.get("budget_band_delta")
+    need(isinstance(delta, (int, float)) and 0 < float(delta) < 0.02,
+         "search.budget_band_delta must lie in (0, 0.02)")
+    targets = search.get("targets") or []
+    need(len(targets) > 0, "search.targets must not be empty")
+    need(len(set(targets)) == len(targets), "search.targets must be unique")
+    max_r = cfg.max_whole_reduction(dims)
+    for t in targets:
+        need(0 < float(t) <= max_r + 1e-12,
+             f"search target {t} exceeds the ladder envelope {max_r:.4f}")
+    for t in search.get("conditional_targets") or []:
+        need(0 < float(t) <= max_r + 1e-12,
+             f"conditional target {t} exceeds the ladder envelope {max_r:.4f}")
+    need(search.get("strategy") in {"hybrid", "prune", "svd", "fixed_rule", "uniform",
+                                    "fixed_operator", "random"},
+         "search.strategy must be hybrid/prune/svd/fixed_rule/uniform/fixed_operator/random")
+    need(int(search.get("lambda", 0)) >= 1, "search.lambda must be >= 1")
+    need(int(search.get("generations", 0)) >= 0, "search.generations must be >= 0")
+    need(len(search.get("seeds") or []) >= 1, "search.seeds must contain at least one seed")
+    p = search.get("p_op_switch")
+    need(isinstance(p, (int, float)) and 0 <= float(p) <= 1,
+         "search.p_op_switch must be in [0, 1]")
+    need(isinstance(search.get("allocation_repair", True), bool),
+         "search.allocation_repair must be a boolean")
+    need(search.get("uniform_operator_rule", "proxy") in {"proxy", "fixed_rule"},
+         "search.uniform_operator_rule must be 'proxy' or 'fixed_rule'")
+    fitness = search.get("fitness") or {}
+    need(int(fitness.get("n_seqs", 0)) > 0, "search.fitness.n_seqs must be positive")
+    need(int(fitness.get("n_seqs", 0)) <= int(cal.get("n_fitness", 0)),
+         "search.fitness.n_seqs exceeds the stored fitness windows")
+    need(0 < int(fitness.get("context_len", 0)) <= int(cal.get("seq_len", 0)),
+         "search.fitness.context_len must be in (0, build.calibration.seq_len]")
+
+    evaluation = raw.get("evaluation") or {}
+    test = evaluation.get("test") or {}
+    need(int(test.get("n_windows", 0)) > 0, "evaluation.test.n_windows must be positive")
+    need(int(test.get("n_windows", 0)) <= int(cal.get("n_test", 0)),
+         "evaluation.test.n_windows exceeds the stored test windows")
+    need(0 < int(test.get("context_len", 0)) <= int(cal.get("seq_len", 0)),
+         "evaluation.test.context_len must be in (0, build.calibration.seq_len]; "
+         "a longer context requires rebuilding the test split")
+
+    if problems:
+        raise ConfigError("Invalid configuration:\n  - " + "\n  - ".join(problems))
+
+
+def dumps(cfg: Config) -> str:
+    """Canonical JSON of the full config (for provenance)."""
+    return json.dumps(cfg.raw, indent=2, sort_keys=True)

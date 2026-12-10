@@ -1,190 +1,140 @@
-﻿# EvoHybrid-SLM Thesis Project
+# EvoHybrid-SLM
 
-## Project overview
+Thesis code for evolutionary operator selection between **group-OBS structured pruning** and
+**whitened truncated SVD** on Qwen2.5-0.5B, per decoder block, under a hard whole-model MAC budget.
 
-This is an experimental evolutionary search for hybrid structured pruning and low-rank compression of Qwen-style language models. It searches module-level operator choices under a MAC budget and minimizes held-out KL divergence from the dense model.
+The candidate database, search, and evaluation are training-free. Search fitness is KL to the dense
+model on a held-out **fitness** split; final metrics are KL and WikiText-2 perplexity on a held-out
+**test** split.
 
-Workflow:
-
-1. Build a database of OBS-pruned and whitened-SVD candidates for searchable modules.
-2. Run evolutionary operator selection and search under a target MAC reduction.
-3. Evaluate the compressed model using held-out KL fitness and test perplexity.
-
-Roles:
-
-- `evohybrid.database`: Hessians, OBS/SVD ladders, serialization, resume, and reload.
-- `evohybrid.qwen_model`: model/calibration loading, Hessian collection, compressed layers, KL fitness, and perplexity.
-- `evohybrid.algorithm`: search grid, chromosome/mutation logic, budget handling, evolution, and result JSON.
-- `evohybrid.baselines`: dense, uniform prune/SVD, default, and saved-result comparisons.
+See `HANDOFF.md` for the implementation summary and `docs/misc/CONTRACT_ALIGNMENT_IMPLEMENTATION_updated.md`
+for the plan. `AGENTS.md` and `docs/vault/CONTRACT.md` remain the binding methodology.
 
 ## Requirements
 
-Python 3.10–3.12 is recommended. Core dependencies are PyTorch, Transformers, safetensors, NumPy, and packaging. CUDA acceleration is recommended for real experiments; CPU execution supports small tests. `datasets` is optional and needed only for Wikitext2 calibration.
-
-## Environment setup
+Python 3.10+; PyTorch, Transformers, safetensors, NumPy, packaging. `datasets` is needed for the
+default WikiText-2 splits. The primary target is an RTX 4060 (8 GB) with 32 GB system RAM.
 
 ```text
-git clone <repository-url>
-cd thesis-evolutionary-pruning
 python -m venv .venv
-```
-
-Linux/macOS:
-
-```text
-source .venv/bin/activate
-```
-
-Windows PowerShell:
-
-```text
-.\.venv\Scripts\Activate.ps1
-```
-
-```text
+.\.venv\Scripts\Activate.ps1          # Windows
+# source .venv/bin/activate           # Linux/macOS
 python -m pip install --upgrade pip
+python -m pip install -e ".[wikitext,dev]"
 ```
 
-## Installing PyTorch
+Install the PyTorch wheel matching the machine's driver first; see
+https://pytorch.org/get-started/locally/.
 
-Install the appropriate PyTorch wheel before installing the project. Hardware, driver, operating system, Python version, and CUDA compatibility affect the correct wheel. Use the official selector:
+## Layout
 
-https://pytorch.org/get-started/locally/
+| Module | Role |
+|---|---|
+| `evohybrid.contract` | Locked MAC constants, budget floors, block-cost equations, SVD/prune pairing |
+| `evohybrid.config` | Three-category config (`build` / `search` / `evaluation`), validation, hashes |
+| `evohybrid.adapters.qwen` | 48 block units, three covariance spaces, disjoint splits, block runtime, D1 attention mapping, KL fitness |
+| `evohybrid.database` | Block candidates (OBS + SVD), actual MACs, switch table, storage guard, manifest v2 |
+| `evohybrid.algorithm` | Chromosome over 48 blocks, budget band, independent operator/level mutations, arms, result JSON |
+| `evohybrid.evaluate` | Streamed test KL and PPL on the same windows/context |
+| `evohybrid.baselines` | Dense / fixed-rule / uniform / saved-result table |
+| `evohybrid.experiments` | Arms × targets × seeds grid with matched-realized summary |
+| `evohybrid.benchmark` | Runtime and memory profiler, full-search prediction |
 
-Choose the operating system, Pip, Python, and CUDA compute platform. Run the generated command first.
+Old per-linear modules (`qwen_model.py`, `LevelGrid`, the v1 manifest reader) are deliberately gone.
+Database format version 2 rejects v1 databases.
 
-For an NVIDIA GPU, confirm that the driver supports the selected wheel. The wheel’s bundled CUDA runtime is separate from the NVIDIA driver and from a standalone CUDA Toolkit. A Toolkit is not normally required for this project.
+## Quickstart
 
-For CPU-only hardware, select the CPU configuration from the official selector or install a CPU PyTorch wheel. Do not install torchvision or torchaudio.
-
-or can use this:
-`pip3 install torch torchvision --index-url https://download.pytorch.org/whl/cu132`
-
-## Installing project dependencies
-
-For local `.txt` calibration or a local model path:
+Build the candidate database (full probe ladder, ~4.4 GB, ~20–30 min on the RTX 4060):
 
 ```text
-pip install -e .
+python -m evohybrid.database build --config configs/qwen05_probe.json --out outputs/databases/qwen05_probe_v2
+python -m evohybrid.database info  --db outputs/databases/qwen05_probe_v2
 ```
 
-For the default Wikitext2 workflow:
+`info` prints every rung's prune parameter, SVD rank, actual MACs, switch-table delta, storage, and
+target conversion. A `build_hash` mismatch between a config and a database is a hard error.
+
+Run one search arm:
 
 ```text
-pip install -e ".[wikitext]"
+python -m evohybrid.algorithm --config configs/qwen05_probe.json --db outputs/databases/qwen05_probe_v2 \
+    --target 0.20 --strategy hybrid --seed 0 --generations 200 --lam 16 \
+    --out outputs/results/hybrid_t020_s0.json
 ```
 
-Optional development tools:
+Strategies: `hybrid`, `prune`, `svd`, `fixed_operator`, `fixed_rule`, `uniform`, `random`.
+Every searching arm uses the same database, budget band, λ, generations, and seed; the static arms
+have a zero search budget by construction. `--no-final-eval` skips the streamed test pass.
+
+Baselines and the full grid:
 
 ```text
-pip install -e ".[dev]"
+python -m evohybrid.baselines --config configs/qwen05_probe.json --db outputs/databases/qwen05_probe_v2 \
+    --target 0.20 --results outputs/results/hybrid_t020_s0.json --out outputs/results/baselines.json
+
+python -m evohybrid.experiments --config configs/qwen05_probe.json --db outputs/databases/qwen05_probe_v2 \
+    --targets 0.10 0.20 0.30 --seeds 0 1 2 --out-dir outputs/results/grid
 ```
 
-## Verifying the environment
+Runtime certification before a full grid:
 
 ```text
-python --version
-python -c "import torch, transformers, safetensors; print('torch', torch.__version__); print('transformers', transformers.__version__); print('safetensors', safetensors.__version__)"
-python -c "import torch; print('PyTorch:', torch.__version__); print('CUDA available:', torch.cuda.is_available()); print('PyTorch CUDA runtime:', torch.version.cuda); print('GPU count:', torch.cuda.device_count() if torch.cuda.is_available() else 0); print(torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'CPU only')"
+python -m evohybrid.benchmark --config configs/qwen05_probe.json --db outputs/databases/qwen05_probe_v2 \
+    --target 0.10 --generations 10 --lam 16 --seed 0 \
+    --profile-out outputs/runtime/profile_10gen.json
 ```
 
-CUDA tensor check:
+The profiler records model/calibration/build/preload/cache/search/test stages, per-evaluation
+median/p95, peak VRAM/RAM, disk bytes, and `predicted_full_search_s`. A peak above 8 GB is reported
+as non-compliant.
+
+## Configuration
+
+One JSON file, three logical categories:
+
+- `build` changes require regenerating the database (hash-covered);
+- `search` changes reuse the database and are visible in `search_hash`;
+- `evaluation` changes reuse both and are visible in `eval_hash`.
+
+Search-time allocation controls: `search.allocation_repair` (default `true`) applies the minimal
+single-block rung repair needed to enter the 0.5 pp band; set it to `false` to fail loudly instead.
+`search.uniform_operator_rule` is `proxy` (D9 default) or `fixed_rule` (attention SVD / MLP prune);
+the 20-generation probe favours `fixed_rule`, and the setting is recorded in `search_hash`.
+
+`configs/qwen05_probe.json` is the full probe ladder: MLP rungs at 480-channel steps plus a 3648 cap,
+one query head per attention rung, and SVD ranks solved from each prune rung's MACs. The attention
+ladder uses the selected D1 direction: one query head per rung with an explicit original
+query-to-KV mapping. It is validated on the installed HF Qwen2 eager/SDPA path for dense, uneven, and
+KV-cache cases; if the real-HF-forward rule is read as requiring the unmodified stock forward method,
+adviser approval for this adapter is still required (see `HANDOFF.md`).
+
+`configs/qwen05_smoke.json` is a small local ladder used by the tests and smoke runs.
+
+## Tests
 
 ```text
-python - <<'PY'
-import torch
-
-print("PyTorch:", torch.__version__)
-print("CUDA available:", torch.cuda.is_available())
-print("PyTorch CUDA runtime:", torch.version.cuda)
-
-if torch.cuda.is_available():
-    print("GPU count:", torch.cuda.device_count())
-    print("GPU:", torch.cuda.get_device_name(0))
-    x = torch.randn(2, 2, device="cuda")
-    print(x @ x)
-PY
+python -m pytest tests -q
 ```
 
-Successful CUDA detection reports `True`, a GPU count, and a device name. `False` means PyTorch cannot currently use CUDA and experiments will run on CPU. Installing the project does not guarantee CUDA support.
-
-## Running the smoke test
-
-The smoke test is offline and self-contained: it creates a tiny randomly initialized Qwen2 stand-in, a local tokenizer, and local calibration text. It does not download Hugging Face model weights or datasets.
+Slow tests use the real checkpoint and (if present) `outputs/databases/qwen05_smoke_v2`:
 
 ```text
-python -m evohybrid.smoke_test
+EVOHYBRID_SLOW=1 python -m pytest tests -q
 ```
 
-It verifies OBS/SVD numerics, database round trips and resume, compressed-layer reconstruction, KL behavior, search/budget behavior, result reapplication, and module CLIs. It does not test real Qwen2.5 weights, CUDA, Wikitext2 downloads, or full-size runtime/memory.
+Covered: locked MAC accounting and budget floors, config validation/hashes, group OBS versus a
+least-squares compensation, whitened-SVD error versus discarded singular values, coupled MLP
+pruning, budget-band fuzzing (10k mutations), independent operator switches, result schema, data
+separation, D1 dense/uneven/KV-cache equivalence, and database round trips.
 
-## Typical experimental workflow
+## Status and limits
 
-Build a database with Wikitext2:
-
-```text
-python -m evohybrid.database build --model Qwen/Qwen2.5-0.5B --out outputs/databases/qwen_db
-```
-
-Build with a local text file:
-
-```text
-python -m evohybrid.database build --model Qwen/Qwen2.5-0.5B --out outputs/databases/qwen_db --calib path/to/calibration.txt
-```
-
-Database defaults: `--dtype bfloat16`, `--store-dtype bfloat16`, `--step 0.05`, `--max-level 18`, `--calib wikitext2`, `--seq-len 512`, `--n-cov 128`, `--n-eval 32`, `--n-test 40`, `--damp 0.01`, `--hessian-batch-size 8`, `--layers all`, and `--seed 0`. `--device` selects CUDA when available. `--resume` continues; `--overwrite` replaces an existing database.
-
-Inspect:
-
-```text
-python -m evohybrid.database info --db outputs/databases/qwen_db
-```
-
-Run hybrid search:
-
-```text
-python -m evohybrid.algorithm --db outputs/databases/qwen_db --target 0.30 --out outputs/results/result_hybrid.json
-```
-
-Search defaults: `--target 0.30`, `--generations 200`, `--lam 16`, `--seed 0`, `--strategy hybrid`, `--fitness kl`, `--p-op-switch 0.3`, `--log-every 10`, `--out search_result.json`, `--checkpoint-every 10`, `--dtype bfloat16`, `--eval-seqs 32`, `--eval-seq-len 256`, `--eval-batch-size 4`, and `--test-batch-size 4`. Strategy choices are `hybrid`, `prune`, and `svd`; fitness choices are `kl` and `proxy`. `--db-device lazy` reads payloads from disk. Use `--no-final-eval` to skip perplexity.
-
-Run baselines:
-
-```text
-python -m evohybrid.baselines --db outputs/databases/qwen_db --target 0.30 --out outputs/results/baselines.json
-```
-
-## Experiment reproducibility
-
-Use the same random seed when comparing strategies. Keep calibration and final test data separate. Preserve database/search configuration, software versions, hardware details, and generated JSON files.
-
-Search JSON contains status, model/database metadata, target and strategy settings, generation/evaluation counts, best module levels and operators, selected parameter counts, realized MAC reduction, fitness history, uniform-start data, elapsed time, and optional dense/uniform/best test perplexities.
-
-## Hardware and resource considerations
-
-Preliminary estimates only:
-
-- approximately 3 GB for the default database;
-- approximately 2.4 GB per Hessian set in CPU RAM;
-- approximately 2.5 GB for the dense KL cache;
-- approximately 10 GB VRAM during search;
-- up to approximately 3,201 forward passes.
-
-Actual usage depends on model, precision, configuration, sequence counts, and hardware.
-
-## Current verification status and limitations
-
-A small randomly initialized Qwen2 stand-in on CPU verified OBS equivalence, whitened SVD behavior, database build/serialization/reload/resume, compressed reconstruction, KL fitness, search/budget handling, generation, and CLI operation.
-
-Not verified: real Qwen2.5-0.5B weights, CUDA execution, actual Wikitext2 download/calibration, the full-size OBS run at all levels, and real runtime/memory measurements.
-
-## Troubleshooting
-
-- CUDA not detected: update the NVIDIA driver and install a PyTorch wheel that supports CUDA.
-- PyTorch CPU-only: reinstall with a CUDA wheel generated by the official selector.
-- Driver incompatible: use a PyTorch wheel supported by the installed driver or update the driver.
-- Hugging Face download failure: check network, proxy, firewall, cache permissions, or use a local model path.
-- Wikitext2 failure: install `.[wikitext]` or use `--calib path/to/calibration.txt`.
-- Insufficient GPU memory: use `--db-device lazy`, CPU cache placement, smaller batches/sequences, or CPU execution.
-- Insufficient CPU RAM: reduce Hessian/layer/calibration settings.
-- Missing dependencies: reactivate `.venv` and run `pip install -e .` or `pip install -e ".[wikitext]"`.
+Implemented and exercised end to end on the real checkpoint: database build, search, band
+enforcement, baselines, streamed test evaluation, and profiling. Both the smoke database
+(1.85 GB) and the full probe database (3.95 GB) are built. The 144–240 h experiment grid has not
+been launched; the 10-generation certification predicts about 0.82 h per 200-generation run on
+this machine.
+Zero-shot benchmarks, LoRA recovery, the compensation ablation, sequential prune-then-SVD, and
+deployed inference latency remain deferred (see the plan's §13). Counted MACs are not a latency
+claim.

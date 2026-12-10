@@ -1,40 +1,11 @@
-#!/usr/bin/env python3
-"""
-Angle 2: Hybrid Operator-Choice Database (EvoHybrid-SLM) on Qwen2.5-0.5B
-========================================================================
+"""Block-level (1+lambda) evolutionary search with a two-sided MAC band.
 
-Follows the DarwinLM Research Companion, Angle 2:
+The chromosome has one ``(operator, rung)`` gene per searchable block: 24
+attention blocks (q+o) and 24 MLP blocks (gate+up+down).  Level switches swap
+rungs inside one block type; operator switches change the operator at the same
+rung and are counted separately.  Every accepted allocation stays inside
 
-  * Database entries per sub-module: A = OBS structured pruning,
-    B = whitened (SVD-LLM style) SVD, C = dense.
-  * MAC-equivalent level spacing: level L means "MAC reduction = L * step"
-    for EVERY sub-module and EVERY operator.  The level grid is shared; the
-    operator parameters (channels kept / SVD rank) are derived per sub-module
-    from its own (d_out, d_in).
-  * (1 + lambda) ES, lambda = 16, 200 generations, 1-3 level-switch mutations
-    per offspring (Poisson(2) clipped to [1, 3]), mutations only within the same
-    block type, elitist selection, one-shot fitness (no fine-tuning in the loop).
-
-What changed relative to the demo version
------------------------------------------
-  * The synthetic layers / proxy fitness are gone.  The search now runs on the
-    real Qwen2.5-0.5B: the fitness is the one-shot KL(dense || compressed) on
-    held-out calibration sequences (qwen_model.KLFitness).
-  * The database is built ONCE by `database.py` and stored on disk
-    (safetensors + manifest.json).  This file only reads it.
-  * The operator numerics (OBS pruning, whitened SVD) moved to `database.py`
-    and now run in torch (GPU) on the model's real Hessians.
-  * The search core below (grid, ladder, SearchProblem, evolve) is unchanged,
-    except that `evolve` accepts an optional per-generation callback.
-
-Scope (Phase 1): down_proj and o_proj get {prune, svd, dense}, q_proj gets
-{prune, dense}; k/v (and gate/up) are not searched.  The MAC budget therefore
-refers to the searched modules, not to the whole network.
-
-Usage
------
-    python database.py build --model Qwen/Qwen2.5-0.5B --out qwen_db     # once
-    python algorithm.py --db qwen_db --target 0.30                       # search
+    B_lo(R) <= LM_HEAD + sum(actual_block_macs) <= B(R).
 """
 
 from __future__ import annotations
@@ -43,247 +14,40 @@ import argparse
 import json
 import os
 import time
-import warnings
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
-# Operator codes stored in the chromosome's `ops` gene.
+from . import contract
+from .adapters.base import BlockEntry, BlockSpec
+
 DENSE, PRUNE, SVD = 0, 1, 2
 OP_NAMES = {DENSE: "dense", PRUNE: "prune", SVD: "svd"}
 OP_CODES = {"dense": DENSE, "prune": PRUNE, "svd": SVD}
+FitnessFn = Callable[[Sequence[BlockEntry]], float]
 
 
-# =============================================================================
-# Data structures
-# =============================================================================
+class InfeasibleTarget(RuntimeError):
+    """No allocation of this database can reach the requested band."""
 
-@dataclass(frozen=True)
-class ModuleSpec:
-    """One searchable sub-module (a linear layer W in R^{d_out x d_in})."""
-    name: str
-    block_type: str                       # 'mlp' or 'attention'
-    d_out: int
-    d_in: int
-    allowed_ops: Tuple[str, ...] = ("prune", "svd")   # dense is always implicit
-    default_op: str = "prune"             # used by the uniform initialisation
-
-    @property
-    def base_macs(self) -> int:
-        return self.d_out * self.d_in
-
-    @property
-    def budget_group(self) -> Tuple[str, int, int]:
-        """Modules in one group have identical MAC weight and block type, so a
-        +1 / -1 level swap between them preserves the budget exactly."""
-        return (self.block_type, self.d_out, self.d_in)
-
-
-@dataclass
-class DBEntry:
-    """One database entry: module x operator x MAC level.
-
-    The heavy payload (pruned weights + kept-channel indices, or SVD factors)
-    lives on disk and is fetched with `HybridDatabase.payload(...)`; `payload`
-    here stays None.  `proxy_error` is the layer-wise relative output error
-    ||(W - W_hat) X||^2 / ||W X||^2 measured on held-out activations at build
-    time (a diagnostic / cheap surrogate, NOT the model-level KL)."""
-    module: str
-    operator: str
-    level: int
-    nominal_reduction: float      # level * step (the ladder value)
-    actual_macs: int              # integer MACs after rounding channels / rank
-    base_macs: int
-    param: int                    # channels kept (prune), rank (svd), d_in (dense)
-    proxy_error: float = 0.0
-    payload: Optional[object] = None
-
-    @property
-    def actual_reduction(self) -> float:
-        return 1.0 - self.actual_macs / self.base_macs
+    def __init__(self, target: float, nearest_whole: float, nearest_cost: int, band: tuple[int, int]):
+        self.target, self.nearest_whole, self.nearest_cost, self.band = target, nearest_whole, nearest_cost, band
+        super().__init__(f"target {target:.4f} is infeasible: nearest realized whole-model reduction "
+                         f"{nearest_whole:.4f} (cost {nearest_cost:,}, band {band[0]:,}..{band[1]:,})")
 
 
 @dataclass
 class Chromosome:
-    levels: np.ndarray            # (N,) int  - level index per module (0 = dense)
-    ops: np.ndarray               # (N,) int8 - PRUNE / SVD, forced to DENSE at level 0
+    rungs: np.ndarray
+    ops: np.ndarray
 
     def key(self) -> bytes:
-        return self.levels.astype(np.int16).tobytes() + self.ops.astype(np.int8).tobytes()
+        return self.rungs.astype(np.int16).tobytes() + self.ops.astype(np.int8).tobytes()
 
     def copy(self) -> "Chromosome":
-        return Chromosome(self.levels.copy(), self.ops.copy())
+        return Chromosome(self.rungs.copy(), self.ops.copy())
 
-
-# A fitness function receives the chosen DBEntry per module (module order) and
-# returns a scalar to MINIMISE.  The real one is qwen_model.KLFitness: it builds
-# the compressed model from the entries, runs the held-out calibration
-# sequences and returns KL(dense || compressed).
-FitnessFn = Callable[[Sequence[DBEntry]], float]
-
-
-# =============================================================================
-# MAC ladder (shared grid of MAC-reduction levels)
-# =============================================================================
-
-@dataclass(frozen=True)
-class LevelGrid:
-    step: float = 0.05            # MAC reduction per level
-    max_level: int = 18           # 18 * 0.05 = 90%
-
-    def __post_init__(self):
-        # Spec: adjacent levels must differ by <= 10% MAC reduction.
-        if self.step > 0.10 + 1e-12:
-            raise ValueError("Ladder gap > 10%: use a finer step (spec: insert intermediate levels).")
-
-    def reduction(self, level: int) -> float:
-        return level * self.step
-
-    def level_for(self, target: float) -> int:
-        lvl = int(round(target / self.step))
-        if abs(lvl * self.step - target) > 1e-9:
-            warnings.warn(f"Target {target:.4f} is not on the grid (step {self.step}); "
-                          f"snapped to {lvl * self.step:.4f}.")
-        if not 0 <= lvl <= self.max_level:
-            raise ValueError("Target outside ladder range.")
-        return lvl
-
-
-def pruning_params(spec: ModuleSpec, reduction: float) -> Tuple[int, int]:
-    """Return (channels_kept, macs) for structured pruning at a MAC reduction.
-    Removing a fraction s of input channels (or output channels / heads) scales
-    MACs linearly: MACs = (1 - s) * d_out * d_in."""
-    n_removed = int(round(reduction * spec.d_in))
-    n_removed = min(n_removed, spec.d_in - 1)
-    n_keep = spec.d_in - n_removed
-    return n_keep, spec.d_out * n_keep
-
-
-def svd_params(spec: ModuleSpec, reduction: float) -> Tuple[int, int]:
-    """Return (rank, macs) so that r (d_out + d_in) <= (1 - reduction) d_out d_in.
-    The rank is floored, so the realised reduction is >= the nominal one."""
-    r = int(np.floor((1.0 - reduction) * spec.d_out * spec.d_in / (spec.d_out + spec.d_in)))
-    r = max(1, min(r, min(spec.d_out, spec.d_in)))
-    return r, r * (spec.d_out + spec.d_in)
-
-
-def build_module_ladder(spec: ModuleSpec, grid: LevelGrid) -> Dict[Tuple[str, int], DBEntry]:
-    """Per-module ladder: {(operator, level): DBEntry}.  Level 0 is dense only."""
-    entries: Dict[Tuple[str, int], DBEntry] = {}
-    entries[("dense", 0)] = DBEntry(spec.name, "dense", 0, 0.0, spec.base_macs,
-                                    spec.base_macs, spec.d_in)
-    for lvl in range(1, grid.max_level + 1):
-        red = grid.reduction(lvl)
-        if "prune" in spec.allowed_ops:
-            keep, macs = pruning_params(spec, red)
-            entries[("prune", lvl)] = DBEntry(spec.name, "prune", lvl, red, macs,
-                                              spec.base_macs, keep)
-        if "svd" in spec.allowed_ops:
-            r, macs = svd_params(spec, red)
-            entries[("svd", lvl)] = DBEntry(spec.name, "svd", lvl, red, macs,
-                                            spec.base_macs, r)
-    return entries
-
-
-# =============================================================================
-# Search problem
-# =============================================================================
-
-class SearchProblem:
-    """Binds modules, databases, the budget and the operator filter together."""
-
-    def __init__(self, specs: Sequence[ModuleSpec],
-                 dbs: Sequence[Dict[Tuple[str, int], DBEntry]],
-                 grid: LevelGrid, target_reduction: float,
-                 operator_filter: Optional[Sequence[str]] = None,
-                 p_op_switch: float = 0.3):
-        self.specs, self.dbs, self.grid = list(specs), list(dbs), grid
-        self.N = len(specs)
-        self.target_level = grid.level_for(target_reduction)
-        self.p_op_switch = p_op_switch
-
-        # Allowed (non-dense) operators per module, after the optional filter
-        # (used for the prune-only / SVD-only baselines).  If the filter would
-        # leave a module with nothing, fall back to its own allowed set.
-        self.allowed: List[List[int]] = []
-        for s in specs:
-            ops = [o for o in s.allowed_ops if operator_filter is None or o in operator_filter]
-            if not ops:
-                ops = list(s.allowed_ops)
-            self.allowed.append([OP_CODES[o] for o in ops])
-
-        # Budget (exact, integer): sum_i base_macs_i * level_i is invariant.
-        self.weights = np.array([s.base_macs for s in specs], dtype=np.int64)
-        self.budget_units = int(self.weights.sum()) * self.target_level
-
-        # Mutation groups: modules sharing (block_type, d_out, d_in).
-        groups: Dict[Tuple, List[int]] = {}
-        for i, s in enumerate(specs):
-            groups.setdefault(s.budget_group, []).append(i)
-        self.groups = [np.array(g) for g in groups.values() if len(g) >= 2]
-        if not self.groups:
-            raise ValueError("Need at least two same-shaped modules in one block type to mutate.")
-
-    # -- helpers ------------------------------------------------------------
-    def weighted_levels(self, ch: Chromosome) -> int:
-        return int((self.weights * ch.levels).sum())
-
-    def check_budget(self, ch: Chromosome) -> None:
-        assert self.weighted_levels(ch) == self.budget_units, "budget drift"
-
-    def entries(self, ch: Chromosome) -> List[DBEntry]:
-        return [self.dbs[i][(OP_NAMES[int(ch.ops[i])], int(ch.levels[i]))]
-                if ch.levels[i] > 0 else self.dbs[i][("dense", 0)]
-                for i in range(self.N)]
-
-    def realised_reduction(self, ch: Chromosome) -> float:
-        es = self.entries(ch)
-        return 1.0 - sum(e.actual_macs for e in es) / sum(e.base_macs for e in es)
-
-    # -- initialisation: uniform level, default operator per block type -----
-    def init_chromosome(self) -> Chromosome:
-        levels = np.full(self.N, self.target_level, dtype=np.int64)
-        ops = np.zeros(self.N, dtype=np.int8)
-        for i, s in enumerate(self.specs):
-            if self.target_level == 0:
-                continue
-            want = OP_CODES[s.default_op]
-            ops[i] = want if want in self.allowed[i] else self.allowed[i][0]
-        ch = Chromosome(levels, ops)
-        self.check_budget(ch)
-        return ch
-
-    # -- mutation: level switch, one up / one down inside a block type ------
-    def _pick_op(self, i: int, level: int, current: int, rng) -> int:
-        if level == 0:
-            return DENSE
-        if current in self.allowed[i] and rng.random() > self.p_op_switch:
-            return current
-        return int(rng.choice(self.allowed[i]))
-
-    def mutate(self, parent: Chromosome, rng: np.random.Generator) -> Chromosome:
-        child = parent.copy()
-        k = int(np.clip(rng.poisson(2), 1, 3))
-        done, attempts = 0, 0
-        while done < k and attempts < 50:
-            attempts += 1
-            grp = self.groups[rng.integers(len(self.groups))]
-            a, b = rng.choice(grp, size=2, replace=False)
-            if child.levels[a] >= self.grid.max_level or child.levels[b] <= 0:
-                continue
-            child.levels[a] += 1       # more compression
-            child.levels[b] -= 1       # less compression (same MAC weight -> exact)
-            child.ops[a] = self._pick_op(a, child.levels[a], child.ops[a], rng)
-            child.ops[b] = self._pick_op(b, child.levels[b], child.ops[b], rng)
-            done += 1
-        self.check_budget(child)
-        return child
-
-
-# =============================================================================
-# (1 + lambda) evolutionary search
-# =============================================================================
 
 @dataclass
 class SearchResult:
@@ -292,38 +56,343 @@ class SearchResult:
     history: List[float]
     n_unique_evals: int
     generations_run: int
+    eval_seconds: List[float] = field(default_factory=list)
 
 
-def evolve(problem: SearchProblem, fitness_fn: FitnessFn,
-           generations: int = 200, lam: int = 16, seed: int = 0,
-           patience: Optional[int] = None, log_every: int = 0,
-           callback: Optional[Callable[[int, Chromosome, float, List[float]], None]] = None
-           ) -> SearchResult:
-    """`callback(gen, parent, parent_fitness, history)` is invoked after every
-    generation (used for checkpointing long runs)."""
+# =============================================================================
+# Search problem
+# =============================================================================
+
+class SearchProblem:
+    def __init__(self, blocks: Sequence[BlockSpec], db, target: float, band_delta: float,
+                 operator_filter: Optional[Sequence[str]] = None, p_op_switch: float = 0.3,
+                 fixed_operators: Optional[Dict[str, str]] = None,
+                 repair: bool = True, operator_rule: str = "proxy",
+                 dims: contract.ModelDims = contract.QWEN25_05B):
+        self.blocks = list(blocks)
+        self.db = db
+        self.target = float(target)
+        self.band_delta = float(band_delta)
+        self.dims = dims
+        self.N = len(self.blocks)
+        self.p_op_switch = float(p_op_switch)
+        self.repair = bool(repair)
+        if operator_rule not in {"proxy", "fixed_rule"}:
+            raise ValueError("operator_rule must be 'proxy' or 'fixed_rule'")
+        self.operator_rule = operator_rule
+        self.last_repair_moves = 0
+        self.last_rho = None
+
+        self.allowed: List[List[int]] = []
+        for b in self.blocks:
+            if fixed_operators is not None and b.block_type in fixed_operators:
+                ops = [OP_CODES[fixed_operators[b.block_type]]]
+            else:
+                ops = [OP_CODES[o] for o in db.allowed(b.name)]
+                if operator_filter is not None:
+                    ops = [o for o in ops if OP_NAMES[o] in operator_filter] or ops
+            self.allowed.append(sorted(set(ops)))
+
+        self.budget_hi = contract.budget_whole(self.target, dims)
+        self.budget_lo = contract.budget_band(self.target, self.band_delta, dims)[0]
+        self.budget_blocks = contract.budget_blocks(self.target, dims)
+        self._max_rung = [max(e.rung for e in db.candidates(b.name)) for b in self.blocks]
+        self._by_type = {"attention": [], "mlp": []}
+        for i, b in enumerate(self.blocks):
+            self._by_type[b.block_type].append(i)
+        for t, idx in self._by_type.items():
+            if len(idx) < 2:
+                raise ValueError(f"need at least two blocks of type {t} for level swaps")
+
+    # -- lookups -----------------------------------------------------------
+    def entry(self, i: int, op: int, rung: int) -> BlockEntry:
+        b = self.blocks[i]
+        if op == DENSE or rung == 0:
+            return self.db.entry(b.name, "dense", 0)
+        return self.db.entry(b.name, OP_NAMES[op], rung)
+
+    def entries(self, ch: Chromosome) -> List[BlockEntry]:
+        return [self.entry(i, int(ch.ops[i]), int(ch.rungs[i])) for i in range(self.N)]
+
+    def cost(self, ch: Chromosome) -> int:
+        return self.dims.lm_head + sum(e.actual_macs for e in self.entries(ch))
+
+    def cost_from(self, ch: Chromosome) -> int:
+        return self.cost(ch)
+
+    def feasible(self, ch: Chromosome) -> bool:
+        c = self.cost(ch)
+        return self.budget_lo <= c <= self.budget_hi
+
+    def band(self) -> Tuple[int, int]:
+        return self.budget_lo, self.budget_hi
+
+    def realised(self, ch: Chromosome) -> Tuple[float, float]:
+        cost = self.cost(ch)
+        whole = 1.0 - cost / self.dims.whole_model
+        block_cost = cost - self.dims.lm_head
+        target_block = 1.0 - block_cost / self.dims.target_blocks_macs
+        return whole, target_block
+
+    def operator_mix(self, ch: Chromosome) -> Dict[str, int]:
+        out = {"dense": 0, "prune": 0, "svd": 0}
+        for i in range(self.N):
+            out[OP_NAMES[int(ch.ops[i])]] += 1
+        return out
+
+    # -- uniform allocation ------------------------------------------------
+    def _best_op(self, i: int, rung: int) -> int:
+        if rung == 0:
+            return DENSE
+        return min(self.allowed[i], key=lambda op: self.entry(i, op, rung).proxy_error)
+
+    def _snap(self, rho: float, operator_rule: str = "proxy",
+              per_type_fixed: Optional[Dict[str, str]] = None) -> Chromosome:
+        rungs = np.zeros(self.N, dtype=np.int64)
+        ops = np.zeros(self.N, dtype=np.int8)
+        for i, b in enumerate(self.blocks):
+            best_r = 0
+            for e in self.db.candidates(b.name):
+                if e.rung == 0:
+                    continue
+                if e.block_reduction <= rho + 1e-12 and e.rung > best_r:
+                    best_r = e.rung
+            rungs[i] = best_r
+            if best_r == 0:
+                ops[i] = DENSE
+            elif operator_rule == "fixed":
+                ops[i] = OP_CODES[per_type_fixed[b.block_type]]
+            else:
+                ops[i] = self._best_op(i, best_r)
+        return Chromosome(rungs, ops)
+
+    def _rho_candidates(self) -> List[float]:
+        vals = {0.0}
+        for b in self.blocks:
+            for e in self.db.candidates(b.name):
+                if e.rung > 0:
+                    vals.add(float(e.block_reduction))
+        return sorted(vals)
+
+    def _repair(self, ch: Chromosome) -> Tuple[Chromosome, int]:
+        """Minimal greedy block moves toward the band.
+
+        The architecture-aware ladder cannot put a strictly uniform allocation
+        inside a 0.5 pp band: moving every block of one type one rung moves the
+        whole model by 0.42 pp (MLP) or 0.56 pp (attention).  The plan's
+        "repair toward the band" is implemented as the fewest single-block rung
+        moves, preserving each block's operator rule.
+        """
+        out = ch.copy()
+        moves = 0
+        for _ in range(4 * self.N):
+            cost = self.cost(out)
+            if self.budget_lo <= cost <= self.budget_hi:
+                return out, moves
+            if cost > self.budget_hi:
+                moves_list = []
+                for i in range(self.N):
+                    if out.rungs[i] >= self._max_rung[i]:
+                        continue
+                    cand = out.copy()
+                    was_dense = cand.rungs[i] == 0
+                    cand.rungs[i] += 1
+                    if was_dense:
+                        cand.ops[i] = self._best_op(i, int(cand.rungs[i]))
+                    new = self.cost(cand)
+                    if new < self.budget_lo:
+                        continue
+                    moves_list.append((new, i, cand))
+                if not moves_list:
+                    break
+                # Prefer the move that lands closest to the ceiling; never below the floor.
+                _, i, cand = min(moves_list, key=lambda t: abs(t[0] - self.budget_hi))
+            else:
+                moves_list = []
+                for i in range(self.N):
+                    if out.rungs[i] <= 0:
+                        continue
+                    cand = out.copy()
+                    cand.rungs[i] -= 1
+                    if cand.rungs[i] == 0:
+                        cand.ops[i] = DENSE
+                    new = self.cost(cand)
+                    if new > self.budget_hi:
+                        continue
+                    moves_list.append((new, i, cand))
+                if not moves_list:
+                    break
+                _, i, cand = min(moves_list, key=lambda t: abs(t[0] - self.budget_hi))
+            out = cand
+            moves += 1
+        return out, moves
+
+    def uniform_allocation(self, operator_rule: Optional[str] = None,
+                           per_type_fixed: Optional[Dict[str, str]] = None,
+                           repair: Optional[bool] = None) -> Chromosome:
+        operator_rule = self.operator_rule if operator_rule is None else operator_rule
+        repair = self.repair if repair is None else repair
+        if operator_rule == "fixed_rule":
+            operator_rule = "fixed"
+            per_type_fixed = {"attention": "svd", "mlp": "prune"}
+        best = None
+        nearest = None
+        best_rho = nearest_rho = None
+        self.last_rho = None
+        self.last_repair_moves = 0
+        for rho in self._rho_candidates():
+            ch = self._snap(rho, operator_rule, per_type_fixed)
+            cost = self.cost(ch)
+            if nearest is None or abs(cost - self.budget_hi) < abs(nearest[0] - self.budget_hi):
+                nearest = (cost, ch)
+                nearest_rho = rho
+            if self.budget_lo <= cost <= self.budget_hi:
+                if best is None or cost > best[0]:
+                    best = (cost, ch)
+                    best_rho = rho
+        if best is not None:
+            self.last_rho = best_rho
+            return best[1]
+        self.last_rho = nearest_rho
+        if not repair:
+            cost, ch = nearest
+            whole, _ = self.realised(ch)
+            raise InfeasibleTarget(self.target, whole, cost, self.band())
+        repaired, moves = self._repair(nearest[1])
+        if not self.feasible(repaired):
+            whole, _ = self.realised(repaired)
+            raise InfeasibleTarget(self.target, whole, self.cost(repaired), self.band())
+        self.last_repair_moves = moves
+        return repaired
+
+    def fixed_rule_allocation(self) -> Chromosome:
+        return self.uniform_allocation("fixed", {"attention": "svd", "mlp": "prune"})
+
+    def fixed_operator_allocation(self) -> Chromosome:
+        return self.uniform_allocation("fixed", {"attention": "svd", "mlp": "prune"})
+
+    # -- mutations ---------------------------------------------------------
+    def _choose_op_after_raise(self, i: int, rung: int) -> int:
+        return self._best_op(i, rung)
+
+    def _level_swap(self, parent: Chromosome, rng) -> Optional[Chromosome]:
+        btype = "attention" if rng.random() < 0.5 else "mlp"
+        idx = self._by_type[btype]
+        raisable = [i for i in idx if parent.rungs[i] < self._max_rung[i]]
+        lowerable = [i for i in idx if parent.rungs[i] > 0]
+        if not raisable or not lowerable:
+            return None
+        a, b = int(rng.choice(raisable)), int(rng.choice(lowerable))
+        if a == b:
+            return None
+        child = parent.copy()
+        was_dense = child.rungs[a] == 0
+        child.rungs[a] += 1
+        if was_dense:
+            child.ops[a] = self._choose_op_after_raise(a, int(child.rungs[a]))
+        child.rungs[b] -= 1
+        if child.rungs[b] == 0:
+            child.ops[b] = DENSE
+        return child if self.feasible(child) else None
+
+    def _op_swap(self, parent: Chromosome, rng) -> Optional[Chromosome]:
+        movable = [i for i in range(self.N)
+                   if parent.rungs[i] > 0 and len(self.allowed[i]) > 1]
+        if not movable:
+            return None
+        rng.shuffle(movable)
+        for i in movable:
+            alt = [op for op in self.allowed[i] if op != int(parent.ops[i])]
+            rng.shuffle(alt)
+            for op in alt:
+                sw = self.db.switch_table.get((self.blocks[i].block_type, int(parent.rungs[i])))
+                if sw is not None and not sw.get("pairing_ok", True):
+                    continue
+                child = parent.copy()
+                child.ops[i] = op
+                if self.feasible(child):
+                    return child
+        return None
+
+    def mutate(self, parent: Chromosome, rng) -> Tuple[Chromosome, Dict[str, int]]:
+        counts = {"level": 0, "operator": 0}
+        child = parent
+        target_k = int(np.clip(rng.poisson(2), 1, 3))
+        for _ in range(target_k):
+            for _try in range(40):
+                cand = self._level_swap(child, rng)
+                if cand is not None:
+                    child = cand
+                    counts["level"] += 1
+                    break
+        if rng.random() < self.p_op_switch:
+            for _try in range(40):
+                cand = self._op_swap(child, rng)
+                if cand is not None:
+                    child = cand
+                    counts["operator"] += 1
+                    break
+        return child, counts
+
+    def init_chromosome(self) -> Chromosome:
+        return self.uniform_allocation(operator_rule=self.operator_rule, repair=self.repair)
+
+    def dense_chromosome(self) -> Chromosome:
+        return Chromosome(np.zeros(self.N, dtype=np.int64), np.zeros(self.N, dtype=np.int8))
+
+    def chromosome_from_entries(self, entries: Sequence[BlockEntry]) -> Chromosome:
+        if len(entries) != self.N:
+            raise ValueError("one entry per block is required")
+        rungs = np.zeros(self.N, dtype=np.int64)
+        ops = np.zeros(self.N, dtype=np.int8)
+        for i, e in enumerate(entries):
+            if e.block != self.blocks[i].name:
+                raise ValueError("entry order does not match the blocks")
+            rungs[i] = e.rung
+            ops[i] = OP_CODES[e.operator]
+        return Chromosome(rungs, ops)
+
+
+# =============================================================================
+# Evolutionary search
+# =============================================================================
+
+def evolve(problem: SearchProblem, fitness_fn: FitnessFn, *, generations: int = 200,
+           lam: int = 16, seed: int = 0, patience: Optional[int] = None,
+           log_every: int = 0, callback: Optional[Callable] = None,
+           initial: Optional[Chromosome] = None) -> SearchResult:
     rng = np.random.default_rng(seed)
     cache: Dict[bytes, float] = {}
-    t0 = time.time()
+    eval_seconds: List[float] = []
+    mutation_counts = {"level": 0, "operator": 0}
 
     def fit(ch: Chromosome) -> float:
         k = ch.key()
         if k not in cache:
+            t0 = time.perf_counter()
             cache[k] = float(fitness_fn(problem.entries(ch)))
+            eval_seconds.append(time.perf_counter() - t0)
         return cache[k]
 
-    parent = problem.init_chromosome()
+    parent = initial.copy() if initial is not None else problem.init_chromosome()
     parent_fit = fit(parent)
     history = [parent_fit]
     stale = 0
+    t0 = time.time()
     if log_every:
         print(f"  gen   0  fitness {parent_fit:.5f}  (uniform start)")
 
     gen = 0
     for gen in range(1, generations + 1):
-        kids = [problem.mutate(parent, rng) for _ in range(lam)]
+        kids = []
+        for _ in range(lam):
+            child, mc = problem.mutate(parent, rng)
+            for k, v in mc.items():
+                mutation_counts[k] += v
+            kids.append(child)
         kid_fits = [fit(c) for c in kids]
         j = int(np.argmin(kid_fits))
-        if kid_fits[j] <= parent_fit:          # elitist: never accept a worse parent
+        if kid_fits[j] <= parent_fit:
             improved = kid_fits[j] < parent_fit - 1e-12
             parent, parent_fit = kids[j], kid_fits[j]
             stale = 0 if improved else stale + 1
@@ -338,215 +407,287 @@ def evolve(problem: SearchProblem, fitness_fn: FitnessFn,
         if patience is not None and stale >= patience:
             break
 
-    problem.check_budget(parent)
-    return SearchResult(parent, parent_fit, history, len(cache), gen)
+    if not problem.feasible(parent):
+        raise AssertionError("best chromosome left the budget band")
+    return SearchResult(parent, parent_fit, history, len(cache), gen, eval_seconds)
+
+
+def random_search(problem: SearchProblem, fitness_fn: FitnessFn, *, generations: int = 200,
+                  lam: int = 16, seed: int = 0, initial: Optional[Chromosome] = None,
+                  log_every: int = 0) -> SearchResult:
+    """Same number of fitness evaluations as `evolve`, without selection."""
+    rng = np.random.default_rng(seed)
+    cache: Dict[bytes, float] = {}
+    eval_seconds: List[float] = []
+    base = initial.copy() if initial is not None else problem.init_chromosome()
+
+    def fit(ch: Chromosome) -> float:
+        k = ch.key()
+        if k not in cache:
+            t0 = time.perf_counter()
+            cache[k] = float(fitness_fn(problem.entries(ch)))
+            eval_seconds.append(time.perf_counter() - t0)
+        return cache[k]
+
+    fit(base)
+    best, best_fit = base, cache[base.key()]
+    history = [best_fit]
+    for gen in range(1, generations + 1):
+        for _ in range(lam):
+            child, _ = problem.mutate(base, rng)
+            f = fit(child)
+            if f < best_fit:
+                best, best_fit = child, f
+        history.append(best_fit)
+        if log_every and (gen == 1 or gen % log_every == 0):
+            print(f"  random gen {gen:3d}  best {best_fit:.5f}  ({len(cache)} evals)", flush=True)
+    return SearchResult(best, best_fit, history, len(cache), generations, eval_seconds)
 
 
 # =============================================================================
-# Helpers to persist / re-apply a search result
+# Serialisation
 # =============================================================================
 
-def entries_from_result(result, db) -> List[DBEntry]:
-    """Turn a saved search result (dict or path to the JSON) back into the list
-    of database entries, one per module, ready for ModelCompressor.apply()."""
+def entries_from_result(result, db) -> List[BlockEntry]:
     if isinstance(result, (str, os.PathLike)):
-        with open(result) as f:
+        with open(result, encoding="utf-8") as f:
             result = json.load(f)
-    best = result["best"]
-    names = [s.name for s in db.specs]
-    if best["modules"] != names:
-        raise ValueError("Result and database describe different modules "
-                         "(were they built with the same --layers / model?).")
+    rows = result["best"]["per_block"]
+    by_name = {b.name: db.candidates(b.name) for b in db.blocks}
     out = []
-    for i, (lvl, op) in enumerate(zip(best["levels"], best["operators"])):
-        out.append(db.ladders[i][("dense", 0)] if int(lvl) == 0
-                   else db.ladders[i][(op, int(lvl))])
+    for row in rows:
+        key = (row["block"], row["operator"], int(row["rung"]))
+        match = next(e for e in by_name[row["block"]]
+                     if e.operator == key[1] and e.rung == key[2])
+        out.append(match)
+    if [e.block for e in out] != [b.name for b in db.blocks]:
+        raise ValueError("result block order does not match the database")
     return out
+
+
+def allocation_dict(problem: SearchProblem, ch: Chromosome) -> dict:
+    whole, target_block = problem.realised(ch)
+    ents = problem.entries(ch)
+    return {
+        "fitness": None,
+        "whole_model_realized": whole,
+        "target_block_realized": target_block,
+        "whole_model_cost": problem.cost(ch),
+        "operator_mix": problem.operator_mix(ch),
+        "per_block": [
+            {"block": b.name, "block_type": b.block_type, "operator": e.operator,
+             "rung": e.rung, "actual_macs": e.actual_macs, "params": e.params,
+             "proxy_error": e.proxy_error,
+             "block_reduction": e.block_reduction}
+            for b, e in zip(problem.blocks, ents)
+        ],
+    }
 
 
 def result_to_dict(problem: SearchProblem, res: SearchResult, meta: dict,
                    status: str = "done") -> dict:
-    ents = problem.entries(res.best)
+    alloc = allocation_dict(problem, res.best)
+    alloc["fitness"] = res.best_fitness
+    target = float(meta.get("target", problem.target))
     return {
         "status": status,
         **meta,
+        "whole_model_target": target,
+        "target_block_budget": contract.budget_blocks(target, problem.dims),
+        "whole_model_realized": alloc["whole_model_realized"],
+        "target_block_realized": alloc["target_block_realized"],
+        "allocation_repairs": getattr(problem, "last_repair_moves", 0),
+        "uniform_rho": getattr(problem, "last_rho", None),
         "generations_run": res.generations_run,
         "n_unique_evals": res.n_unique_evals,
-        "best": {
-            "fitness": res.best_fitness,
-            "realised_mac_reduction": problem.realised_reduction(res.best),
-            "modules": [s.name for s in problem.specs],
-            "levels": [int(x) for x in res.best.levels],
-            "operators": [OP_NAMES[int(x)] for x in res.best.ops],
-            "params": [int(e.param) for e in ents],
-        },
+        "best": alloc,
         "history": res.history,
+        "eval_seconds": res.eval_seconds,
+        "seeds": [meta.get("seed")],
     }
 
 
-def _allocation_table(problem: SearchProblem, ch: Chromosome) -> str:
-    """Compact per-layer view of an allocation, e.g.  L3 | svd@7 | prune@4 | prune@6."""
-    ents = problem.entries(ch)
-    rows: Dict[str, Dict[str, str]] = {}
-    kinds: List[str] = []
-    for s, e in zip(problem.specs, ents):
-        layer, _, kind = s.name.partition(".")
-        if kind not in kinds:
-            kinds.append(kind)
-        rows.setdefault(layer, {})[kind] = "dense" if e.level == 0 else f"{e.operator}@{e.level}"
-    head = f"  {'layer':6s}" + "".join(f"{k:>12s}" for k in kinds)
-    lines = [head]
-    for layer, d in rows.items():
-        lines.append(f"  {layer:6s}" + "".join(f"{d.get(k, '-'):>12s}" for k in kinds))
-    return "\n".join(lines)
-
-
 # =============================================================================
-# Command line: run the search on Qwen2.5-0.5B using a database built on disk
+# CLI
 # =============================================================================
 
-OPERATOR_FILTERS = {"hybrid": None, "prune": ("prune",), "svd": ("svd",)}
+STRATEGIES = ("hybrid", "prune", "svd", "fixed_rule", "uniform", "fixed_operator", "random")
 
 
 def parse_args(argv=None):
-    ap = argparse.ArgumentParser(
-        description="EvoHybrid-SLM search on Qwen2.5-0.5B (reads a database made by database.py).",
-        formatter_class=argparse.ArgumentDefaultsHelpFormatter)
-    ap.add_argument("--db", required=True, help="database directory created by `database.py build`")
-    ap.add_argument("--target", type=float, default=0.30,
-                    help="MAC reduction over the searched modules (must lie on the level grid)")
-    ap.add_argument("--generations", type=int, default=200)
-    ap.add_argument("--lam", type=int, default=16, help="offspring per generation (lambda)")
-    ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--strategy", choices=list(OPERATOR_FILTERS), default="hybrid",
-                    help="hybrid = prune+svd+dense; prune / svd = single-operator baselines")
-    ap.add_argument("--fitness", choices=["kl", "proxy"], default="kl",
-                    help="kl = one-shot KL(dense||compressed) on held-out sequences (the real method); "
-                         "proxy = sum of stored layer-wise errors (very fast, rough sanity check only)")
-    ap.add_argument("--p-op-switch", type=float, default=0.3,
-                    help="probability that a mutation re-draws the operator of a touched module")
-    ap.add_argument("--patience", type=int, default=None, help="stop after this many generations without improvement")
+    ap = argparse.ArgumentParser(description="Block-level EvoHybrid search.",
+                                 formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+    ap.add_argument("--config", required=True)
+    ap.add_argument("--db", required=True)
+    ap.add_argument("--target", type=float, default=None)
+    ap.add_argument("--strategy", choices=STRATEGIES, default=None)
+    ap.add_argument("--arm", default=None, help="alias for --strategy")
+    ap.add_argument("--seed", type=int, default=None)
+    ap.add_argument("--generations", type=int, default=None)
+    ap.add_argument("--lam", type=int, default=None)
+    ap.add_argument("--patience", type=int, default=None)
+    ap.add_argument("--p-op-switch", type=float, default=None)
+    ap.add_argument("--out", default="search_result.json")
+    ap.add_argument("--checkpoint-every", type=int, default=None)
+    ap.add_argument("--no-final-eval", action="store_true")
+    ap.add_argument("--model", default=None)
+    ap.add_argument("--dtype", default=None)
+    ap.add_argument("--device", default=None)
+    ap.add_argument("--db-device", default=None)
+    ap.add_argument("--cache-device", default=None)
     ap.add_argument("--log-every", type=int, default=10)
-    ap.add_argument("--out", default="search_result.json", help="result JSON (also used for checkpoints)")
-    ap.add_argument("--checkpoint-every", type=int, default=10, help="rewrite --out every N generations (0 = off)")
-    # model / devices
-    ap.add_argument("--model", default=None, help="override the model id/path stored in the database")
-    ap.add_argument("--dtype", default="bfloat16", choices=["bfloat16", "float16", "float32"])
-    ap.add_argument("--device", default=None, help="default: cuda if available, else cpu")
-    ap.add_argument("--db-device", default=None,
-                    help="where to keep database payloads: a device name, or 'lazy' to read from disk "
-                         "on every swap (default: same as --device)")
-    # fitness data
-    ap.add_argument("--eval-seqs", type=int, default=32, help="held-out sequences used by the KL fitness")
-    ap.add_argument("--eval-seq-len", type=int, default=256, help="tokens per evaluation sequence (<= build seq-len)")
-    ap.add_argument("--eval-batch-size", type=int, default=4)
-    ap.add_argument("--cache-device", default=None,
-                    help="where to keep the dense reference log-probs (default: same as --device; use cpu to save VRAM)")
-    # final report
-    ap.add_argument("--no-final-eval", action="store_true", help="skip the perplexity report at the end")
-    ap.add_argument("--test-batch-size", type=int, default=4)
     return ap.parse_args(argv)
+
+
+def build_problem(cfg, db, target: float, strategy: str, **kwargs) -> SearchProblem:
+    delta = float(cfg.search["budget_band_delta"])
+    kwargs.setdefault("repair", bool(cfg.search.get("allocation_repair", True)))
+    kwargs.setdefault("operator_rule", cfg.search.get("uniform_operator_rule", "proxy"))
+    if strategy == "prune":
+        return SearchProblem(db.blocks, db, target, delta, operator_filter=("prune",), **kwargs)
+    if strategy == "svd":
+        return SearchProblem(db.blocks, db, target, delta, operator_filter=("svd",), **kwargs)
+    if strategy == "fixed_operator":
+        return SearchProblem(db.blocks, db, target, delta,
+                             fixed_operators={"attention": "svd", "mlp": "prune"}, **kwargs)
+    return SearchProblem(db.blocks, db, target, delta, **kwargs)
+
+
+def run(cfg, db, target: float, strategy: str, seed: int = 0, *,
+        model=None, compressor=None, fitness=None, generations: int | None = None,
+        lam: int | None = None, patience: int | None = None, p_op_switch: float | None = None,
+        log_every: int = 0, callback=None, holder: dict | None = None
+        ) -> Tuple[SearchProblem, SearchResult, dict]:
+    from . import evaluate as ev
+
+    generations = int(cfg.search["generations"] if generations is None else generations)
+    lam = int(cfg.search["lambda"] if lam is None else lam)
+    patience = cfg.search.get("patience") if patience is None else patience
+    p_op_switch = float(cfg.search["p_op_switch"] if p_op_switch is None else p_op_switch)
+    problem = build_problem(cfg, db, target, strategy, p_op_switch=p_op_switch)
+    meta = {
+        "db": str(db.path),
+        "build_hash": db.build_hash,
+        "search_hash": cfg.search_hash,
+        "eval_hash": cfg.eval_hash,
+        "target": target,
+        "band": {"lo": problem.budget_lo, "hi": problem.budget_hi,
+                 "delta": problem.band_delta},
+        "strategy": strategy,
+        "seed": seed,
+        "lambda": lam,
+        "generations": generations,
+        "p_op_switch": p_op_switch,
+        "allocation_repair": problem.repair,
+        "uniform_operator_rule": ("fixed_rule" if strategy in {"fixed_rule", "fixed_operator"}
+                                  else problem.operator_rule),
+        "noise_floor": getattr(fitness, "noise_floor", None),
+        "versions": ev.versions(),
+    }
+    if holder is not None:
+        holder["problem"] = problem
+        holder["meta"] = meta
+    if strategy in {"fixed_rule", "uniform"}:
+        ch = (problem.fixed_rule_allocation() if strategy == "fixed_rule"
+              else problem.uniform_allocation(operator_rule=problem.operator_rule,
+                                              repair=problem.repair))
+        fit = float(fitness(problem.entries(ch))) if fitness is not None else float("nan")
+        res = SearchResult(ch, fit, [fit], 1 if fitness is not None else 0, 0, [])
+    else:
+        initial = (problem.fixed_operator_allocation() if strategy == "fixed_operator"
+                   else problem.uniform_allocation(operator_rule=problem.operator_rule,
+                                                   repair=problem.repair))
+        if strategy == "random":
+            res = random_search(problem, fitness, generations=generations, lam=lam,
+                                seed=seed, initial=initial, log_every=log_every)
+        else:
+            res = evolve(problem, fitness, generations=generations, lam=lam, seed=seed,
+                         patience=patience, log_every=log_every, callback=callback,
+                         initial=initial)
+    return problem, res, meta
 
 
 def main(argv=None):
     args = parse_args(argv)
-
-    # Imported here (not at module top) so that the search core above stays
-    # importable without torch, and to avoid a circular import: both modules
-    # import the data structures defined in this file.
-    import torch
+    from .adapters import qwen as qm
+    from .config import load_config
     from .database import HybridDatabase
-    from . import qwen_model as qm
+    from . import evaluate as ev
 
-    device = args.device or ("cuda" if torch.cuda.is_available() else "cpu")
+    cfg = load_config(args.config)
     db = HybridDatabase(args.db)
-    print(db.summary())
+    if db.manifest["build_hash"] != cfg.build_hash:
+        raise SystemExit("config build_hash does not match the database; rebuild or fix the config")
+    target = float(cfg.search["targets"][0] if args.target is None else args.target)
+    strategy = args.strategy or args.arm or cfg.search["strategy"]
+    seed = int(cfg.search["seeds"][0] if args.seed is None else args.seed)
+    import torch
+    device = args.device or ("cuda" if torch.cuda.is_available() else "cpu")
+    model = qm.load_model(args.model or cfg.model["id"], device, args.dtype or cfg.model["dtype"],
+                          cfg.model.get("revision"))
+    db.preload(args.db_device or "cpu")
+    compressor = qm.Qwen2BlockCompressor(model, qm.Qwen2Adapter(model, cfg))
+    splits = db.load_calibration()
+    n = int(cfg.search["fitness"]["n_seqs"])
+    L = int(cfg.search["fitness"]["context_len"])
+    fitness = qm.KLFitness(model, compressor, db, splits["fitness"][:n, :L],
+                           batch_size=int(cfg.search["fitness"]["batch_size"]),
+                           cache_device=args.cache_device or cfg.search["fitness"]["cache_device"],
+                           cache_dtype=cfg.search["fitness"]["cache_dtype"])
+    print(f"fitness noise floor {fitness.noise_floor:.3e}")
 
-    problem = SearchProblem(db.specs, db.ladders, db.grid, args.target,
-                            operator_filter=OPERATOR_FILTERS[args.strategy],
-                            p_op_switch=args.p_op_switch)
-    print(f"\nTarget MAC reduction {args.target:.0%} (level {problem.target_level}) over "
-          f"{problem.N} modules | strategy={args.strategy} | fitness={args.fitness} | "
-          f"lambda={args.lam} | generations={args.generations} | seed={args.seed}")
-
-    need_model = args.fitness == "kl" or not args.no_final_eval
-    model = compressor = calib = None
-    if need_model:
-        model_id = args.model or db.manifest["model_id"]
-        print(f"Loading {model_id} ({args.dtype}) on {device} ...")
-        model = qm.load_model(model_id, device, args.dtype)
-        db.check_model(model)
-        compressor = qm.ModelCompressor(model, db.specs, db.hf_paths)
-        if args.db_device != "lazy":
-            db.preload(args.db_device or device)
-        calib = db.load_calibration()
-
-    if args.fitness == "kl":
-        n = min(args.eval_seqs, calib["eval"].shape[0])
-        L = min(args.eval_seq_len, calib["eval"].shape[1])
-        fitness_fn = qm.KLFitness(model, compressor, db, calib["eval"][:n, :L],
-                                  batch_size=args.eval_batch_size,
-                                  cache_device=args.cache_device or device)
-        print(f"KL fitness on {n} held-out sequences x {L} tokens "
-              f"(cache noise floor at dense config: {fitness_fn.noise_floor:.2e})")
-    else:
-        def fitness_fn(entries: Sequence[DBEntry]) -> float:
-            return float(sum(e.proxy_error for e in entries))
-
-    meta = {
-        "model_id": args.model or db.manifest["model_id"], "database": os.path.abspath(args.db),
-        "target_mac_reduction": args.target, "strategy": args.strategy, "fitness": args.fitness,
-        "seed": args.seed, "lambda": args.lam, "generations": args.generations,
-        "p_op_switch": args.p_op_switch,
-    }
-
+    holder = {"problem": None}
     def checkpoint(gen, parent, parent_fit, history):
-        if args.checkpoint_every and gen % args.checkpoint_every == 0:
+        every = int(cfg.runtime.get("checkpoint_every", 10) if args.checkpoint_every is None
+                    else args.checkpoint_every)
+        if every and gen % every == 0 and holder["problem"] is not None:
             partial = SearchResult(parent, parent_fit, history, -1, gen)
-            with open(args.out, "w") as f:
-                json.dump(result_to_dict(problem, partial, meta, status="running"), f, indent=2)
+            with open(args.out, "w", encoding="utf-8") as f:
+                json.dump(result_to_dict(holder["problem"], partial, holder["meta"], status="running"), f, indent=2)
 
-    print("\nSearching ...")
     t0 = time.time()
-    res = evolve(problem, fitness_fn, generations=args.generations, lam=args.lam, seed=args.seed,
-                 patience=args.patience, log_every=args.log_every, callback=checkpoint)
-    elapsed = time.time() - t0
-
-    uniform = problem.init_chromosome()
-    uniform_fit = res.history[0]
-    print(f"\nDone in {elapsed:.0f}s | {res.n_unique_evals} unique evaluations "
-          f"({res.n_unique_evals / max(elapsed, 1e-9):.2f}/s) | generations run: {res.generations_run}")
-    print(f"Fitness ({args.fitness}): uniform start {uniform_fit:.5f}  ->  best {res.best_fitness:.5f}")
-    print(f"Realised MAC reduction: uniform {problem.realised_reduction(uniform):.2%}, "
-          f"best {problem.realised_reduction(res.best):.2%}")
-    print("\nBest allocation:")
-    print(_allocation_table(problem, res.best))
-
-    out = result_to_dict(problem, res, meta, status="done")
-    out["uniform"] = {
-        "fitness": uniform_fit,
-        "realised_mac_reduction": problem.realised_reduction(uniform),
-        "levels": [int(x) for x in uniform.levels],
-        "operators": [OP_NAMES[int(x)] for x in uniform.ops],
-    }
-    out["elapsed_seconds"] = elapsed
+    problem, res, meta = run(cfg, db, target, strategy, seed, model=model, compressor=compressor,
+                             fitness=fitness, generations=args.generations, lam=args.lam,
+                             patience=args.patience, p_op_switch=args.p_op_switch,
+                             log_every=args.log_every, callback=checkpoint, holder=holder)
+    holder["problem"] = problem
+    meta["timings"] = {"search_s": time.time() - t0,
+                       "eval_median_s": float(np.median(res.eval_seconds)) if res.eval_seconds else None,
+                       "n_eval_times": len(res.eval_seconds)}
+    out = result_to_dict(problem, res, meta)
+    whole, tblock = problem.realised(res.best)
+    print(f"\nBest: fitness {res.best_fitness:.5f} | whole {whole:.4f} | target-block {tblock:.4f} | "
+          f"{res.n_unique_evals} evals | {out['timings']['search_s']:.0f}s")
 
     if not args.no_final_eval:
-        print("\nFinal check: perplexity on held-out test windows")
-        dense = [lad[("dense", 0)] for lad in db.ladders]
-        rows = {}
-        for name, entries in [("dense", dense),
-                              ("uniform start", problem.entries(uniform)),
-                              ("search best", problem.entries(res.best))]:
-            compressor.apply(entries, db)
-            rows[name] = qm.perplexity(model, calib["test"], args.test_batch_size)
-            print(f"  {name:14s} perplexity {rows[name]:9.3f}")
-        out["test_perplexity"] = rows
-        compressor.set_dense()
+        print("Final test evaluation (streamed) ...")
+        out["test"] = ev.evaluate_test(model, compressor, problem.entries(res.best), splits["test"],
+                                       db=db, context_len=int(cfg.evaluation["test"]["context_len"]),
+                                       batch_size=int(cfg.evaluation["test"]["batch_size"]))
+        out["test"]["dense_noise_floor"] = fitness.noise_floor
+        out["test_kl"] = out["test"]["kl"]
+        out["test_perplexity"] = out["test"]["ppl"]
+        out["dense_perplexity"] = out["test"]["dense_ppl"]
+        out["test_context_len"] = out["test"]["context_len"]
+        print(f"  test KL {out['test']['kl']:.5f} | test PPL {out['test']['ppl']:.3f} | "
+              f"dense PPL {out['test']['dense_ppl']:.3f}")
+    compressor.set_dense()
+    _sanitize(out)
+    with open(args.out, "w", encoding="utf-8") as f:
+        json.dump(out, f, indent=2, allow_nan=False)
+    print(f"Saved {args.out}")
 
-    with open(args.out, "w") as f:
-        json.dump(out, f, indent=2)
-    print(f"\nSaved {args.out}")
+
+def _sanitize(obj):
+    if isinstance(obj, dict):
+        for k, v in list(obj.items()):
+            if isinstance(v, float) and not np.isfinite(v):
+                obj[k] = None
+            else:
+                _sanitize(v)
+    elif isinstance(obj, list):
+        for v in obj:
+            _sanitize(v)
 
 
 if __name__ == "__main__":

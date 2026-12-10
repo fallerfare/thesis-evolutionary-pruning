@@ -1,70 +1,49 @@
-#!/usr/bin/env python3
-"""
-Database creation for EvoHybrid-SLM (training-free, built once, stored on disk)
-===============================================================================
+"""Block-level candidate database (format version 2).
 
-For every searchable module (down_proj / o_proj / q_proj of every decoder layer)
-this module computes and stores the compressed versions the search can choose from:
+One unit is a searchable **block** of a decoder layer:
 
-    prune : OBS structured pruning of INPUT channels with weight compensation.
-            One greedy pass gives a snapshot at every ladder level.
-            Stored: kept-channel indices + compensated kept weights, per level.
-    svd   : whitened (SVD-LLM style) SVD.  W L = U S V^T with H = L L^T, so
-            W ~ (U_r S_r)(V_r^T L^-1).  Stored ONCE as A = U S and B = V^T L^-1;
-            any rank r is the slice A[:, :r] @ B[:r].
-    dense : the original weights (not duplicated - the model already has them).
+    L{layer}.attention = {q_proj, o_proj}        (k_proj/v_proj stay dense)
+    L{layer}.mlp       = {gate_proj, up_proj, down_proj}
 
-Hessians H = X X^T come from a pass of the DENSE model over the calibration
-("cov") sequences.  Layer-wise relative output errors are measured on a disjoint
-held-out ("eval") set and stored as `proxy_error` (diagnostic / cheap surrogate).
-
-On-disk layout
---------------
-    <db>/manifest.json             config, grid, modules, every entry's metadata
-    <db>/build_config.json         what the build was run with (used by --resume)
-    <db>/calibration.safetensors   int32 token windows: cov / eval / test
-    <db>/modules/<name>.safetensors   tensors of one module:
-                                        prune.idx.L{lvl}     int32 (keep,)
-                                        prune.weight.L{lvl}  (d_out, keep)
-                                        svd.A                (d_out, m)
-                                        svd.B                (m, d_in)
-    <db>/modules/<name>.json       per-module entry table (written last = "module is done")
-
-Command line
-------------
-    python database.py build --model Qwen/Qwen2.5-0.5B --out qwen_db
-    python database.py info  --db qwen_db
+Every candidate stores its actual counted MACs, computed from the executable
+shapes, plus a diagnostic local reconstruction error measured on ``diag``.
+The manifest is written last and carries the build hash, ladder, switch table,
+storage prediction, and split metadata.
 """
 
 from __future__ import annotations
 
 import argparse
 import datetime as _dt
-import hashlib
 import json
 import os
 import shutil
 import time
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
+import numpy as np
 import torch
 from safetensors import safe_open
 from safetensors.torch import load_file, save_file
 
-from . import qwen_model as qm
-from .algorithm import DBEntry, LevelGrid, ModuleSpec, build_module_ladder
+from . import contract
+from .adapters.base import BlockEntry, BlockSpec
+from .adapters.qwen import Qwen2Adapter, load_model, load_splits, load_tokenizer, query_to_kv_map
+from .config import Config, load_config
 
-FORMAT_VERSION = 1
+FORMAT_VERSION = 2
 STORE_DTYPES = {"bfloat16": torch.bfloat16, "float16": torch.float16, "float32": torch.float32}
+ATTENTION_GROUP = contract.QWEN25_05B.head_dim      # one query head = 64 columns
+MLP_GROUP = 32                                       # intermediate channels
 
 
 # =============================================================================
-# Operators (real numerics, torch / GPU)
+# Operators
 # =============================================================================
 
 def damped_hessian(H: torch.Tensor, damp: float = 0.01) -> torch.Tensor:
-    """H + damp * mean(diag(H)) * I   (ZipLM-style damping), returned in float64."""
+    """H + damp * mean(diag(H)) I, float64."""
     H = ((H + H.t()) * 0.5).to(torch.float64)
     mean_diag = float(H.diagonal().mean())
     H.diagonal().add_(damp * max(mean_diag, 1e-12))
@@ -72,129 +51,118 @@ def damped_hessian(H: torch.Tensor, damp: float = 0.01) -> torch.Tensor:
 
 
 @torch.no_grad()
-def obs_prune_snapshots(W: torch.Tensor, H: torch.Tensor,
-                        n_removed_targets: Sequence[int]
+def obs_group_snapshots(W: torch.Tensor, H: torch.Tensor, group_size: int,
+                        removed_counts: Sequence[int],
+                        allowed: Optional[Callable[[int, List[bool]], bool]] = None
                         ) -> Dict[int, Tuple[torch.Tensor, torch.Tensor]]:
-    """Greedy OBS structured pruning of input channels (columns of W) with weight
-    compensation.  One pass yields a snapshot at every requested sparsity:
-    {n_removed: (kept_channel_indices, compensated W restricted to the kept columns)}.
+    """Greedy group-OBS with closed-form compensation.
 
-    Saliency of column j:  sum_i W_ij^2 / [H^-1]_jj
-    Update after removing j:  W <- W - W[:, j] (H^-1[j, :] / H^-1[j, j])
+    For a group G of columns, with Hinv = H^-1:
+
+        s_G     = tr(W_G (Hinv_GG)^-1 W_G^T)
+        Delta_M = -W_G (Hinv_GG)^-1 Hinv_GM
+
+    The kept columns receive Delta_M; gate/up rows (MLP) or q rows (attention)
+    are removed by the caller.  Snapshots are taken at every requested removed
+    count; a snapshot's weights are not a slice of a deeper snapshot.
+
+    ``allowed(group, alive)`` restricts the greedy order (used to keep at least
+    one query head per KV group).
     """
-    d_in = W.shape[1]
-    W = W.clone()
-    try:
-        Hinv = torch.cholesky_inverse(torch.linalg.cholesky(H)).to(W.dtype)
-    except torch.linalg.LinAlgError as err:  # pragma: no cover
-        raise RuntimeError("Hessian is not positive definite; increase --damp.") from err
+    W = W.to(torch.float64)
+    H = ((H + H.t()) * 0.5).to(device=W.device, dtype=torch.float64)
+    if H.shape != (W.shape[1], W.shape[1]):
+        raise ValueError("covariance shape does not match the weight columns")
+    Hinv = torch.linalg.cholesky(H)
+    Hinv = torch.cholesky_inverse(Hinv)
     Hinv = (Hinv + Hinv.t()) * 0.5
-    # 0 for live channels, +inf once removed (float mask: index_fill_ on bool is not
-    # supported by every CUDA build)
-    dead = torch.zeros(d_in, dtype=W.dtype, device=W.device)
-    inf = float("inf")
+
+    n_groups = W.shape[1] // group_size
+    if n_groups * group_size != W.shape[1]:
+        raise ValueError("input dimension is not divisible by the group size")
+    alive = [True] * n_groups
+    kept_index = torch.arange(W.shape[1], device=W.device)
+    removed = 0
+    targets = sorted(set(int(t) for t in removed_counts))
+    if targets and targets[-1] > 0 and targets[-1] % group_size:
+        raise ValueError("requested removed counts must be multiples of the group size")
     snaps: Dict[int, Tuple[torch.Tensor, torch.Tensor]] = {}
-    step = 0
-    for target in sorted(set(int(t) for t in n_removed_targets)):
-        if target >= d_in:
-            raise ValueError("cannot remove every channel")
-        while step < target:
-            sal = (W * W).sum(0) / Hinv.diagonal().clamp_min(1e-30) + dead
-            j = sal.argmin().view(1)                      # stays on device: no host sync
-            wj = W.index_select(1, j).squeeze(1)
-            hj = Hinv.index_select(0, j).squeeze(0)
-            row = hj / hj.index_select(0, j)
-            W.addr_(wj, row, alpha=-1.0)                  # compensate the remaining columns
-            Hinv.addr_(hj, row, alpha=-1.0)               # Schur complement of the inverse
-            W.index_fill_(1, j, 0.0)
-            Hinv.index_fill_(0, j, 0.0)
-            Hinv.index_fill_(1, j, 0.0)
-            dead.index_fill_(0, j, inf)
-            step += 1
-        keep = (dead == 0).nonzero().squeeze(1)
-        snaps[target] = (keep, W.index_select(1, keep).clone())
+    inf = float("inf")
+
+    while removed < (targets[-1] if targets else 0):
+        # Compact group offsets: kept columns stay in ascending original order.
+        starts: List[int] = []
+        off = 0
+        for g in range(n_groups):
+            starts.append(off)
+            if alive[g]:
+                off += group_size
+        best_g, best_s = -1, inf
+        for g in range(n_groups):
+            if not alive[g]:
+                continue
+            s = starts[g]
+            P = Hinv[s:s + group_size, s:s + group_size]
+            try:
+                P_inv = torch.linalg.inv(P)
+            except torch.linalg.LinAlgError:  # pragma: no cover
+                continue
+            Wg = W[:, s:s + group_size]
+            sal = float((Wg * (P_inv @ Wg.t()).t()).sum())
+            if allowed is not None and not allowed(g, alive):
+                sal = inf
+            if sal < best_s:
+                best_g, best_s = g, sal
+        if best_g < 0 or not np.isfinite(best_s):
+            raise ValueError(f"cannot reach {targets[-1]} removed columns under the group constraint")
+        s = starts[best_g]
+        M = torch.ones(Hinv.shape[0], dtype=torch.bool, device=W.device)
+        M[s:s + group_size] = False
+        P = Hinv[s:s + group_size, s:s + group_size]
+        P_inv = torch.linalg.inv(P)
+        Q = Hinv[s:s + group_size, :][:, M]
+        Wg = W[:, s:s + group_size]
+        delta = -(Wg @ P_inv @ Q)
+        W = W[:, M] + delta
+        Hinv = Hinv[M][:, M] - Q.t() @ P_inv @ Q
+        Hinv = (Hinv + Hinv.t()) * 0.5
+        alive[best_g] = False
+        kept_index = kept_index[M]
+        removed += group_size
+        if removed in targets:
+            snaps[removed] = (kept_index.clone(), W.clone())
+    if not targets:
+        return snaps
+    for t in targets:
+        if t not in snaps:
+            snaps[t] = (torch.arange(W.shape[1], device=W.device), W.clone())
     return snaps
 
 
 @torch.no_grad()
 def whitened_svd_factors(W: torch.Tensor, H: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
-    """Whitened SVD of W.  With H = L L^T:  W L = U S V^T, hence
-        W_r = (W L)_r L^-1 = A[:, :r] @ B[:r]   with   A = U S,  B = V^T L^-1.
-    Returns (A, B) in float64 (the caller rounds once to the storage dtype);
-    any rank is a slice."""
-    try:
-        L = torch.linalg.cholesky(H)
-    except torch.linalg.LinAlgError as err:  # pragma: no cover
-        raise RuntimeError("Hessian is not positive definite; increase --damp.") from err
+    """Whitened SVD: H = L L^T, W L = U S V^T, A = U S, B = V^T L^-1."""
+    L = torch.linalg.cholesky(((H + H.t()) * 0.5).to(device=W.device, dtype=torch.float64))
     U, S, Vt = torch.linalg.svd(W.to(torch.float64) @ L, full_matrices=False)
-    B = torch.linalg.solve_triangular(L, Vt, upper=False, left=False)   # solves B L = Vt
+    B = torch.linalg.solve_triangular(L, Vt, upper=False, left=False)
     return U * S, B
 
 
-def relative_output_error(W: torch.Tensor, W_hat: torch.Tensor, H_eval: torch.Tensor) -> float:
-    """||(W - W_hat) X||_F^2 / ||W X||_F^2 computed from H_eval = X X^T / n."""
-    D = W - W_hat
-    num = ((D @ H_eval) * D).sum()
-    den = ((W @ H_eval) * W).sum() + 1e-12
+def relative_output_error(W: torch.Tensor, W_hat: torch.Tensor, H: torch.Tensor) -> float:
+    D = (W - W_hat).float()
+    H = H.to(D.device).float()
+    num = ((D @ H) * D).sum()
+    den = ((W.float() @ H) * W.float()).sum() + 1e-12
     return float((num / den).clamp_min(0.0))
 
 
-# =============================================================================
-# Per-module construction
-# =============================================================================
-
-def _round_trip(t: torch.Tensor, dtype: torch.dtype) -> torch.Tensor:
-    """What the stored value will be when read back (storage rounding included)."""
-    return t.to(dtype)
+def _entry(block: BlockSpec, op: str, rung: int, actual: int, params: dict,
+           proxy: float = 0.0) -> BlockEntry:
+    return BlockEntry(block.name, block.block_type, op, rung, actual, block.dense_macs,
+                      params, proxy)
 
 
-@torch.no_grad()
-def build_module(spec: ModuleSpec, W: torch.Tensor, H_cov: torch.Tensor, H_eval: torch.Tensor,
-                 grid: LevelGrid, damp: float, store_dtype: torch.dtype, device: str
-                 ) -> Tuple[Dict[Tuple[str, int], DBEntry], Dict[str, torch.Tensor]]:
-    """Build the full ladder of one module.  Returns (ladder with proxy errors, tensors to store)."""
-    ladder = build_module_ladder(spec, grid)
-    W = W.to(device=device, dtype=torch.float32)
-    He = H_eval.to(device=device, dtype=torch.float32)
-    He = (He + He.t()) * 0.5
-    Hc = damped_hessian(H_cov.to(device), damp)
-    tensors: Dict[str, torch.Tensor] = {}
-
-    if "prune" in spec.allowed_ops:
-        removed = {e.level: spec.d_in - e.param for (op, _), e in ladder.items() if op == "prune"}
-        snaps = obs_prune_snapshots(W, Hc, removed.values())
-        for (op, lvl), e in ladder.items():
-            if op != "prune":
-                continue
-            keep, Wk = snaps[removed[lvl]]
-            Wk_s = _round_trip(Wk, store_dtype)
-            tensors[f"prune.idx.L{lvl}"] = keep.to(torch.int32).cpu().contiguous()
-            tensors[f"prune.weight.L{lvl}"] = Wk_s.cpu().contiguous()
-            W_hat = torch.zeros_like(W)
-            W_hat[:, keep] = Wk_s.float()
-            e.proxy_error = relative_output_error(W, W_hat, He)
-        del snaps
-
-    if "svd" in spec.allowed_ops:
-        A, B = whitened_svd_factors(W, Hc)
-        A_s, B_s = _round_trip(A, store_dtype), _round_trip(B, store_dtype)
-        tensors["svd.A"] = A_s.cpu().contiguous()
-        tensors["svd.B"] = B_s.cpu().contiguous()
-        Af, Bf = A_s.float(), B_s.float()
-        for (op, _), e in ladder.items():
-            if op == "svd":
-                e.proxy_error = relative_output_error(W, Af[:, :e.param] @ Bf[:e.param], He)
-
-    return ladder, tensors
-
-
-def _entry_to_dict(e: DBEntry) -> dict:
-    return {"operator": e.operator, "level": e.level, "nominal_reduction": e.nominal_reduction,
-            "actual_macs": e.actual_macs, "base_macs": e.base_macs, "param": e.param,
-            "proxy_error": e.proxy_error}
-
-
-def _atomic_save(tensors: Dict[str, torch.Tensor], path: Path, metadata: Optional[dict] = None):
+def _atomic_save(tensors: Dict[str, torch.Tensor], path: Path, metadata: dict | None = None):
     tmp = path.with_name(path.name + ".tmp")
     save_file(tensors, str(tmp), metadata=metadata)
     os.replace(tmp, path)
@@ -202,35 +170,207 @@ def _atomic_save(tensors: Dict[str, torch.Tensor], path: Path, metadata: Optiona
 
 def _atomic_json(obj, path: Path):
     tmp = path.with_name(path.name + ".tmp")
-    with open(tmp, "w") as f:
+    with open(tmp, "w", encoding="utf-8") as f:
         json.dump(obj, f, indent=2)
     os.replace(tmp, path)
+
+
+# =============================================================================
+# Storage prediction
+# =============================================================================
+
+def predict_storage(blocks: Sequence[BlockSpec], cfg: Config) -> dict:
+    dims = contract.QWEN25_05B
+    byte = {"bfloat16": 2, "float16": 2, "float32": 4}[cfg.build["storage"]["dtype"]]
+    mlp_rungs = cfg.mlp_rungs
+    attn_rungs = cfg.attention_rungs
+    attn_ranks = cfg.svd_ranks("attention")
+    mlp_ranks = cfg.svd_ranks("mlp")
+    per = {"mlp_prune": 0, "attention_prune": 0, "svd": 0}
+    for b in blocks:
+        if b.block_type == "mlp":
+            for k in mlp_rungs[1:]:
+                kept = dims.intermediate - k
+                per["mlp_prune"] += 3 * kept * dims.hidden * byte + 4 * kept
+            rmax = max(r for r in mlp_ranks if r)
+            per["svd"] += 3 * (dims.intermediate * rmax + rmax * dims.hidden) * byte
+        else:
+            for h in attn_rungs[1:]:
+                kept = dims.q_heads - h
+                per["attention_prune"] += 2 * kept * dims.head_dim * dims.hidden * byte + kept * dims.head_dim * byte + 4 * kept
+            rmax = max(r for r in attn_ranks if r)
+            per["svd"] += 2 * (dims.hidden * rmax + rmax * dims.hidden) * byte
+    total = sum(per.values())
+    return {"per_category_bytes": per, "total_bytes": total, "total_gb": total / 1e9}
+
+
+# =============================================================================
+# Block builders
+# =============================================================================
+
+def _weighted_proxy(errors: Sequence[Tuple[float, int]], dense_macs: int) -> float:
+    return float(sum(e * m for e, m in errors) / dense_macs)
+
+
+@torch.no_grad()
+def build_mlp_block(block: BlockSpec, layer_mod, cov: dict, diag: dict, cfg: Config,
+                    store_dtype: torch.dtype, damp: float) -> Tuple[List[BlockEntry], dict]:
+    dims = contract.QWEN25_05B
+    rungs, ranks = cfg.mlp_rungs, cfg.svd_ranks("mlp")
+    mlp = layer_mod.mlp
+    gate = mlp.gate_proj.weight.detach().float()
+    up = mlp.up_proj.weight.detach().float()
+    down = mlp.down_proj.weight.detach().float()
+    H_lin = damped_hessian(cov[f"L{block.layer:02d}.layer_input"], damp)
+    H_int = damped_hessian(cov[f"L{block.layer:02d}.intermediate"], damp)
+    H_lin_d = diag[f"L{block.layer:02d}.layer_input"].float()
+    H_int_d = diag[f"L{block.layer:02d}.intermediate"].float()
+    tensors: dict[str, torch.Tensor] = {}
+    entries: List[BlockEntry] = [_entry(block, "dense", 0, block.dense_macs, {})]
+
+    removed_counts = rungs[1:]
+    snaps = obs_group_snapshots(down, H_int, MLP_GROUP, removed_counts)
+    for rung, removed in enumerate(rungs[1:], start=1):
+        keep, down_k = snaps[removed]
+        keep = keep.sort().values
+        gate_k = gate.index_select(0, keep).float()
+        up_k = up.index_select(0, keep).float()
+        down_k = down_k.float()
+        ts = keep.to(torch.int32).cpu().contiguous()
+        tensors[f"prune.idx.L{rung}"] = ts
+        for name, t in (("gate", gate_k), ("up", up_k), ("down", down_k)):
+            tensors[f"prune.{name}.weight.L{rung}"] = t.to(store_dtype).cpu().contiguous()
+        Wg = torch.zeros_like(gate)
+        Wg.index_copy_(0, keep, gate_k)
+        Wu = torch.zeros_like(up)
+        Wu.index_copy_(0, keep, up_k)
+        Wd = torch.zeros_like(down)
+        Wd.index_copy_(1, keep, down_k)
+        err = _weighted_proxy([
+            (relative_output_error(gate, Wg, H_lin_d), dims.gate_macs),
+            (relative_output_error(up, Wu, H_lin_d), dims.up_macs),
+            (relative_output_error(down, Wd, H_int_d), dims.down_macs),
+        ], block.dense_macs)
+        entries.append(_entry(block, "prune", rung,
+                              contract.mlp_prune_macs(removed),
+                              {"channels_removed": removed, "channels_kept": int(keep.numel())}, err))
+    del snaps
+
+    rmax = max(r for r in ranks if r)
+    factors = {}
+    for name, W, H, Hd in (("gate_proj", gate, H_lin, H_lin_d),
+                           ("up_proj", up, H_lin, H_lin_d),
+                           ("down_proj", down, H_int, H_int_d)):
+        A, B = whitened_svd_factors(W, H)
+        A, B = A[:, :rmax].to(store_dtype), B[:rmax].to(store_dtype)
+        tensors[f"svd.{name}.A"] = A.cpu().contiguous()
+        tensors[f"svd.{name}.B"] = B.cpu().contiguous()
+        factors[name] = (A.float(), B.float(), Hd)
+    for rung, rank in enumerate(ranks[1:], start=1):
+        errs = []
+        for name, (A, B, Hd) in factors.items():
+            W = {"gate_proj": gate, "up_proj": up, "down_proj": down}[name]
+            errs.append((relative_output_error(W, A[:, :rank] @ B[:rank], Hd),
+                         dims.gate_macs))
+        entries.append(_entry(block, "svd", rung, contract.mlp_svd_macs(rank),
+                              {"rank": rank}, _weighted_proxy(errs, block.dense_macs)))
+    entries.sort(key=lambda e: (e.rung, e.operator))
+    return entries, tensors
+
+
+@torch.no_grad()
+def build_attention_block(block: BlockSpec, layer_mod, cov: dict, diag: dict, cfg: Config,
+                          store_dtype: torch.dtype, damp: float) -> Tuple[List[BlockEntry], dict]:
+    dims = contract.QWEN25_05B
+    rungs, ranks = cfg.attention_rungs, cfg.svd_ranks("attention")
+    attn = layer_mod.self_attn
+    q = attn.q_proj.weight.detach().float()
+    qb = attn.q_proj.bias.detach().float()
+    o = attn.o_proj.weight.detach().float()
+    H_lin = damped_hessian(cov[f"L{block.layer:02d}.layer_input"], damp)
+    H_o = damped_hessian(cov[f"L{block.layer:02d}.o_input"], damp)
+    H_lin_d = diag[f"L{block.layer:02d}.layer_input"].float()
+    H_o_d = diag[f"L{block.layer:02d}.o_input"].float()
+    tensors: dict[str, torch.Tensor] = {}
+    entries: List[BlockEntry] = [_entry(block, "dense", 0, block.dense_macs, {})]
+
+    kv_of_head = [h // (dims.q_heads // dims.kv_heads) for h in range(dims.q_heads)]
+
+    def allowed(g: int, alive: List[bool]) -> bool:
+        kv = kv_of_head[g]
+        return sum(1 for h in range(dims.q_heads) if alive[h] and kv_of_head[h] == kv) > 1
+
+    removed_counts = [h * ATTENTION_GROUP for h in rungs[1:]]
+    snaps = obs_group_snapshots(o, H_o, ATTENTION_GROUP, removed_counts, allowed=allowed)
+    for rung, removed in enumerate(rungs[1:], start=1):
+        keep, o_k = snaps[removed * ATTENTION_GROUP]
+        keep_heads = torch.unique(keep // ATTENTION_GROUP, sorted=True)
+        q_rows = torch.cat([torch.arange(int(h) * ATTENTION_GROUP, (int(h) + 1) * ATTENTION_GROUP)
+                            for h in keep_heads]).to(q.device)
+        q_k = q.index_select(0, q_rows).float()
+        qb_k = qb.index_select(0, q_rows).float()
+        o_k = o_k.float()
+        o_cols = q_rows
+        # o_k is already the compensated kept columns in ascending order.
+        heads = [int(h) for h in keep_heads]
+        mapping = query_to_kv_map(dims, heads)
+        tensors[f"prune.heads.L{rung}"] = keep_heads.to(torch.int32).cpu().contiguous()
+        tensors[f"prune.q.weight.L{rung}"] = q_k.to(store_dtype).cpu().contiguous()
+        tensors[f"prune.q.bias.L{rung}"] = qb_k.to(store_dtype).cpu().contiguous()
+        tensors[f"prune.o.weight.L{rung}"] = o_k.to(store_dtype).cpu().contiguous()
+        Wq = torch.zeros_like(q)
+        Wq.index_copy_(0, q_rows, q_k)
+        Wo = torch.zeros_like(o)
+        Wo.index_copy_(1, o_cols, o_k)
+        err = _weighted_proxy([
+            (relative_output_error(q, Wq, H_lin_d), dims.q_macs),
+            (relative_output_error(o, Wo, H_o_d), dims.o_macs),
+        ], block.dense_macs)
+        entries.append(_entry(block, "prune", rung,
+                              contract.attention_prune_macs(removed),
+                              {"heads_removed": removed, "heads_kept": len(heads),
+                               "query_to_kv": mapping}, err))
+    del snaps
+
+    rmax = max(r for r in ranks if r)
+    factors = {}
+    for name, W, H, Hd in (("q_proj", q, H_lin, H_lin_d), ("o_proj", o, H_o, H_o_d)):
+        A, B = whitened_svd_factors(W, H)
+        A, B = A[:, :rmax].to(store_dtype), B[:rmax].to(store_dtype)
+        tensors[f"svd.{name}.A"] = A.cpu().contiguous()
+        tensors[f"svd.{name}.B"] = B.cpu().contiguous()
+        factors[name] = (A.float(), B.float(), Hd)
+    for rung, rank in enumerate(ranks[1:], start=1):
+        errs = []
+        for name, (A, B, Hd) in factors.items():
+            W = q if name == "q_proj" else o
+            errs.append((relative_output_error(W, A[:, :rank] @ B[:rank], Hd), dims.q_macs))
+        entries.append(_entry(block, "svd", rung, contract.attention_svd_macs(rank),
+                              {"rank": rank}, _weighted_proxy(errs, block.dense_macs)))
+    entries.sort(key=lambda e: (e.rung, e.operator))
+    return entries, tensors
 
 
 # =============================================================================
 # Build
 # =============================================================================
 
-def build_database(model: torch.nn.Module, calib: Dict[str, torch.Tensor], out_dir: str, *,
-                   model_id: str, grid: Optional[LevelGrid] = None,
-                   kinds: Optional[Dict[str, qm.KindConfig]] = None,
-                   layers: Optional[Sequence[int]] = None, device: Optional[str] = None,
-                   store_dtype: str = "bfloat16", damp: float = 0.01,
-                   hessian_batch_size: int = 8, resume: bool = False, overwrite: bool = False,
-                   calib_meta: Optional[dict] = None, log=print) -> "HybridDatabase":
-    """Build the hybrid operator database for `model` and write it to `out_dir`.
+def _storage_guard(blocks, cfg: Config, log):
+    pred = predict_storage(blocks, cfg)
+    limit = float(cfg.build["storage"]["max_disk_gb"])
+    log(f"Predicted payload storage: {pred['total_gb']:.3f} GB "
+        f"(limit {limit:g} GB)")
+    if pred["total_gb"] > limit:
+        raise ValueError(f"predicted storage {pred['total_gb']:.3f} GB exceeds "
+                         f"build.storage.max_disk_gb={limit}; coarsen the ladder or raise the limit")
+    return pred
 
-    calib : {'cov','eval','test'} int token windows (see qwen_model.load_calibration)
-    resume: keep modules that are already complete on disk (config must match)
-    overwrite: delete a previous database in `out_dir` first
-    """
-    grid = grid or LevelGrid()
-    kinds = kinds or qm.DEFAULT_KINDS
+
+def build_database(cfg: Config, out_dir: str, *, model=None, tokenizer=None,
+                   splits: dict | None = None, split_meta: dict | None = None,
+                   device: str | None = None, resume: bool = False, overwrite: bool = False,
+                   log=print) -> "HybridDatabase":
     device = device or ("cuda" if torch.cuda.is_available() else "cpu")
-    if store_dtype not in STORE_DTYPES:
-        raise ValueError(f"store_dtype must be one of {list(STORE_DTYPES)}")
-    sdt = STORE_DTYPES[store_dtype]
-
     out = Path(out_dir)
     mod_dir = out / "modules"
     known = [out / "manifest.json", out / "build_config.json", out / "calibration.safetensors", mod_dir]
@@ -242,279 +382,364 @@ def build_database(model: torch.nn.Module, calib: Dict[str, torch.Tensor], out_d
                 elif p.exists():
                     p.unlink()
         elif not resume:
-            raise FileExistsError(f"{out} already contains a database. Use resume=True to continue it "
-                                  "or overwrite=True to replace it.")
+            raise FileExistsError(f"{out} already contains a database; use resume=True or overwrite=True")
     mod_dir.mkdir(parents=True, exist_ok=True)
 
-    handles = qm.discover_modules(model, kinds, layers)
-    cfg = model.config
-    config = {
+    if model is None or tokenizer is None:
+        tokenizer = tokenizer or load_tokenizer(cfg.model["id"], cfg.model.get("revision"))
+        model = model or load_model(cfg.model["id"], device, cfg.model["dtype"],
+                                    cfg.model.get("revision"))
+    adapter = Qwen2Adapter(model, cfg)
+    log(adapter.validate())
+    blocks = adapter.blocks
+
+    store_dtype = STORE_DTYPES[cfg.build["storage"]["dtype"]]
+    pred = _storage_guard(blocks, cfg, log)
+    build_meta = {
         "format_version": FORMAT_VERSION,
-        "model_id": model_id,
-        "model_config": {k: getattr(cfg, k, None) for k in
-                         ("hidden_size", "intermediate_size", "num_hidden_layers",
-                          "num_attention_heads", "num_key_value_heads", "vocab_size")},
-        "grid": {"step": grid.step, "max_level": grid.max_level},
-        "store_dtype": store_dtype,
-        "damp": damp,
-        "layers": None if layers is None else sorted(int(l) for l in layers),
-        "kinds": {k: {"attr_path": list(v.attr_path), "block_type": v.block_type,
-                      "allowed_ops": list(v.allowed_ops), "default_op": v.default_op}
-                  for k, v in kinds.items()},
-        "calibration": {**(calib_meta or {}),
-                        "seq_len": int(calib["cov"].shape[1]),
-                        "n_cov": int(calib["cov"].shape[0]), "n_eval": int(calib["eval"].shape[0]),
-                        "n_test": int(calib["test"].shape[0]),
-                        "cov_sha256": hashlib.sha256(calib["cov"].numpy().tobytes()).hexdigest()[:16]},
+        "build_hash": cfg.build_hash,
+        "schema_version": cfg.raw["schema_version"],
+        "model": cfg.model,
+        "model_dims": {
+            "hidden": adapter.dims.hidden, "intermediate": adapter.dims.intermediate,
+            "vocab": adapter.dims.vocab, "layers": len(adapter.layers),
+            "q_heads": adapter.dims.q_heads, "kv_heads": adapter.dims.kv_heads,
+            "head_dim": adapter.dims.head_dim,
+        },
+        "accounting": {
+            "unit": contract.MAC_UNIT,
+            "whole_model_macs": contract.WHOLE_MODEL,
+            "target_blocks_macs": contract.TARGET_BLOCKS,
+            "lm_head_macs": contract.LM_HEAD,
+        },
+        "build": cfg.build,
+        "predicted_storage": pred,
     }
     cfg_path = out / "build_config.json"
     if cfg_path.exists():
-        with open(cfg_path) as f:
+        with open(cfg_path, encoding="utf-8") as f:
             old = json.load(f)
-        if old != config:
-            raise ValueError("--resume: the existing build used a different configuration "
-                             "(model / grid / calibration / dtype / damp / layers). "
-                             "Use --overwrite to start over.")
-    else:
-        _atomic_json(config, cfg_path)
+        if old.get("build_hash") != cfg.build_hash:
+            raise ValueError("--resume: existing build has a different build_hash; "
+                             "use --overwrite or fix the build section")
+    _atomic_json(build_meta, cfg_path)
 
-    def done(h: qm.ModuleHandle) -> bool:
-        return (mod_dir / f"{h.spec.name}.json").exists() and (mod_dir / f"{h.spec.name}.safetensors").exists()
+    if splits is None:
+        log("Loading calibration splits ...")
+        splits, split_meta = load_splits(tokenizer, cfg)
+    _atomic_save({k: v.to(torch.int32).contiguous() for k, v in splits.items()},
+                 out / "calibration.safetensors")
+    if split_meta is not None:
+        _atomic_json(split_meta, out / "splits.json")
 
-    pending = [h for h in handles if not done(h)]
-    log(f"Database: {len(handles)} modules, {len(handles) - len(pending)} already done, "
-        f"{len(pending)} to build | grid {grid.step:g} x {grid.max_level} | store {store_dtype} | device {device}")
+    def done(b: BlockSpec) -> bool:
+        side = mod_dir / f"{b.name}.json"
+        sf = mod_dir / f"{b.name}.safetensors"
+        if not (side.exists() and sf.exists()):
+            return False
+        with open(side, encoding="utf-8") as f:
+            return json.load(f).get("build_hash") == cfg.build_hash
+
+    pending = [b for b in blocks if not done(b)]
+    log(f"Database: {len(blocks)} blocks, {len(blocks) - len(pending)} already done, "
+        f"{len(pending)} to build | {cfg.build['storage']['dtype']} | device {device}")
 
     if pending:
-        lin = {h.spec.name: h.linear for h in pending}
         t0 = time.time()
-        log(f"Collecting Hessians: {calib['cov'].shape[0]} cov sequences ...")
-        H_cov = qm.collect_hessians(model, lin, calib["cov"], hessian_batch_size, device)
-        log(f"Collecting held-out Hessians: {calib['eval'].shape[0]} eval sequences ...")
-        H_eval = qm.collect_hessians(model, lin, calib["eval"], hessian_batch_size, device)
-        log(f"  Hessians done in {time.time() - t0:.0f}s")
+        log(f"Collecting covariance on cov ({splits['cov'].shape[0]} windows) ...")
+        cov = adapter.collect_covariances(splits["cov"], device=device)
+        log(f"Collecting covariance on diag ({splits['diag'].shape[0]} windows) ...")
+        diag = adapter.collect_covariances(splits["diag"], device=device)
+        log(f"  covariance done in {time.time() - t0:.0f}s")
 
-        mid = min(6, grid.max_level)
-        for i, h in enumerate(pending, 1):
+        for i, b in enumerate(pending, 1):
             t1 = time.time()
-            spec = h.spec
-            ladder, tensors = build_module(spec, h.linear.weight.detach(), H_cov.pop(spec.name),
-                                           H_eval.pop(spec.name), grid, damp, sdt, device)
-            _atomic_save(tensors, mod_dir / f"{spec.name}.safetensors",
-                         {"module": spec.name, "format_version": str(FORMAT_VERSION)})
-            _atomic_json({"name": spec.name, "entries": [_entry_to_dict(e) for e in ladder.values()]},
-                         mod_dir / f"{spec.name}.json")   # written last: marks the module as complete
-            errs = "  ".join(f"{op}@L{mid} err={ladder[(op, mid)].proxy_error:.4f}"
-                             for op in ("prune", "svd") if (op, mid) in ladder)
-            log(f"  [{i:3d}/{len(pending)}] {spec.name:14s} {spec.d_out}x{spec.d_in}  {errs}  ({time.time() - t1:.1f}s)")
+            layer_mod = model.model.layers[b.layer]
+            if b.block_type == "mlp":
+                entries, tensors = build_mlp_block(b, layer_mod, cov, diag, cfg, store_dtype,
+                                                   float(cfg.calibration["damp"]))
+            else:
+                entries, tensors = build_attention_block(b, layer_mod, cov, diag, cfg, store_dtype,
+                                                         float(cfg.calibration["damp"]))
+            _atomic_save(tensors, mod_dir / f"{b.name}.safetensors",
+                         {"block": b.name, "format_version": str(FORMAT_VERSION)})
+            _atomic_json({
+                "block": b.name, "block_type": b.block_type, "layer": b.layer,
+                "matrices": list(b.matrices), "dense_macs": b.dense_macs,
+                "build_hash": cfg.build_hash,
+                "entries": [e.__dict__ for e in entries],
+            }, mod_dir / f"{b.name}.json")   # written last = complete marker
+            best = {e.operator: e for e in entries if e.rung == 1}
+            msg = "  ".join(f"{op}@{r} err={e.proxy_error:.4f}"
+                            for op, e in best.items() for r in [1])
+            log(f"  [{i:3d}/{len(pending)}] {b.name:16s} {msg} ({time.time() - t1:.1f}s)")
             if device.startswith("cuda"):
                 torch.cuda.empty_cache()
 
-    _atomic_save({k: v.to(torch.int32).contiguous() for k, v in calib.items()},
-                 out / "calibration.safetensors")
-
-    modules = []
-    for h in handles:
-        with open(mod_dir / f"{h.spec.name}.json") as f:
+    # Assemble manifest from per-block sidecars (last writer wins on resume).
+    manifest_blocks = []
+    all_entries: Dict[str, List[BlockEntry]] = {}
+    for b in blocks:
+        with open(mod_dir / f"{b.name}.json", encoding="utf-8") as f:
             side = json.load(f)
-        s = h.spec
-        modules.append({"name": s.name, "hf_path": h.hf_path, "block_type": s.block_type,
-                        "d_out": s.d_out, "d_in": s.d_in, "allowed_ops": list(s.allowed_ops),
-                        "default_op": s.default_op, "file": f"modules/{s.name}.safetensors",
-                        "entries": side["entries"]})
-    manifest = {**config, "status": "complete",
-                "created": _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds"),
-                "modules": modules}
+        ents = [BlockEntry(**d) for d in side["entries"]]
+        all_entries[b.name] = ents
+        manifest_blocks.append({
+            "name": b.name, "block_type": b.block_type, "layer": b.layer,
+            "matrices": list(b.matrices), "dense_macs": b.dense_macs,
+            "file": f"modules/{b.name}.safetensors",
+            "entries": [e.__dict__ for e in ents],
+        })
+
+    switch_table = _switch_table(cfg, all_entries)
+    import dataclasses
+    dims = dataclasses.replace(contract.QWEN25_05B, layers=len(adapter.layers))
+    attn_saved = 1 - contract.attention_prune_macs(cfg.attention_rungs[-1], dims) / dims.attention_block
+    mlp_saved = 1 - contract.mlp_prune_macs(cfg.mlp_rungs[-1], dims) / dims.mlp_block
+    max_r = contract.max_whole_reduction(attn_saved, mlp_saved, dims)
+    manifest = {
+        **build_meta,
+        "status": "complete",
+        "created": _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds"),
+        "accounting": {**build_meta["accounting"], "max_whole_reduction": max_r},
+        "ladder": {
+            "mlp_prune": cfg.ladder["mlp_prune"],
+            "attention_prune": cfg.ladder["attention_prune"],
+            "svd": {**cfg.ladder["svd"], "ranks": {
+                "attention": cfg.svd_ranks("attention"), "mlp": cfg.svd_ranks("mlp")}},
+        },
+        "switch_table": switch_table,
+        "blocks": manifest_blocks,
+        "splits": split_meta,
+        "written_bytes": sum(p.stat().st_size for p in mod_dir.glob("*.safetensors")),
+    }
     _atomic_json(manifest, out / "manifest.json")
     log(f"Wrote {out / 'manifest.json'}")
     return HybridDatabase(out_dir)
 
 
+def _switch_table(cfg: Config, entries: Dict[str, List[BlockEntry]]) -> List[dict]:
+    by_type: Dict[Tuple[str, int], Dict[str, List[int]]] = {}
+    for name, ents in entries.items():
+        btype = "attention" if name.endswith(".attention") else "mlp"
+        for e in ents:
+            if e.rung == 0:
+                continue
+            by_type.setdefault((btype, e.rung), {}).setdefault(e.operator, []).append(e.actual_macs)
+    out = []
+    for (btype, rung), ops in sorted(by_type.items()):
+        if "prune" in ops and "svd" in ops:
+            deltas = [abs(p - s) for p, s in zip(sorted(ops["prune"]), sorted(ops["svd"]))]
+            delta = max(deltas)
+        else:
+            delta = None
+        block_macs = (contract.ATTENTION_BLOCK if btype == "attention" else contract.MLP_BLOCK)
+        out.append({"block_type": btype, "rung": rung, "max_pair_delta": delta,
+                    "pair_delta_fraction": None if delta is None else delta / block_macs,
+                    "pairing_ok": delta is not None and delta / block_macs <= 0.001})
+    return out
+
+
 # =============================================================================
-# Read
+# Read access
 # =============================================================================
 
 class HybridDatabase:
-    """Read access to a database on disk.
-
-    `specs` / `ladders` / `grid` plug straight into algorithm.SearchProblem.
-    Payload tensors are read lazily from the safetensors files, or kept in memory
-    on a device after `preload(device)` (much faster for the search)."""
-
-    def __init__(self, path: str):
+    def __init__(self, path: str | Path):
         self.path = Path(path)
         mf = self.path / "manifest.json"
         if not mf.exists():
-            raise FileNotFoundError(f"{mf} not found - build the database first "
-                                    "(`python database.py build ...`); an interrupted build can be continued with --resume.")
-        with open(mf) as f:
-            self.manifest: dict = json.load(f)
+            raise FileNotFoundError(f"{mf} not found; build the database first")
+        with open(mf, encoding="utf-8") as f:
+            self.manifest = json.load(f)
         if self.manifest.get("format_version") != FORMAT_VERSION:
-            raise ValueError(f"unsupported database format {self.manifest.get('format_version')}")
-        g = self.manifest["grid"]
-        self.grid = LevelGrid(step=g["step"], max_level=g["max_level"])
-        self.specs: List[ModuleSpec] = []
-        self.ladders: List[Dict[Tuple[str, int], DBEntry]] = []
-        self.hf_paths: List[str] = []
-        self.index: Dict[str, int] = {}
-        for i, m in enumerate(self.manifest["modules"]):
-            spec = ModuleSpec(m["name"], m["block_type"], m["d_out"], m["d_in"],
-                              tuple(m["allowed_ops"]), m["default_op"])
-            ladder = build_module_ladder(spec, self.grid)
-            for d in m["entries"]:
-                e = ladder[(d["operator"], d["level"])]
-                if e.param != d["param"] or e.actual_macs != d["actual_macs"]:
-                    raise ValueError(f"{spec.name}: stored ladder disagrees with the current ladder "
-                                     f"definition at {d['operator']}@{d['level']}")
-                e.proxy_error = d["proxy_error"]
-            self.specs.append(spec)
-            self.ladders.append(ladder)
-            self.hf_paths.append(m["hf_path"])
-            self.index[spec.name] = i
-        self._store: Optional[Dict[str, Dict[str, torch.Tensor]]] = None
+            raise ValueError(f"unsupported database format {self.manifest.get('format_version')}; "
+                             f"version {FORMAT_VERSION} is required (v1 databases are rejected)")
+        self.blocks: List[BlockSpec] = []
+        self.entries_by_block: Dict[str, List[BlockEntry]] = {}
+        self.entries: Dict[Tuple[str, str, int], BlockEntry] = {}
+        for mb in self.manifest["blocks"]:
+            b = BlockSpec(mb["name"], mb["block_type"], tuple(mb["matrices"]),
+                          mb["dense_macs"], int(mb["layer"]))
+            self.blocks.append(b)
+            ents = [BlockEntry(**d) for d in mb["entries"]]
+            self.entries_by_block[b.name] = ents
+            for e in ents:
+                self.entries[(b.name, e.operator, e.rung)] = e
+        self.index = {b.name: i for i, b in enumerate(self.blocks)}
+        self.switch_table = {(r["block_type"], r["rung"]): r for r in self.manifest["switch_table"]}
+        self._store: Dict[str, dict] = {}
 
-    # -- lookups ------------------------------------------------------------
-    def entry(self, module: str, operator: str, level: int) -> DBEntry:
-        return self.ladders[self.index[module]][(operator, level)]
+    # -- lookups -----------------------------------------------------------
+    @property
+    def build_hash(self) -> str:
+        return self.manifest["build_hash"]
 
-    def _file(self, module: str) -> Path:
-        return self.path / self.manifest["modules"][self.index[module]]["file"]
+    @property
+    def max_whole_reduction(self) -> float:
+        return float(self.manifest["accounting"]["max_whole_reduction"])
 
-    def preload(self, device: str = "cpu") -> None:
-        """Read every payload into memory on `device` (≈ database size)."""
-        self._store = {s.name: load_file(str(self._file(s.name)), device=str(device)) for s in self.specs}
+    def entry(self, block: str, operator: str, rung: int) -> BlockEntry:
+        return self.entries[(block, operator, rung)]
 
-    def _tensor(self, module: str, key: str) -> torch.Tensor:
-        if self._store is not None:
-            return self._store[module][key]
-        with safe_open(str(self._file(module)), framework="pt", device="cpu") as f:
+    def candidates(self, block: str) -> List[BlockEntry]:
+        return self.entries_by_block[block]
+
+    def allowed(self, block: str) -> List[str]:
+        ops = sorted({e.operator for e in self.entries_by_block[block] if e.rung > 0})
+        return ops
+
+    # -- payloads ----------------------------------------------------------
+    def _file(self, block: str) -> Path:
+        return self.path / self.manifest["blocks"][self.index[block]]["file"]
+
+    def preload(self, device: str = "cpu"):
+        self._store = {b.name: load_file(str(self._file(b.name)), device=str(device))
+                       for b in self.blocks}
+
+    def _tensor(self, block: str, key: str) -> torch.Tensor:
+        if block in self._store:
+            return self._store[block][key]
+        with safe_open(str(self._file(block)), framework="pt", device="cpu") as f:
             return f.get_tensor(key)
 
-    def payload(self, module: str, operator: str, level: int) -> Dict[str, torch.Tensor]:
-        """Tensors needed to run `module` with (operator, level).
-           prune -> {'idx': kept input channels, 'weight': (d_out, keep)}
-           svd   -> {'A': (d_out, r), 'B': (r, d_in)}  (slices of the stored full factors)
-           dense -> {}   (use the model's own weights)"""
+    def payload(self, block: str, operator: str, rung: int) -> dict:
         if operator == "dense":
             return {}
-        e = self.entry(module, operator, level)
+        side = self.manifest["blocks"][self.index[block]]
+        btype = side["block_type"]
+        if operator == "prune" and btype == "mlp":
+            return {"idx": self._tensor(block, f"prune.idx.L{rung}"),
+                    "gate_weight": self._tensor(block, f"prune.gate.weight.L{rung}"),
+                    "up_weight": self._tensor(block, f"prune.up.weight.L{rung}"),
+                    "down_weight": self._tensor(block, f"prune.down.weight.L{rung}")}
         if operator == "prune":
-            return {"idx": self._tensor(module, f"prune.idx.L{level}"),
-                    "weight": self._tensor(module, f"prune.weight.L{level}")}
-        r = e.param
-        return {"A": self._tensor(module, "svd.A")[:, :r], "B": self._tensor(module, "svd.B")[:r]}
+            e = self.entry(block, operator, rung)
+            heads = [int(h) for h in self._tensor(block, f"prune.heads.L{rung}").tolist()]
+            return {"heads": heads,
+                    "q_weight": self._tensor(block, f"prune.q.weight.L{rung}"),
+                    "q_bias": self._tensor(block, f"prune.q.bias.L{rung}"),
+                    "o_weight": self._tensor(block, f"prune.o.weight.L{rung}"),
+                    "query_to_kv": list(e.params["query_to_kv"])}
+        e = self.entry(block, operator, rung)
+        rank = int(e.params["rank"])
+        matrices = ("gate_proj", "up_proj", "down_proj") if btype == "mlp" else ("q_proj", "o_proj")
+        out = {}
+        for m in matrices:
+            out[f"{m}.A"] = self._tensor(block, f"svd.{m}.A")[:, :rank]
+            out[f"{m}.B"] = self._tensor(block, f"svd.{m}.B")[:rank]
+        return out
 
-    def load_calibration(self) -> Dict[str, torch.Tensor]:
-        """The exact token windows used at build time (cov / eval / test)."""
+    # -- checks / reports --------------------------------------------------
+    def load_calibration(self) -> dict:
         return load_file(str(self.path / "calibration.safetensors"))
 
-    # -- checks / reports ---------------------------------------------------
     def check_model(self, model: torch.nn.Module) -> None:
-        want = self.manifest["model_config"]
-        have = {k: getattr(model.config, k, None) for k in want}
+        """Refuse a checkpoint whose structural dimensions differ from the build."""
+        dims = contract.ModelDims.from_config(model.config)
+        want = self.manifest.get("model_dims")
+        if want is None:
+            return
+        have = {"hidden": dims.hidden, "intermediate": dims.intermediate, "vocab": dims.vocab,
+                "layers": dims.layers, "q_heads": dims.q_heads, "kv_heads": dims.kv_heads,
+                "head_dim": dims.head_dim}
         bad = {k: (want[k], have[k]) for k in want if want[k] != have[k]}
         if bad:
-            raise ValueError("The loaded model does not match the database "
-                             f"(database vs model): {bad}")
+            raise ValueError(f"model dimensions do not match the database: {bad}")
 
     def size_bytes(self) -> int:
         return sum(p.stat().st_size for p in (self.path / "modules").glob("*.safetensors"))
 
     def summary(self) -> str:
         m = self.manifest
-        c = m["calibration"]
+        acct = m["accounting"]
         return (f"HybridDatabase {self.path}\n"
-                f"  model {m['model_id']} | {len(self.specs)} modules | grid {self.grid.step:g} x "
-                f"{self.grid.max_level} levels | stored as {m['store_dtype']} | {self.size_bytes() / 1e9:.2f} GB\n"
-                f"  calibration: {c.get('source', '?')}, seq_len {c['seq_len']} "
-                f"(cov {c['n_cov']} / eval {c['n_eval']} / test {c['n_test']}) | built {m.get('created', '?')}")
+                f"  model {m['model']['id']} | {len(self.blocks)} blocks | format v{m['format_version']} | "
+                f"build_hash {m['build_hash'][:12]} | {self.size_bytes() / 1e9:.2f} GB\n"
+                f"  whole model {acct['whole_model_macs']:,} | target blocks {acct['target_blocks_macs']:,} | "
+                f"lm_head {acct['lm_head_macs']:,} | max whole reduction {acct['max_whole_reduction']:.4f}")
 
-    def error_table(self, levels: Sequence[int] = (2, 4, 6, 8, 12, 16)) -> str:
-        """Mean stored layer-wise relative error per module kind, operator and level."""
-        levels = [l for l in levels if l <= self.grid.max_level]
-        kinds: Dict[str, List[int]] = {}
-        for i, s in enumerate(self.specs):
-            kinds.setdefault(s.name.partition(".")[2], []).append(i)
-        lines = ["  mean layer-wise relative error (held-out), by MAC-reduction level"]
-        lines.append(f"  {'kind':10s} {'op':6s}" + "".join(f"{f'{l * self.grid.step:.0%}':>9s}" for l in levels))
-        for kind, idxs in kinds.items():
+    def info(self) -> str:
+        lines = [self.summary(), "", "  ladder and actual MACs"]
+        for btype in ("attention", "mlp"):
+            b0 = next(b for b in self.blocks if b.block_type == btype)
+            lines.append(f"  [{btype}] base {b0.dense_macs:,}")
+            lines.append(f"    {'rung':>4} {'prune':>10} {'prune MACs':>12} {'svd':>6} "
+                         f"{'svd MACs':>12} {'delta':>8}")
+            rungs = sorted({e.rung for e in self.entries_by_block[b0.name]})
+            for r in rungs:
+                p = self.entries.get((b0.name, "prune", r))
+                s = self.entries.get((b0.name, "svd", r))
+                sw = self.switch_table.get((btype, r), {})
+                pp = "-" if p is None or r == 0 else str(p.params.get("heads_removed",
+                                                                     p.params.get("channels_removed")))
+                sp = "-" if s is None or r == 0 else str(s.params.get("rank"))
+                pm = "-" if p is None else f"{p.actual_macs:,}"
+                sm = "-" if s is None else f"{s.actual_macs:,}"
+                d = "-" if sw.get("max_pair_delta") is None else f"{sw['max_pair_delta']:,}"
+                lines.append(f"    {r:>4} {pp:>10} {pm:>12} {sp:>6} {sm:>12} {d:>8}")
+        pred = self.manifest["predicted_storage"]
+        lines.append(f"  predicted storage {pred['total_gb']:.3f} GB, written "
+                     f"{self.manifest['written_bytes'] / 1e9:.3f} GB")
+        lines.append("  target conversion: whole-model R -> budget_whole / budget_blocks / required R_block")
+        max_r = self.max_whole_reduction
+        for R in (0.10, 0.20, 0.30, 0.40):
+            if R <= max_r + 1e-12:
+                lines.append(f"    {R:5.0%}  {contract.budget_whole(R):>12,}  "
+                             f"{contract.budget_blocks(R):>12,}  {contract.target_block_reduction(R):8.4%}")
+        return "\n".join(lines)
+
+    def error_table(self) -> str:
+        lines = ["  mean proxy error by block type / operator / rung"]
+        for btype in ("attention", "mlp"):
+            names = [b.name for b in self.blocks if b.block_type == btype]
+            first = self.entries_by_block[names[0]]
+            rungs = sorted({e.rung for e in first})
             for op in ("prune", "svd"):
-                if op not in self.specs[idxs[0]].allowed_ops:
-                    continue
-                vals = [sum(self.ladders[i][(op, l)].proxy_error for i in idxs) / len(idxs) for l in levels]
-                lines.append(f"  {kind:10s} {op:6s}" + "".join(f"{v:9.4f}" for v in vals))
+                vals = []
+                for r in rungs:
+                    es = [self.entries.get((n, op, r)) for n in names]
+                    es = [e for e in es if e is not None]
+                    vals.append("-" if not es else f"{np.mean([e.proxy_error for e in es]):.4f}")
+                lines.append(f"  {btype:9s} {op:5s} " + " ".join(f"{v:>8}" for v in vals))
+            lines.append(f"  {'rungs':>9s} " + " ".join(f"{r:>8}" for r in rungs))
         return "\n".join(lines)
 
 
 # =============================================================================
-# Command line
+# CLI
 # =============================================================================
 
-def _parse_layers(s: Optional[str]) -> Optional[List[int]]:
-    if s is None or s == "all":
-        return None
-    out: List[int] = []
-    for part in s.split(","):
-        if "-" in part:
-            a, b = part.split("-")
-            out.extend(range(int(a), int(b) + 1))
-        else:
-            out.append(int(part))
-    return out
+def parse_args(argv=None):
+    ap = argparse.ArgumentParser(description="Build or inspect an EvoHybrid block database.")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    b = sub.add_parser("build")
+    b.add_argument("--config", required=True)
+    b.add_argument("--out", required=True)
+    b.add_argument("--device", default=None)
+    b.add_argument("--dtype", default=None, help="override model.dtype")
+    g = b.add_mutually_exclusive_group()
+    g.add_argument("--resume", action="store_true")
+    g.add_argument("--overwrite", action="store_true")
+    i = sub.add_parser("info")
+    i.add_argument("--db", required=True)
+    return ap.parse_args(argv)
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="Create / inspect the EvoHybrid-SLM database.",
-                                 formatter_class=argparse.ArgumentDefaultsHelpFormatter)
-    sub = ap.add_subparsers(dest="cmd", required=True)
-
-    b = sub.add_parser("build", help="build the database and write it to disk",
-                       formatter_class=argparse.ArgumentDefaultsHelpFormatter)
-    b.add_argument("--model", default="Qwen/Qwen2.5-0.5B", help="HF model id or local path")
-    b.add_argument("--out", required=True, help="output directory")
-    b.add_argument("--device", default=None, help="default: cuda if available, else cpu")
-    b.add_argument("--dtype", default="bfloat16", choices=list(STORE_DTYPES), help="dtype the model runs in")
-    b.add_argument("--store-dtype", default="bfloat16", choices=list(STORE_DTYPES),
-                   help="dtype of the weights written to disk")
-    b.add_argument("--step", type=float, default=0.05, help="MAC reduction per level")
-    b.add_argument("--max-level", type=int, default=18, help="number of levels (18 x 0.05 = 90%%)")
-    b.add_argument("--calib", default="wikitext2", help="'wikitext2' or the path of a UTF-8 text file")
-    b.add_argument("--seq-len", type=int, default=512)
-    b.add_argument("--n-cov", type=int, default=128, help="sequences used for the Hessians")
-    b.add_argument("--n-eval", type=int, default=32, help="held-out sequences (fitness + errors)")
-    b.add_argument("--n-test", type=int, default=40, help="sequences reserved for the final perplexity report")
-    b.add_argument("--damp", type=float, default=0.01, help="Hessian damping (fraction of mean diagonal)")
-    b.add_argument("--hessian-batch-size", type=int, default=8)
-    b.add_argument("--layers", default="all", help="'all' or e.g. '0-5,11' (debugging)")
-    b.add_argument("--seed", type=int, default=0)
-    g = b.add_mutually_exclusive_group()
-    g.add_argument("--resume", action="store_true", help="continue an interrupted build")
-    g.add_argument("--overwrite", action="store_true", help="replace an existing database")
-
-    i = sub.add_parser("info", help="print a summary of an existing database")
-    i.add_argument("--db", required=True)
-
-    args = ap.parse_args(argv)
+    args = parse_args(argv)
     if args.cmd == "info":
         db = HybridDatabase(args.db)
-        print(db.summary())
+        print(db.info())
         print(db.error_table())
         return
-
-    device = args.device or ("cuda" if torch.cuda.is_available() else "cpu")
-    print(f"Loading tokenizer + calibration data ({args.calib}) ...")
-    tok = qm.load_tokenizer(args.model)
-    calib = qm.load_calibration(tok, args.calib, args.seq_len, args.n_cov, args.n_eval, args.n_test, args.seed)
-    print(f"Loading {args.model} ({args.dtype}) on {device} ...")
-    model = qm.load_model(args.model, device, args.dtype)
-    db = build_database(model, calib, args.out, model_id=args.model,
-                        grid=LevelGrid(args.step, args.max_level), layers=_parse_layers(args.layers),
-                        device=device, store_dtype=args.store_dtype, damp=args.damp,
-                        hessian_batch_size=args.hessian_batch_size, resume=args.resume,
-                        overwrite=args.overwrite,
-                        calib_meta={"source": args.calib, "seed": args.seed})
-    print(db.summary())
-    print(db.error_table())
+    cfg = load_config(args.config)
+    if args.dtype:
+        cfg.raw["model"]["dtype"] = args.dtype
+        cfg.__post_init__()
+    db = build_database(cfg, args.out, device=args.device,
+                        resume=args.resume, overwrite=args.overwrite)
+    print(db.info())
 
 
 if __name__ == "__main__":
