@@ -52,7 +52,7 @@ plain reasoning, named as such. That is what a methodology freeze requires: no "
 | Model scope and geometry | [02](decision_matrix/02_MODEL_SCOPE_AND_GEOMETRY.md) | **yes** | 1.5B/SmolLM stay adviser-gated |
 | MAC accounting | [03](decision_matrix/03_MAC_ACCOUNTING.md) | **yes** | target string (M07), band ≠ matched (M09) |
 | OBS operator | [04](decision_matrix/04_OPERATOR_OBS.md) | **yes** | forward-path reading (C44, wording only) |
-| SVD operator | [05](decision_matrix/05_OPERATOR_SVD.md) | **no** | operator completeness (C53) is blocking |
+| SVD operator | [05](decision_matrix/05_OPERATOR_SVD.md) | **yes** | C53 closed 2026-12-12: under `G = I` no training-free repair exists to add |
 | Candidate ladder | [06](decision_matrix/06_CANDIDATE_LADDER.md) | **no** | rule decided, values not applied (C61–C66, C69) |
 | Database and proxy | [07](decision_matrix/07_DATABASE_AND_PROXY.md) | **yes** | `min_rank` dead field (C57, trivial) |
 | Evolutionary search | [08](decision_matrix/08_SEARCH.md) | yes, modulo intensity and staging | λ/generations unvalidated (E06/E07); mutation intensity (E12) and staged fitness (E14) still open. E11 closed 2026-12-12 |
@@ -80,7 +80,7 @@ in its section file.
 | M09 | Matched budgets need realised-MAC equalisation, not just a 0.5 pp band | **Open** | OWN | **yes** (claims) |
 | C44 | Attention forward path is adapted, not stock HF | **Adviser-gated** | LIT-B + OWN | wording |
 | C52 | Documented √Σ factor split vs code's `UΣ` | Proposed | OWN-E | no |
-| C53 | SVD is SVD-LLM's (W) ablation while OBS is full strength | **Open** | UNSUPPORTED as "the SVD operator" | **yes** |
+| C53 | SVD is SVD-LLM's (W) ablation while OBS is full strength | **Decided** (2026-12-12) | no training-free step is missing: `H̃ = I` ⇒ `δσ_S = 0` | no |
 | C57 | `ladder.svd.min_rank` is a dead field | Open (trivial) | ENG | no |
 | C61 | MLP step 480/640 → `round32(0.10·I)` = 480/896 | Proposed | OWN-E | **yes** (rebuild) |
 | C62 | Cap = largest multiple of Δ keeping ≥30 % (7 steps; 8 if 40 % stays) | **Needs experiment** | OWN + ENG | **yes** |
