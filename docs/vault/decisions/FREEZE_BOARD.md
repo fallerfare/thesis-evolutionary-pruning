@@ -1,7 +1,7 @@
 ---
 
 kanban-plugin: board
-updated: 2026-12-12 21:05
+updated: 2026-12-13 01:40
 
 ---
 
@@ -14,9 +14,9 @@ updated: 2026-12-12 21:05
 - [ ] G3 40 % go/no-go on the recomputed envelope (C69, M13)
 - [ ] G4 independent-rank SVD ablation, SVD-only arm (A06b, C67)
 - [ ] G5 granularity ablation: 5 % vs 10 % MLP step (A06)
-- [ ] G6 2,048 × 32 calibration arm at matched tokens (D13)
 - [ ] G7 KL-backed confirmation of the cross-type split: 20 gens, λ=16, alone on the GPU (E11, R10)
-- [ ] Grid run once F3 and the rebuild are done (42 runs, 24.7–66.1 h)
+- [ ] Re-run 6.1 at seeds 0–2 on current (post-E11) code, both arms (E14, D05)
+- [ ] Grid run once F6 and the rebuild are done (42 runs, 24.7–66.1 h)
 
 
 ## Ready
@@ -29,13 +29,12 @@ updated: 2026-12-12 21:05
 
 ## In progress
 
-- [ ] F5 whole-stream 2,048 test; decouple the three context knobs (V13, D07, D15)
-- [ ] F4 calibration criterion wording: 1 % Frobenius → error drift (D11, D12)
-- [ ] F3 staged vs flat fitness, experiment 6.1: flat arm done (0.384 KL, 200 gens), staged at gen 80 (E14, D05)
+- [ ] 6.4 paired bootstrap on the pilot grid (V10, V11) — the last unrun validation experiment
 
 
 ## Blocked
 
+- [ ] F4 calibration criterion wording: drafted in `validation_experiments_audit` §VIII, awaiting adviser signature (D11, D12)
 - [ ] Adviser pack: the ten approval items in one document (M07, E10, C44, D02, D10, V05, S02)
 - [ ] One budget string everywhere: 10/20/30 (+40 conditional) (M07)
 
@@ -43,6 +42,9 @@ updated: 2026-12-12 21:05
 ## Done
 
 - [x] F1 cross-type budget mutation; attention/MLP split reported as searched (E11, R10) — 2026-12-12, `probe_20_cross_type_split`
+- [x] F3 staged vs flat fitness, experiment 6.1: 24/48 blocks differ, held-out +0.0137 [0.0108, 0.0165], 3.77× cost — adopted provisionally, rule in audit §VIII (E14, D05)
+- [x] F5 whole-stream 2,048 test; contexts decoupled (`test_seq_len`), DB v3 stores 146 × 2,048, production path verified — signature pending (V13, D07, D15)
+- [x] G6 2,048 × 32 calibration arm at matched tokens: residuals 2.8–15.5 % apart, not more stable — keep 512 (D13)
 - [ ] F2 SVD completeness: SVD-Surgeon repair, or bound the (W) gap (C53, C54)
 - [x] Decision register revision 3: 178 rows across 16 files (2026-12-12)
 - [x] Audit synthesis: C1 covariance fix, H1 executed-error proxy, ladder rule defined

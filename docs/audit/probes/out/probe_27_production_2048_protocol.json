@@ -1,0 +1,47 @@
+{
+  "experiment": "F5 close-out",
+  "config": "configs/qwen05_probe.json",
+  "db": "outputs/databases/qwen05_probe_v3",
+  "build_hash": "dd101fe7ef195965c489c3a50acf2d68d04accc99da040100217dbe1d18d4afe",
+  "old_build_hash": "5f62dc2100d29b1f7728a4661d44456f3b02753f84501964209d64b9d2ef19fc",
+  "context_len": 2048,
+  "batch_size": 1,
+  "n_windows": 146,
+  "checks": {
+    "test_windows": [
+      146,
+      2048
+    ],
+    "old_test_windows": [
+      40,
+      512
+    ],
+    "cov_identical": true,
+    "diag_identical": true,
+    "fitness_identical": true,
+    "test_prefix_identical": true,
+    "test_prefix_tokens": 20480
+  },
+  "results": {
+    "dense": {
+      "kl": 0.0,
+      "ppl": 13.076255521474769,
+      "dense_ppl": 13.076255521474769,
+      "n_tokens": 298862,
+      "context_len": 2048,
+      "n_windows": 146
+    },
+    "searched_staged_20": {
+      "kl": 0.3714952255265259,
+      "ppl": 18.48106321232191,
+      "dense_ppl": 13.076255521474769,
+      "n_tokens": 298862,
+      "context_len": 2048,
+      "n_windows": 146
+    }
+  },
+  "timing": {
+    "dense": 110.37729050000053,
+    "searched_staged_20": 113.69232919999922
+  }
+}

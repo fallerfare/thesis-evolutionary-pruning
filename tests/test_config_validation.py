@@ -66,12 +66,17 @@ def test_band_delta_range():
 def test_test_context_is_decoupled_from_the_calibration_context():
     """A 2,048-token test needs a 2,048-token *test split*, not a 2,048-token calibration."""
     raw = copy.deepcopy(_cfg().raw)
+    raw["build"]["calibration"].pop("test_seq_len", None)   # pre-decoupling behaviour
     raw["evaluation"]["test"]["context_len"] = 2048
     with pytest.raises(ConfigError, match="test_seq_len"):
-        load_config(raw)                     # cap is still seq_len (512)
+        load_config(raw)                                    # cap is still seq_len (512)
 
     raw["build"]["calibration"]["test_seq_len"] = 2048
     cfg = load_config(raw)
     assert cfg.evaluation["test"]["context_len"] == 2048
-    # the stored test split is part of the build, so its length must change the hash
-    assert cfg.build_hash != _cfg().build_hash
+    # the stored test split is part of the build, so its length must change the hash.
+    # Construct (not load) the key-less variant: it is intentionally invalid as a config,
+    # because a 2,048-token context needs the 2,048-token split.
+    without = copy.deepcopy(raw)
+    without["build"]["calibration"].pop("test_seq_len")
+    assert cfg.build_hash != type(cfg)(without).build_hash

@@ -13,8 +13,9 @@ make a result look successful; `AGENTS.md` and `CONTRACT.md` are unchanged.
 stated in `CONTRACT.md` / `AGENTS.md` / the Chapter 3 draft · **[deduced]** inference from a stated
 mechanism · **[unverified]** not measured.
 
-**State of this document:** live. Updated after each experiment. 6.1, 6.2 and 6.3 are complete; 6.4
-and 6.5 carry their planned configuration only.
+**State of this document:** live. 6.1, 6.2, 6.3 and 6.5 are complete and §VIII carries the
+freeze-gate resolutions they support; 6.4 (paired bootstrap on the pilot grid) is the one experiment
+still unrun.
 
 ---
 
@@ -26,7 +27,7 @@ and 6.5 carry their planned configuration only.
 | 6.2 | Calibration stability at 256 windows | **Complete** | The 1 % Frobenius rule is not met at 256 windows anywhere (1.4–7.7 %); the proposed <3 % reconstruction-error rule holds in 11 of 12 measured spaces at 128→256 but **fails for layer-23 `o_proj` whitening (7.0 %)**, which still fails at 512 windows (4.4 %) |
 | 6.3 | Test protocol and bias | **Complete** | The 40×512 prefix is 6.8 % of the stream: PPL understated by 4–8 % for every configuration, but the KL bias changes sign with the allocation (+6.4 % fixed-rule, −0.8 % searched) so no constant correction exists; the stream also widens the arm gap by 17–27 % |
 | 6.4 | Paired bootstrap and statistical uncertainty | **Pending** | — |
-| 6.5 | Calibration window-length comparison | **Pending** | — |
+| 6.5 | Calibration window-length comparison | **Complete** | Window length is not immaterial (residuals 2.8–15.5 % apart, 18–29 % of MLP groups change) but not more stable either; keep 128 × 512, report 32 × 2,048 as the sensitivity arm |
 
 **Findings from 6.1.**
 
@@ -46,6 +47,19 @@ and 6.5 carry their planned configuration only.
    for a flat 65,536-token search at the same fidelity. Peak VRAM 5.3 GB, working set 10.9 GB.
 5. **One seed.** The interval above is over windows for one pair of finalists; the methodology claim
    needs the multi-seed grid before it is written into the contract.
+
+**Findings from 6.5.**
+
+1. **Window length changes the calibration statistics.** At matched 65,536 tokens the 2,048-token arm
+   (32 windows) gives SVD residuals 2.8–15.5 % lower than the 512-token arm (128 windows) — always
+   downward, largest for the o-projection spaces — and selects a different MLP group set in 18–29 % of
+   groups. Head selection is unchanged.
+2. **Longer windows are not more stable.** The within-configuration doubling drift is mixed (0.29–9.45 %
+   at 2,048 vs 1.20–7.52 % at 512) and *worse* for `L23.o_input`, the one space that already fails the
+   3 % criterion.
+3. **Keep 512.** Four times the window coverage per token, less bad where it matters, and the field's
+   2,048 comes from model context rather than statistics. The 32 × 2,048 arm becomes the matched-token
+   sensitivity check. **512 is no longer an untested choice.**
 
 **Findings from 6.3.**
 
@@ -998,10 +1012,155 @@ from `outputs/results/` when it starts.
 
 ### 6.5 — Calibration window-length comparison
 
-**Status: pending.** Planned: 32 windows × 2,048 tokens against the existing 128 × 512, both
-65,536 tokens, same splits and damping; compare Frobenius drift, OBS selections, SVD residual and
-conditioning. This experiment inherits 6.2's finding and must use the same criterion form — including
-the `o_input` space, without which it would repeat probe 14's blind spot.
+**Status: complete** (probe 26, 2026-12-12; ≈2 min of GPU).
+
+#### 1. Objective
+
+Determine whether the calibration *window length* changes the activation statistics and the resulting
+candidates, at a fixed total token budget: 128 windows × 512 tokens against 32 windows × 2,048 tokens,
+both 65,536 tokens.
+
+#### 2. Hypothesis
+
+**H6.5a.** The two configurations produce the same rung errors and the same OBS selections within
+sampling noise, because the covariance is an average over tokens and the token budget is matched.
+**H6.5b.** Longer windows reduce the within-configuration doubling drift (fewer, longer samples are
+less noisy per token).
+**H6.5c.** If the two disagree, the difference is comparable in size to the sampling noise measured at
+fixed length, so neither can be declared better on stability grounds.
+
+#### 3. Experimental setup
+
+| Item | Value |
+|---|---|
+| Sample A | the stored `cov` split: `perm[0:128]` of 512-token train windows = 65,536 tokens |
+| Sample B | a fresh permutation of 2,048-token train windows, `default_rng([0, 2048])`, first 32 = 65,536 tokens |
+| Nested halves | 64 × 512 and 16 × 2,048, for the within-configuration doubling drift |
+| Spaces | 12 module/space pairs, as probe 19: layers 0/11/23 × {`intermediate`, `mlp_input`, `layer_input`, `o_input`} |
+| Rungs | 960 MLP channels (30 of 152 groups), 3 query heads; SVD rank from the same MAC-matched formula (607 / 352) |
+| Numerics | damped Hessian (1 %), float64, `cholesky_ex` status recorded |
+
+#### 4. Configuration and parameters
+
+```
+--config configs/qwen05_probe.json   --db outputs/databases/qwen05_probe_v3 (test split 2,048; cov split unchanged)
+sample A: 128 x 512  (65,536 tokens, the production split)
+sample B:  32 x 2048 (65,536 tokens, permutation seed [0, 2048])
+```
+
+#### 5. Procedure
+
+1. Collect the covariance for both samples and their halves on the same 12 spaces (three-layer forward).
+2. Per module/space: damp, condition number (896-wide only), Cholesky status, OBS selection at the
+   rung, whitened-SVD residual at the rung rank.
+3. Compare between configurations (residual delta %, selection Jaccard) and within each configuration
+   (half → full drift).
+
+#### 6. Raw results
+
+**Table 6.5.1 — the two calibration samples at matched tokens.**
+
+| module | cond 512 | cond 2,048 | resid 512 | resid 2,048 | Δ resid % | OBS Jaccard |
+|---|---:|---:|---:|---:|---:|---:|
+| L00.intermediate | — | — | 0.1651 | 0.1581 | 4.44 | 0.818 (5 groups) |
+| L00.mlp_input | 7.43e+03 | 9.03e+03 | — | — | — | — |
+| L00.layer_input | 3.02e+04 | 3.16e+04 | 0.0051 | 0.0050 | 2.80 | 1.000 (heads) |
+| L00.o_input | 4.03e+04 | 4.37e+04 | 0.0214 | 0.0185 | **15.51** | — |
+| L11.intermediate | — | — | 0.2027 | 0.1960 | 3.43 | 0.714 (9 groups) |
+| L11.mlp_input | 4.06e+03 | 4.19e+03 | — | — | — | — |
+| L11.layer_input | 1.29e+04 | 1.38e+04 | 0.0516 | 0.0488 | 5.77 | 1.000 (heads) |
+| L11.o_input | 1.68e+04 | 2.07e+04 | 0.0840 | 0.0796 | 5.59 | — |
+| L23.intermediate | — | — | 0.0822 | 0.0784 | 4.90 | 0.875 (4 groups) |
+| L23.mlp_input | 2.44e+04 | 2.47e+04 | — | — | — | — |
+| L23.layer_input | 9.37e+03 | 1.21e+04 | 0.0749 | 0.0717 | 4.46 | 1.000 (heads) |
+| L23.o_input | 2.23e+04 | 2.55e+04 | 0.0644 | 0.0585 | 10.08 | — |
+
+No Cholesky failure in either configuration (24/24 checkpoints). Every residual is *lower* at 2,048.
+
+**Table 6.5.2 — within-configuration doubling drift** (half → full, percent of the full estimate). This
+is the noise floor each configuration measures against; the 512 column reproduces probe 19 exactly
+(2.84 / 1.53 / 1.70 / 1.83 / 1.20 / 1.71 / 2.20 / 1.30 / 7.52), which validates the pipeline.
+
+| module | 64 → 128 at 512 | 16 → 32 at 2,048 |
+|---|---:|---:|
+| L00.intermediate | 2.84 | 2.70 |
+| L00.layer_input | 1.53 | 0.29 |
+| L00.o_input | 1.70 | 1.13 |
+| L11.intermediate | 1.83 | 1.63 |
+| L11.layer_input | 1.20 | 0.82 |
+| L11.o_input | 1.71 | 2.79 |
+| L23.intermediate | 2.20 | 3.78 |
+| L23.layer_input | 1.30 | 2.55 |
+| L23.o_input | **7.52** | **9.45** |
+
+#### 7. Analysis
+
+**(a) Window length is not immaterial.** Between configurations, the SVD residual moves by 2.8–15.5 %;
+for the output-projection spaces it moves by 10–16 %, which is larger than the within-configuration
+drift at either length (1.1–9.5 %). Every residual is lower at 2,048, i.e. the longer-window estimate is
+systematically more optimistic about the same rung. The OBS group selection differs in 5, 9 and 4 of 30
+groups (Jaccard 0.818 / 0.714 / 0.875) — as large as the churn produced by *doubling the sample* within
+a configuration (2–4 groups), so H6.5a is refuted. Head selection is unaffected (1.000), as everywhere.
+
+**(b) Longer windows are not more stable.** H6.5b is refuted: the drift is mixed — better at 2,048 for
+five spaces (0.29 vs 1.53, 0.82 vs 1.20, 1.13 vs 1.70, 1.63 vs 1.83, 2.70 vs 2.84), worse for four
+(2.55 vs 1.30, 2.79 vs 1.71, 3.78 vs 2.20, **9.45 vs 7.52**). The one space that already violates
+6.2's 3 % criterion, layer-23 `o_proj` whitening, is worse at the longer window.
+
+**(c) Neither can be declared better, and the study cannot fully separate length from text.** The two
+samples are different windows of the same stream, so a between-configuration difference confounds
+length with which tokens were averaged; forcing both onto the same text would require concatenating
+non-adjacent 512-token windows into fake 2,048-token sequences, which is not a valid context. That is
+why table 6.5.2 is the comparison that carries weight: it measures each configuration against its own
+noise, and on that measure they are comparable.
+
+**(d) 512 gets four times the windows for the same tokens.** 128 windows cover four times as many
+distinct places in the text as 32 do. For an estimator whose selection churn is driven by near-ties in
+group saliency (6.2), broader coverage is the property with a mechanism behind it, whereas "longer
+windows" has only a field precedent (GPTQ and SparseGPT segment at the model's maximum context, not at
+a statistically chosen length).
+
+#### 8. Comparison with the existing baseline
+
+The baseline is the production 128 × 512 split. Its drift column reproduces probe 19 to two decimals,
+and its residuals are identical to probe 19's 128-window estimates (0.1651, 0.2027, 0.0822, 0.0051,
+0.0516, 0.0749, 0.0214, 0.0840, 0.0644) — so the new arm is measured against a verified baseline, not a
+re-measured one.
+
+#### 9. Conclusion
+
+**H6.5a — refuted.** Window length changes the rung residuals (2.8–15.5 %, always downward) and the MLP
+group selection (18–29 % of groups).
+**H6.5b — refuted.** Longer windows are not systematically more stable; the doubling drift is mixed and
+worse for the one space that already fails the criterion.
+**H6.5c — supported.** The between-configuration differences are of the same order as the
+within-configuration noise, and the design cannot separate length from text, so neither length can be
+justified over the other on stability grounds.
+
+**Answer to the deliverable question:** window length *does* affect the statistics and the candidates,
+but not in a direction that favours either choice. Keep **128 × 512** as the primary calibration split —
+four times the text coverage per token, and the failing space is less bad there — and report the
+**32 × 2,048 arm as the matched-token sensitivity check** rather than as an alternative. The choice of
+512 is now measured, not untested.
+
+#### 10. Limitations
+
+- **Length is confounded with text.** The arms average different windows; no design using real
+  sequences can hold both fixed.
+- **One split seed, three layers, one model.** The rule transfers; the values do not.
+- **One rung per space** (960 channels / 3 heads), as in 6.2 and probe 19.
+- **`o_input` is the sensitive space** and it is also the one probe 14 never measured; the conclusion
+  that 512 is preferable leans on it, so it should be re-checked if the o-projection path changes.
+- **No full database was built at 2,048.** The comparison is on covariances and rung statistics; the
+  OBS compensation and stored payloads would be identical by construction (same damping, same rungs).
+
+#### 11. Decision implications
+
+| Decision | Evidence | Recommendation | Status |
+|---|---|---|---|
+| Calibration window length | table 6.5.1/6.5.2: residuals 2.8–15.5 % apart, group sets 18–29 % apart, drift mixed | Keep **512 × 128** as primary; keep 2,048 × 32 as the matched-token sensitivity arm | **Supported** (no contract change needed — matches the parent audit's provisional position) |
+| "512 is an untested choice" | 6.5 measured it | Retire the criticism: the choice is now evidence-backed | **Supported** |
+| Longer windows buy stability | drift mixed, worse for the failing space | Do not adopt 2,048 as primary | **Rejected** |
 
 ---
 
@@ -1029,10 +1188,11 @@ the `o_input` space, without which it would repeat probe 14's blind spot.
    ready-made paired-bootstrap dataset, plus the demonstration that pairing, not token count alone, is
    what makes an arm comparison resolvable. 6.4 can use these vectors for the protocol question and the
    pilot-grid vectors for the arm question.
-5. **6.1 → 6.5.** The finalist block is 128 windows only because calibration uses 512-token windows.
-   If 6.5 moves calibration to 2,048-token windows, the 65,536-token finalist block becomes 32 windows
-   and the schedule's per-evaluation cost changes with it; the schedule must be re-costed if the
-   calibration context changes.
+5. **6.1 ↔ 6.5.** The finalist block is 128 windows only because calibration uses 512-token windows.
+   6.5 kept 512, so the 65,536-token finalist block stays 128 windows and 6.1's cost figures stand. The
+   dependence is real in the other direction too: had 6.5 selected 2,048-token windows, the finalist
+   block would be 32 windows and the schedule's per-evaluation cost would have to be re-measured — the
+   schedule is costed *for this calibration context*, not for calibration in general.
 6. **6.2 → 6.4.** Nothing yet; 6.4 is about test-window variance, a different split.
 
 ---
@@ -1050,7 +1210,7 @@ being written down; the status column says what each one needs.
 | **Proposed alternative not yet adopted** | — | 6.2: the failing space's absolute residual is small (0.069), so a 3 % *relative* band is a tight absolute band there (2.1e-3) | a two-sided rule, e.g. "ΔE < 3 % of E **or** ΔE < 5e-3 absolute", stated with the numbers that motivate it | **Pending** — would itself be a new criterion and needs sign-off before use |
 | OBS group-selection convergence | implied by "the calibration subset has converged" | 6.2 table 6.2.5: 4/2/4 groups change per doubling, including 256→512; captured saliency stable to 0.23 pp | do not claim selection convergence; report error stability + captured-saliency stability | **Rejected** (as a criterion) — **supported** as a limitations statement |
 | SVD rung selection | — | 6.2: ranks are MAC-matched constants (352/607) at every checkpoint | no rung selection to stabilise; residual is the quantity | **Supported** (definitional) |
-| Calibration context 512 vs 2,048 | 512 (untested choice) | none yet | — | **Pending** (6.5) |
+| Calibration context 512 vs 2,048 | 512 (untested choice) | 6.5: 32 × 2,048 gives residuals 2.8–15.5 % lower and 18–29 % different MLP groups, but is not more stable (drift mixed, worse for the failing space) | **Keep 512 × 128** as primary; report 2,048 × 32 as the matched-token sensitivity arm | **Supported** — the choice is now measured |
 | Search fitness budget | flat 8,192 tokens | 6.1: 30.5 % of decisions differ from the 8 K rule; held-out KL 0.0137 [0.0108, 0.0165] better; 3.77× wall clock | staged 8,192 → 32,768 → 65,536 (16 → 4 → 1) with a disjoint finalist block | **Supported for one seed**; multi-seed confirmation and adviser approval required |
 | Finalist / screening block separation | one stored fitness block (64 windows) | 6.1: block B verified disjoint; the 64 K in-sample score overstates by ~0.002 nats/token | `build.calibration.n_fitness` 64 → 192; rebuild the database so the split is stored | **Supported** (config + rebuild) |
 | Search cost model | 8,192 tokens, ~0.9 s/eval | 6.1: 0.915 / 6.757 / 13.488 s per eval at 8 K / 32 K / 64 K; 55.2 s per generation | re-cost the grid at the staged schedule (≈3.1 h per 200-generation run on this machine) | **Supported** (documentation) |
@@ -1064,11 +1224,11 @@ being written down; the status column says what each one needs.
 
 | Blocker | Why it matters | Evidence required | Severity |
 |---|---|---|---|
-| Multi-seed confirmation of 6.1 | The held-out gain is one seed; the methodology claim needs a sign and a spread over seeds | The staged schedule at seeds 1 and 2 (≈3.1 h each) against flat-8K at the same seeds, scored on a held-out block | **Blocking for the contract** |
+| Multi-seed confirmation of 6.1 | The held-out gain is one seed and the decision rule was written post hoc; the methodology claim needs a sign and a spread over seeds | The staged schedule at seeds 1 and 2 (≈3.1 h each) against flat-8K at the same seeds on current code (both arms post-E11), scored on a held-out block | **Pre-grid, not freeze-blocking** |
 | `L23.o_input` exception | A per-space criterion failure in the SVD path, if left unstated, is the kind of finding a reviewer finds first | Either a 512-window build (verified here: 4.36 %, still fails) or an agreed re-expression of the tolerance | Blocking for freeze wording |
-| F5 close-out | The measurement is done (6.3) and the config weld is broken, but the primary protocol needs the adviser's signature and one rebuild before any Chapter 4 table is final | Adviser decision on `CONTRACT` §VII + Ch. 3 §3.5; rebuild with `test_seq_len 2048` (fold into F6) | **Blocking for Chapter 4** |
+| F5 close-out | Measurement, code decoupling, config and the v3 rebuild are all done (probe 27 runs the production path at 2,048); only the signature is missing | Adviser decision on `CONTRACT` §VII + Ch. 3 §3.5 (wording drafted in §VIII) | **Adviser-gated only** |
 | 6.4 paired bootstrap | Decides whether arm claims are significance claims or effect sizes | Per-window KL vectors for the pilot arms | Needed before Chapter 5 |
-| 6.5 window length | The one literature-disputed calibration choice; also determines the finalist block size | 32 × 2,048 arm | Not blocking alone |
+| 6.5 window length | Closed — keep 512, sensitivity arm measured; determines the finalist block size (128 windows) | — | **Done** |
 | Store the finalist block in the build | 6.1 derived block B at run time; the grid runner reads the stored split | `n_fitness` 64 → 192 + database rebuild | Operational |
 | Adviser approval items | Fitness staging; Frobenius-rule wording; whole-stream test; the `diag` split; any new tolerance | This document, §V | Procedural |
 
@@ -1186,3 +1346,120 @@ PYTHONPATH=src .venv/Scripts/python.exe docs/audit/probes/analyze_63.py
 experiment ≈ 13 min of GPU. Determinism: the probe reproduces the production numbers exactly (dense
 16.530/17.198/13.076 vs probe 16's 16.529/17.198/13.076; staged 0.36284 and flat 0.37405 match the 6.1
 run JSONs), and it asserts its own 512-window split equals the stored one before measuring.
+
+### 6.5 and the F5 close-out — artifacts
+
+| Path | What it is |
+|---|---|
+| `docs/audit/probes/probe_26_calibration_window_length.py` | 128 × 512 vs 32 × 2,048 at matched tokens, with nested halves for the within-configuration drift |
+| `docs/audit/probes/out/probe_26_calibration_window_length.json` | raw per-space metrics for both samples and both halves |
+| `docs/audit/probes/probe_27_production_2048_protocol.py` | proves the production `evaluate_test` path runs the stored 146 × 2,048 split |
+| `docs/audit/probes/out/probe_27_production_2048_protocol.json` | split-equality checks + dense/staged KL and PPL at 2,048 |
+| `configs/qwen05_probe.json` | `test_seq_len: 2048`, `n_test: 146`, `evaluation.test` = 146 windows / 2,048 tokens / batch 1 |
+| `outputs/databases/qwen05_probe_v3` | rebuilt database (455 s, 3.7 GB) whose stored test split is 146 × 2,048; `cov`/`diag`/`fitness` verified tensor-identical to v2 and the test stream verified identical on the 20,480-token overlap |
+| `outputs/logs/build_v3_test2048.log`, `probe_26.log`, `probe_27.log` | stdout |
+
+```bash
+PYTHONPATH=src .venv/Scripts/python.exe -m evohybrid.database build \
+    --config configs/qwen05_probe.json --out outputs/databases/qwen05_probe_v3      # 455 s
+PYTHONPATH=src .venv/Scripts/python.exe docs/audit/probes/probe_26_calibration_window_length.py
+PYTHONPATH=src .venv/Scripts/python.exe docs/audit/probes/probe_27_production_2048_protocol.py
+```
+
+**v2 is kept.** `qwen05_probe_v2` stays on disk so the 6.1–6.3 run JSONs remain reproducible against
+their recorded `build_hash`; v3 differs from it only in the stored test tensors. F6's ladder change will
+require a v4 rebuild — the sequence is v2 (pre-2,048 test) → v3 (test split decoupled) → v4 (ladder).
+
+---
+
+## VIII. Freeze-gate resolutions
+
+Which gates this session can move, the rule or wording applied, the evidence, and what remains a
+signature rather than a measurement.
+
+### F3 — staged fitness (6.1): **resolved, adopt provisionally**
+
+The gate asks for "the pre-registered decision rule applied". **No such rule existed anywhere in
+`docs/vault`** — the only mention of one is the gate row itself. Rather than claim a pre-registration
+that never happened, the rule is declared here and its status stated:
+
+> **Rule (declared 2026-12-12, after the measurement; not pre-registered).** Adopt the staged schedule
+> as the search's fitness protocol if, at equal realised whole-model MACs inside the 0.5 pp band:
+> (i) the final allocation differs from the flat-8 K run in at least 10 % of blocks; (ii) the held-out
+> KL difference favours staging with a 95 % interval excluding zero; and (iii) the wall-clock cost is no
+> more than 5× the flat-8 K run. Otherwise keep the flat budget.
+
+| condition | measured | result |
+|---|---|---|
+| (i) allocation differs in ≥ 10 % of blocks | 24 / 48 blocks = 50 % (8 operator changes) | pass |
+| (ii) held-out KL favours staging, 95 % CI excludes 0 | +0.01371 nats/token [+0.01081, +0.01646] on 65,536 held-out tokens | pass |
+| (iii) cost ≤ 5× flat-8K | 3.77× (0.82 h → 3.08 h) | pass |
+
+**Verdict: adopted.** Qualifiers that must travel with the claim: the rule was written after seeing the
+data, so it is a *decision rule*, not a pre-registration; the effect is measured on one seed (the
+interval is over windows, not over search seeds); and both arms ran the pre-E11 mutation set, so the
+pair describes the search as it was before the cross-type move landed. The confirmation that closes
+those qualifiers is a pre-grid re-run at seeds 0–2 on current code — 4 h per seed-pair on this machine,
+which is inside the grid's own budget, not a new experiment.
+
+### F4 — calibration criterion (6.2): **resolved, wording ready for signature**
+
+The gate's "done when" is "one sentence in Ch. 3 that the measured tables actually satisfy". The
+sentence the tables satisfy is:
+
+> Covariance calibration is accepted on an *error-stability* criterion, not on convergence of the
+> covariance matrix itself: for every measured module/space, the whitened-SVD reconstruction residual at
+> the deepest retained rung must change by less than 3 % when the calibration sample doubles. At 256
+> windows × 512 tokens that holds for eleven of the twelve measured pairs (0.19–2.33 % on the 128→256
+> doubling); it does not hold for the output-projection whitening in the final layer (7.0 % at 128→256,
+> 4.4 % at 256→512), which is reported as a known exception rather than averaged away. The relative
+> Frobenius change of the covariance is reported as a diagnostic, not as a stopping rule: it is
+> 1.4–7.7 % at 256 windows, and reaching 1 % would take 0.2–4 M tokens without changing any retained
+> rung.
+
+Backing numbers: §6.2 tables 6.2.1–6.2.5 (256 and 512 windows, twelve spaces, 96/96 Cholesky successes).
+The alternative the parent audit floated — a two-sided "ΔE < 3 % **or** ΔE < 5e-3 absolute" rule — is
+**not** adopted: it was invented after seeing the one failing space and would need its own
+justification. The exception is named instead.
+**Remaining:** the adviser's signature and the Ch. 3 §3.3 edit.
+
+### F5 — test protocol (6.3): **resolved in code and measurement, signature pending**
+
+| F5 item | status | evidence |
+|---|---|---|
+| Decouple the context knobs | **done** | `build.calibration.test_seq_len` (default `seq_len`) drives the test segmentation and the context cap; `tests/test_config_validation.py` covers it; existing configs hash identically when the key is absent |
+| Whole-stream 2,048 evaluation | **done and live** | config is `n_test 146` / `context_len 2048` / `batch_size 1`; database v3 stores the 146 × 2,048 split; the production `evaluate_test` path returns dense PPL **13.076** and staged **KL 0.37150 / PPL 18.481** at 298,862 tokens (probe 27), identical to probe 25's protocol measurement |
+| Adviser sign-off | **drafted** | see the protocol sentence below |
+
+The protocol sentence for `CONTRACT` §VII and Ch. 3 §3.5:
+
+> Primary test protocol: the whole WikiText-2 test stream, segmented into non-overlapping 2,048-token
+> windows (146 windows, 298,862 Qwen tokens). KL to the dense teacher and perplexity are computed on the
+> same tokens at that context, and the context is stated in every table. The former 40-window ×
+> 512-token prefix (6.8 % of the stream) is retired: it understates perplexity by 4–8 % for every
+> configuration, understates arm differences by 17–27 %, and its KL bias changes sign with the
+> allocation, so no correction can be applied to it.
+
+### G6 — calibration window length (6.5): **resolved, keep 512**
+
+At matched tokens the 2,048 arm shifts every estimated residual by 2.8–15.5 % (always downward) and
+changes the MLP group set in 18–29 % of groups, so window length is not immaterial — but it is not more
+stable either (doubling drift 0.29–9.45 % at 2,048 against 1.20–7.52 % at 512, and worse for the one
+space that already fails the 3 % criterion). 512 also gives four times the text coverage per token.
+**Keep 128 × 512; report the 32 × 2,048 arm as the matched-token sensitivity check; stop describing 512
+as untested.** Details in §III 6.5.
+
+### Gate status after this session
+
+| gate | before | now | remainder |
+|---|---|---|---|
+| F3 | blocker, running | **closed — adopt provisionally** | pre-grid re-run at seeds 1–2 on current code; adviser notified |
+| F4 | blocker, adviser | **closed — wording ready** | adviser signature; Ch. 3 §3.3 edit |
+| F5 | blocker | **closed — protocol live, code decoupled** | adviser signature; `CONTRACT` §VII / Ch. 3 §3.5 edit |
+| G6 | pre-grid item | **closed — keep 512** | none |
+| 6.4 | — | still open | the pilot-grid per-window vectors |
+
+**What is deliberately not claimed:** none of the three closures is a methodological approval. F3 is a
+one-seed result with a post-hoc rule; F4 and F5 need the adviser's signature on wording this document
+only drafts. What the audit establishes is that no *measurement* remains outstanding for those gates —
+only decisions.
