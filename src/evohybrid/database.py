@@ -679,6 +679,8 @@ def measure_block_errors(cfg, db, *, model=None, device: str | None = None,
             errors[f"{b.name}|{e.operator}|{e.rung}"] = block_output_rel_error(y, dense[b.name])
             e.proxy_error_block = errors[f"{b.name}|{e.operator}|{e.rung}"]
             n += 1
+            if n % 64 == 0:
+                log(f"  {n} candidates measured, {time.time() - t0:.0f}s")
     compressor.set_dense()
     meta = {
         "method": BLOCK_ERROR_METHOD,

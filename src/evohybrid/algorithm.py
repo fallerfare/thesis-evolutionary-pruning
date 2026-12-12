@@ -461,7 +461,7 @@ def evolve(problem: SearchProblem, fitness_fn: FitnessFn, *, generations: int = 
     stale = 0
     t0 = time.time()
     if log_every:
-        print(f"  gen   0  fitness {parent_fit:.5f}  (uniform start)")
+        print(f"  gen   0  fitness {parent_fit:.5f}  (initial parent)")
 
     gen = 0
     for gen in range(1, generations + 1):
@@ -558,7 +558,7 @@ def allocation_dict(problem: SearchProblem, ch: Chromosome) -> dict:
         "per_block": [
             {"block": b.name, "block_type": b.block_type, "operator": e.operator,
              "rung": e.rung, "actual_macs": e.actual_macs, "params": e.params,
-             "proxy_error": e.proxy_error,
+             "proxy_error": e.proxy_error, "proxy_error_block": e.proxy_error_block,
              "block_reduction": e.block_reduction}
             for b, e in zip(problem.blocks, ents)
         ],

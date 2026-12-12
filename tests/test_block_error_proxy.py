@@ -189,6 +189,7 @@ def test_stored_block_errors_match_a_fresh_forward():
     checked = 0
     for b in db.blocks[:2] + db.blocks[-2:]:
         i = db.index[b.name]
+        compressor.set_dense()          # the reference must be the truly dense block
         dense = _capture_block_outputs(model, db.blocks, ids, 2, device, only=b.name)[b.name]
         for e in db.candidates(b.name):
             if e.operator == "dense":
