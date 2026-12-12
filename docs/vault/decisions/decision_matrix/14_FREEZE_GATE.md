@@ -6,6 +6,9 @@ methodological change with a re-proposal. This file is the checklist that decide
 Freeze scope = everything in files 01–13 with status *Locked*, *Decided*, *Supported* or *Proposed*. Rows marked
 *Open*, *Needs experiment*, *Adviser-gated* are **outside** the freeze until they close.
 
+**Board view:** [`../FREEZE_BOARD.md`](../FREEZE_BOARD.md) carries the items below as an Obsidian Kanban file
+(cards named by decision ID). It is a view; this file is the source.
+
 ---
 
 ## 1. Blocking items (nothing else starts until these land)

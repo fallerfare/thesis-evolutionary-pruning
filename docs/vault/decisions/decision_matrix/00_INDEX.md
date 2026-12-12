@@ -102,4 +102,5 @@ A row may carry two classes when the *direction* is published and the *value* is
 | Baselines | **No** | The "uniform" arm is neither uniform nor operator-neutral (H4), and arm comparison has no realised-MAC equalisation (H5). |
 | Reproducibility | **Yes** | Hashes, per-run JSON, versions, seeds, determinism probes. Stronger than the papers it follows. |
 
-The freeze gate with deadlines and blocking experiments is [14_FREEZE_GATE.md](14_FREEZE_GATE.md).
+The freeze gate with deadlines and blocking experiments is [14_FREEZE_GATE.md](14_FREEZE_GATE.md);
+a board view of its items is [`../FREEZE_BOARD.md`](../FREEZE_BOARD.md) (Obsidian Kanban, cards named by ID).
