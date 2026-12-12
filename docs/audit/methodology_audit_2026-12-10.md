@@ -734,11 +734,13 @@ Executed block-output error, mean over the 24 blocks of each type, `diag` 8,192 
 - The executed error is measured with one block compressed at a time (dense prefix). It is a *local* diagnostic;
   it says nothing about interaction between blocks, and it is not a substitute for the model-level KL used as
   fitness.
-- **Known flake, not fixed here:** `tests/test_attention_d1.py::test_uneven_pruned_equivalence` failed for 3 of
-  5 parametrisations on one full slow run and then passed 80/80 on the two runs after (it asserts
-  `atol=1e-5, rtol=0` on bf16 logits). It is unrelated to this pass — the D1 mechanism is unchanged — but the
-  D1 gate cannot be called *stable* until that tolerance is understood, so do not quote "the D1 gates pass"
-  without noting it.
+- **Known flake, now diagnosed (not a code defect):** `tests/test_attention_d1.py::test_uneven_pruned_equivalence`
+  failed for 3 of 5 parametrisations on one full slow run and passed 80/80 twice after. Cause: the input ids
+  were drawn unseeded *and* the `atol=1e-5` bound on final logits sits below the bf16 noise floor of a 23-layer
+  cascade (a 1-ulp layer-0 block change becomes 0.24–1.09 in the logits). The head-removal identity itself is
+  exact — bitwise in float64. Fixed in a separate test-only change: seeded inputs, and the assertion moved to
+  the layer-0 block output (≤ 1e-3, measured floor 6.1e-5, smallest structural signal 4.9e-2). Full evidence,
+  including negative controls, in `docs/audit/d1_tolerance_investigation_2026-12-12.md`.
 
 ---
 
