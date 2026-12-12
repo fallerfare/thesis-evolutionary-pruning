@@ -20,7 +20,7 @@ from .config import load_config
 from .database import HybridDatabase
 
 SEARCHING = {"hybrid", "prune", "svd", "fixed_operator", "random"}
-STATIC = {"fixed_rule", "uniform"}
+STATIC = {"fixed_rule", "uniform", "uniform_prune", "uniform_svd"}
 
 
 def parse_args(argv=None):
@@ -51,7 +51,8 @@ def main(argv=None):
         raise SystemExit("config build_hash does not match the database")
     out = Path(args.out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    arms = args.arms or ["hybrid", "prune", "svd", "fixed_rule", "uniform", "random"]
+    arms = args.arms or ["hybrid", "prune", "svd", "fixed_rule",
+                         "uniform_prune", "uniform_svd", "random"]
     targets = args.targets or [float(t) for t in cfg.search["targets"]]
     seeds = args.seeds or [int(s) for s in cfg.search["seeds"]]
 

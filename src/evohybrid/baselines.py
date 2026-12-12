@@ -31,7 +31,8 @@ def _row(problem: SearchProblem, ch, label: str, fitness, model, compressor, db,
         # the attention/MLP split as searched (E11, R10): a static arm's own split
         # is the reference the searched arms are compared against
         "per_type": problem.per_type(ch),
-        "search_budget": 0 if label in {"dense", "fixed_rule", "uniform"} else
+        "search_budget": 0 if (label == "dense" or label == "fixed_rule"
+                               or label.startswith("uniform")) else
                           (1 + int(cfg.search["lambda"]) * int(cfg.search["generations"])),
         "kl_fitness": float(fitness(entries)) if fitness is not None and label != "dense" else
                       (float(fitness.noise_floor) if fitness is not None else None),
@@ -91,8 +92,13 @@ def main(argv=None):
                      db, splits, cfg, evaluate_test=not args.no_test))
     rows.append(_row(problem, problem.fixed_rule_allocation(), "fixed_rule", fitness, model,
                      compressor, db, splits, cfg, evaluate_test=not args.no_test))
-    rows.append(_row(problem, problem.uniform_allocation(), "uniform", fitness, model, compressor,
-                     db, splits, cfg, evaluate_test=not args.no_test))
+    # The uniform-level arm as an operator-neutral *pair*: same common compression
+    # level, one operator everywhere.  Reporting only one of them would put a
+    # thumb on the scale (audit F-a/F-b).  Neither row reads a local error.
+    for rule in ("prune", "svd"):
+        rows.append(_row(problem, problem.uniform_allocation(operator_rule=rule),
+                         f"uniform_{rule}", fitness, model,
+                         compressor, db, splits, cfg, evaluate_test=not args.no_test))
     for path in args.results:
         with open(path, encoding="utf-8") as f:
             res = json.load(f)

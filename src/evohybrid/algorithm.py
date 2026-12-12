@@ -29,7 +29,14 @@ DENSE, PRUNE, SVD = 0, 1, 2
 OP_NAMES = {DENSE: "dense", PRUNE: "prune", SVD: "svd"}
 OP_CODES = {"dense": DENSE, "prune": PRUNE, "svd": SVD}
 FitnessFn = Callable[[Sequence[BlockEntry]], float]
-INIT_MODES = {"uniform", "proxy", "fixed", "random"}
+INIT_MODES = {"uniform", "fixed", "random"}
+# Operator-assignment rules for the *unsearched* arms and for any block that a
+# mutation or the band repair raises out of the dense state.  These are declared
+# rules only: no rule may read a measured error, so the search's only objective
+# is the model-level KL fitness.  "proxy" was retired for that reason -- it
+# ranked operators by a local reconstruction error that is not comparable across
+# operators (see docs/audit/probes/out/probe_22_operator_local_errors.json).
+OPERATOR_RULES = {"prune", "svd", "fixed_rule", "alternate"}
 
 
 class InfeasibleTarget(RuntimeError):
@@ -73,7 +80,7 @@ class SearchProblem:
                  operator_filter: Optional[Sequence[str]] = None, p_op_switch: float = 0.3,
                  p_cross_type: float = 0.3,
                  fixed_operators: Optional[Dict[str, str]] = None,
-                 repair: bool = True, operator_rule: str = "proxy",
+                 repair: bool = True, operator_rule: str = "alternate",
                  init_mode: str = "uniform", init_restarts: int = 1,
                  dims: contract.ModelDims | None = None):
         self.blocks = list(blocks)
@@ -91,8 +98,9 @@ class SearchProblem:
             raise ValueError(f"p_cross_type must be in [0, 1]; got {p_cross_type}")
         self.p_cross_type = float(p_cross_type)
         self.repair = bool(repair)
-        if operator_rule not in {"proxy", "fixed_rule"}:
-            raise ValueError("operator_rule must be 'proxy' or 'fixed_rule'")
+        if operator_rule not in OPERATOR_RULES:
+            raise ValueError(f"operator_rule must be one of {sorted(OPERATOR_RULES)}; "
+                             f"got {operator_rule!r}")
         self.operator_rule = operator_rule
         if init_mode not in INIT_MODES:
             raise ValueError(f"init_mode must be one of {sorted(INIT_MODES)}")
@@ -118,6 +126,11 @@ class SearchProblem:
         self._by_type = {"attention": [], "mlp": []}
         for i, b in enumerate(self.blocks):
             self._by_type[b.block_type].append(i)
+        # position of each block inside its own type, used by the "alternate" rule
+        self._type_pos = [0] * self.N
+        for idx in self._by_type.values():
+            for pos, i in enumerate(idx):
+                self._type_pos[i] = pos
         for t, idx in self._by_type.items():
             if len(idx) < 2:
                 raise ValueError(f"need at least two blocks of type {t} for level swaps")
@@ -194,24 +207,46 @@ class SearchProblem:
         return out
 
     # -- uniform allocation ------------------------------------------------
-    def _best_op(self, i: int, rung: int) -> int:
-        """Lower local error at this rung, preferring the executed block error.
+    def _operator_for(self, i: int, rule: Optional[str] = None,
+                      per_type_fixed: Optional[Dict[str, str]] = None) -> int:
+        """Operator for block ``i`` from a *declared* rule.
 
-        ``proxy_error_block`` (audit H1) is the executed block-output error and
-        is the only locally comparable number across the two operators; the
-        analytic ``proxy_error`` counts non-functional matrix errors for
-        structured removal.  Databases without the measurement fall back.
+        This never reads ``proxy_error`` or ``proxy_error_block``.  Those are
+        stored diagnostics: the analytic residual is a matrix-space quantity that
+        is not comparable across operators, and the executed block error is a
+        single-block quantity that mis-ranks the operators at rung 2 (probe 22).
+        Using either to place operators made the arms depend on a derived file
+        that is outside ``build_hash`` (probe 24 / audit F-b).
+
+        Rules (``OPERATOR_RULES``):
+
+        * ``prune`` / ``svd`` -- that operator in every block where it exists;
+        * ``fixed_rule`` (or an explicit ``per_type_fixed`` map) -- SVD in
+          attention, prune in MLP;
+        * ``alternate`` -- deterministic 50/50 inside each block type by block
+          position, so neither operator is favoured and the arm is reproducible.
+
+        Single-operator arms (prune-only, SVD-only, fixed-operator) return their
+        only allowed operator for every rule, so the rule has no effect there.
         """
-        if rung == 0:
-            return DENSE
+        allowed = self.allowed[i]
+        if len(allowed) == 1:
+            return allowed[0]
+        rule = self.operator_rule if rule is None else rule
+        if per_type_fixed is not None:
+            code = OP_CODES[per_type_fixed[self.blocks[i].block_type]]
+            return code if code in allowed else allowed[0]
+        if rule in ("prune", "svd"):
+            code = OP_CODES[rule]
+            return code if code in allowed else allowed[0]
+        if rule == "fixed_rule":
+            code = OP_CODES["svd" if self.blocks[i].block_type == "attention" else "prune"]
+            return code if code in allowed else allowed[0]
+        if rule == "alternate":
+            return allowed[self._type_pos[i] % len(allowed)]
+        raise ValueError(f"unknown operator rule {rule!r}")
 
-        def score(op: int) -> float:
-            e = self.entry(i, op, rung)
-            return e.proxy_error if e.proxy_error_block is None else e.proxy_error_block
-
-        return min(self.allowed[i], key=score)
-
-    def _snap(self, rho: float, operator_rule: str = "proxy",
+    def _snap(self, rho: float, operator_rule: Optional[str] = None,
               per_type_fixed: Optional[Dict[str, str]] = None) -> Chromosome:
         rungs = np.zeros(self.N, dtype=np.int64)
         ops = np.zeros(self.N, dtype=np.int8)
@@ -225,10 +260,8 @@ class SearchProblem:
             rungs[i] = best_r
             if best_r == 0:
                 ops[i] = DENSE
-            elif operator_rule == "fixed":
-                ops[i] = OP_CODES[per_type_fixed[b.block_type]]
             else:
-                ops[i] = self._best_op(i, best_r)
+                ops[i] = self._operator_for(i, operator_rule, per_type_fixed)
         return Chromosome(rungs, ops)
 
     def _rho_candidates(self) -> List[float]:
@@ -263,7 +296,7 @@ class SearchProblem:
                     was_dense = cand.rungs[i] == 0
                     cand.rungs[i] += 1
                     if was_dense:
-                        cand.ops[i] = self._best_op(i, int(cand.rungs[i]))
+                        cand.ops[i] = self._operator_for(i)
                     new = self.cost(cand)
                     if new < self.budget_lo:
                         continue
@@ -296,9 +329,11 @@ class SearchProblem:
                            per_type_fixed: Optional[Dict[str, str]] = None,
                            repair: Optional[bool] = None) -> Chromosome:
         operator_rule = self.operator_rule if operator_rule is None else operator_rule
+        if operator_rule not in OPERATOR_RULES:
+            raise ValueError(f"operator_rule must be one of {sorted(OPERATOR_RULES)}; "
+                             f"got {operator_rule!r}")
         repair = self.repair if repair is None else repair
-        if operator_rule == "fixed_rule":
-            operator_rule = "fixed"
+        if operator_rule == "fixed_rule" and per_type_fixed is None:
             per_type_fixed = {"attention": "svd", "mlp": "prune"}
         best = None
         nearest = None
@@ -331,14 +366,23 @@ class SearchProblem:
         return repaired
 
     def fixed_rule_allocation(self) -> Chromosome:
-        return self.uniform_allocation("fixed", {"attention": "svd", "mlp": "prune"})
+        return self.uniform_allocation("fixed_rule")
 
     def fixed_operator_allocation(self) -> Chromosome:
-        return self.uniform_allocation("fixed", {"attention": "svd", "mlp": "prune"})
+        return self.uniform_allocation("fixed_rule")
 
     # -- mutations ---------------------------------------------------------
-    def _choose_op_after_raise(self, i: int, rung: int) -> int:
-        return self._best_op(i, rung)
+    def _choose_op_after_raise(self, i: int, rng) -> int:
+        """Operator for a block raised out of dense during a mutation.
+
+        Uniformly random among the block's allowed operators: no measured error
+        enters a search decision.  A wrongly-operated child simply loses the
+        (1+lambda) comparison, which costs at most one evaluation.
+        """
+        allowed = self.allowed[i]
+        if len(allowed) == 1:
+            return allowed[0]
+        return int(rng.choice(allowed))
 
     def _level_swap(self, parent: Chromosome, rng) -> Optional[Chromosome]:
         btype = "attention" if rng.random() < 0.5 else "mlp"
@@ -354,7 +398,7 @@ class SearchProblem:
         was_dense = child.rungs[a] == 0
         child.rungs[a] += 1
         if was_dense:
-            child.ops[a] = self._choose_op_after_raise(a, int(child.rungs[a]))
+            child.ops[a] = self._choose_op_after_raise(a, rng)
         child.rungs[b] -= 1
         if child.rungs[b] == 0:
             child.ops[b] = DENSE
@@ -386,7 +430,7 @@ class SearchProblem:
         was_dense = child.rungs[a] == 0
         child.rungs[a] += 1
         if was_dense:
-            child.ops[a] = self._choose_op_after_raise(a, int(child.rungs[a]))
+            child.ops[a] = self._choose_op_after_raise(a, rng)
         child.rungs[b] -= 1
         if child.rungs[b] == 0:
             child.ops[b] = DENSE
@@ -483,7 +527,7 @@ class SearchProblem:
         if mode == "random":
             return self.random_allocation(rng)
         if mode == "fixed":
-            return self.uniform_allocation("fixed", {"attention": "svd", "mlp": "prune"})
+            return self.uniform_allocation("fixed_rule")
         return self.uniform_allocation(operator_rule=self.operator_rule, repair=self.repair)
 
     def start_chromosome(self, rng, fitness: Optional[FitnessFn] = None
@@ -659,9 +703,10 @@ def evolve_staged(problem: SearchProblem, stages: Sequence[FitnessFn], survivors
         # flat 8K search would have decided at this generation
         parent_screen = caches[0].get(parent.key())
         finalist_screen = caches[0].get(kids[finalist].key())
-        accepted = fin_fit <= parent_fit
+        prev_fit = parent_fit
+        accepted = fin_fit <= prev_fit
         if accepted:
-            improved = fin_fit < parent_fit - 1e-12
+            improved = fin_fit < prev_fit - 1e-12
             parent, parent_fit = kids[finalist], fin_fit
             stale = 0 if improved else stale + 1
         else:
@@ -669,7 +714,7 @@ def evolve_staged(problem: SearchProblem, stages: Sequence[FitnessFn], survivors
         history.append(parent_fit)
         records.append({"generation": gen, "stages": stage_rows,
                         "finalist": int(finalist), "finalist_fitness": fin_fit,
-                        "parent_fitness": parent_fit, "accepted": bool(accepted),
+                        "parent_fitness": prev_fit, "accepted": bool(accepted),
                         "improved": bool(accepted and improved), "stale": stale,
                         "finalist_fitness_screen": finalist_screen,
                         "parent_fitness_screen": parent_screen,
@@ -811,7 +856,8 @@ def result_to_dict(problem: SearchProblem, res: SearchResult, meta: dict,
 # CLI
 # =============================================================================
 
-STRATEGIES = ("hybrid", "prune", "svd", "fixed_rule", "uniform", "fixed_operator", "random")
+STRATEGIES = ("hybrid", "prune", "svd", "fixed_rule", "uniform", "uniform_prune",
+              "uniform_svd", "fixed_operator", "random")
 
 
 def parse_args(argv=None):
@@ -843,7 +889,7 @@ def build_problem(cfg, db, target: float, strategy: str, **kwargs) -> SearchProb
     delta = float(cfg.search["budget_band_delta"])
     kwargs.setdefault("dims", db.dims)
     kwargs.setdefault("repair", bool(cfg.search.get("allocation_repair", True)))
-    kwargs.setdefault("operator_rule", cfg.search.get("uniform_operator_rule", "proxy"))
+    kwargs.setdefault("operator_rule", cfg.search.get("uniform_operator_rule", "alternate"))
     kwargs.setdefault("init_mode", cfg.search.get("init", "uniform"))
     kwargs.setdefault("init_restarts", int(cfg.search.get("init_restarts", 1) or 1))
     kwargs.setdefault("p_cross_type", float(cfg.search.get("p_cross_type", 0.3)))
@@ -888,18 +934,28 @@ def run(cfg, db, target: float, strategy: str, seed: int = 0, *,
         "p_op_switch": p_op_switch,
         "p_cross_type": problem.p_cross_type,
         "allocation_repair": problem.repair,
-        "uniform_operator_rule": ("fixed_rule" if strategy in {"fixed_rule", "fixed_operator"}
-                                  else problem.operator_rule),
+        "uniform_operator_rule": (
+            "fixed_rule" if strategy in {"fixed_rule", "fixed_operator"}
+            else strategy.split("_", 1)[1] if strategy.startswith("uniform_")
+            else problem.operator_rule),
         "noise_floor": getattr(fitness, "noise_floor", None),
         "versions": ev.versions(),
     }
     if holder is not None:
         holder["problem"] = problem
         holder["meta"] = meta
-    if strategy in {"fixed_rule", "uniform"}:
-        ch = (problem.fixed_rule_allocation() if strategy == "fixed_rule"
-              else problem.uniform_allocation(operator_rule=problem.operator_rule,
-                                              repair=problem.repair))
+    if strategy == "fixed_rule" or strategy == "uniform" or strategy.startswith("uniform_"):
+        if strategy == "fixed_rule":
+            ch = problem.fixed_rule_allocation()
+        elif strategy == "uniform":
+            ch = problem.uniform_allocation(operator_rule=problem.operator_rule,
+                                            repair=problem.repair)
+        else:
+            # uniform_prune / uniform_svd: the operator-neutral pair.  One operator
+            # in every block at one common level isolates allocation from operator
+            # placement, which a mixed or locally-chosen assignment cannot do.
+            rule = strategy.split("_", 1)[1]
+            ch = problem.uniform_allocation(operator_rule=rule, repair=problem.repair)
         fit = float(fitness(problem.entries(ch))) if fitness is not None else float("nan")
         res = SearchResult(ch, fit, [fit], 1 if fitness is not None else 0, 0, [])
         meta["init_per_type"] = problem.per_type(ch)

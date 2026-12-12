@@ -141,7 +141,7 @@
       "cache_device": "cpu"
     },
     "allocation_repair": true,
-    "uniform_operator_rule": "proxy",
+    "uniform_operator_rule": "alternate",
     "init": "random",
     "init_restarts": 3
   },

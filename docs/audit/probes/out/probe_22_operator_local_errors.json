@@ -1,0 +1,1114 @@
+{
+  "purpose": "F2 part 2: analytic vs executed local error, all blocks, from the stored database",
+  "build_hash": "5f62dc2100d29b1f7728a4661d44456f3b02753f84501964209d64b9d2ef19fc",
+  "config": "configs\\qwen05_probe.json",
+  "database": "outputs\\databases\\qwen05_probe_v2",
+  "no_model_used": true,
+  "block_error_meta": {
+    "method": "executed_block_output_relative_l2",
+    "definition": "with one candidate applied to one block (dense prefix), ||y_cand - y_dense||_F / ||y_dense||_F of that block's output",
+    "split": "diag",
+    "n_windows": 16,
+    "context_len": 512,
+    "tokens": 8192,
+    "batch_size": 4,
+    "device": "cuda",
+    "build_hash": "5f62dc2100d29b1f7728a4661d44456f3b02753f84501964209d64b9d2ef19fc",
+    "created": "2026-12-12T03:28:32+00:00",
+    "elapsed_s": 285.1
+  },
+  "attention_rung1": [
+    {
+      "block": "L00.attention",
+      "type": "attention",
+      "reduction": 0.0625,
+      "analytic": {
+        "prune": 0.016007353360691923,
+        "svd": 8.984523321942106e-05,
+        "winner": "svd",
+        "ratio_prune_over_svd": 178.16586130505755
+      },
+      "executed": {
+        "prune": 0.017441470999379375,
+        "svd": 0.014419958262010462,
+        "winner": "svd",
+        "ratio_prune_over_svd": 1.2095368573520162
+      }
+    },
+    {
+      "block": "L01.attention",
+      "type": "attention",
+      "reduction": 0.0625,
+      "analytic": {
+        "prune": 0.044973233532800805,
+        "svd": 0.0029322659465833567,
+        "winner": "svd",
+        "ratio_prune_over_svd": 15.337365147661012
+      },
+      "executed": {
+        "prune": 0.03729174254034104,
+        "svd": 0.04363889626471156,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.8545528354826167
+      }
+    },
+    {
+      "block": "L02.attention",
+      "type": "attention",
+      "reduction": 0.0625,
+      "analytic": {
+        "prune": 0.01727307992405258,
+        "svd": 0.006049449322745204,
+        "winner": "svd",
+        "ratio_prune_over_svd": 2.855314426572328
+      },
+      "executed": {
+        "prune": 0.06015329121459795,
+        "svd": 0.09448477417564524,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.6366453403674779
+      }
+    },
+    {
+      "block": "L03.attention",
+      "type": "attention",
+      "reduction": 0.0625,
+      "analytic": {
+        "prune": 0.016497408418217674,
+        "svd": 0.0043964461219729856,
+        "winner": "svd",
+        "ratio_prune_over_svd": 3.7524418497397987
+      },
+      "executed": {
+        "prune": 0.07715649167758033,
+        "svd": 0.09563356684863025,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.8067929935072314
+      }
+    },
+    {
+      "block": "L04.attention",
+      "type": "attention",
+      "reduction": 0.0625,
+      "analytic": {
+        "prune": 0.039439366810256615,
+        "svd": 0.007145957759348676,
+        "winner": "svd",
+        "ratio_prune_over_svd": 5.519115580925481
+      },
+      "executed": {
+        "prune": 0.07698789910165892,
+        "svd": 0.11467234766267502,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.6713728346098725
+      }
+    },
+    {
+      "block": "L05.attention",
+      "type": "attention",
+      "reduction": 0.0625,
+      "analytic": {
+        "prune": 0.028867261891718954,
+        "svd": 0.010755452938610688,
+        "winner": "svd",
+        "ratio_prune_over_svd": 2.6839652459534467
+      },
+      "executed": {
+        "prune": 0.11704394409196332,
+        "svd": 0.14631574261761898,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.7999408812614616
+      }
+    },
+    {
+      "block": "L06.attention",
+      "type": "attention",
+      "reduction": 0.0625,
+      "analytic": {
+        "prune": 0.02548304945230484,
+        "svd": 0.00507856291369535,
+        "winner": "svd",
+        "ratio_prune_over_svd": 5.017767798757548
+      },
+      "executed": {
+        "prune": 0.07668470741340569,
+        "svd": 0.09839621448451025,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.7793461142296035
+      }
+    },
+    {
+      "block": "L07.attention",
+      "type": "attention",
+      "reduction": 0.0625,
+      "analytic": {
+        "prune": 0.049177587730810046,
+        "svd": 0.011575746932066977,
+        "winner": "svd",
+        "ratio_prune_over_svd": 4.248329547925668
+      },
+      "executed": {
+        "prune": 0.1248652354521683,
+        "svd": 0.16334770481613647,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.7644137736291802
+      }
+    },
+    {
+      "block": "L08.attention",
+      "type": "attention",
+      "reduction": 0.0625,
+      "analytic": {
+        "prune": 0.012332997866906226,
+        "svd": 0.005074503147625364,
+        "winner": "svd",
+        "ratio_prune_over_svd": 2.4303853023871915
+      },
+      "executed": {
+        "prune": 0.07606520740889895,
+        "svd": 0.09776130450517226,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.7780707079750001
+      }
+    },
+    {
+      "block": "L09.attention",
+      "type": "attention",
+      "reduction": 0.0625,
+      "analytic": {
+        "prune": 0.05774682663559361,
+        "svd": 0.0046700211823917925,
+        "winner": "svd",
+        "ratio_prune_over_svd": 12.36543141459972
+      },
+      "executed": {
+        "prune": 0.014016689423457048,
+        "svd": 0.11124162404390486,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.12600220056051087
+      }
+    },
+    {
+      "block": "L10.attention",
+      "type": "attention",
+      "reduction": 0.0625,
+      "analytic": {
+        "prune": 0.03257809058413841,
+        "svd": 0.007672606036067009,
+        "winner": "svd",
+        "ratio_prune_over_svd": 4.246026764699884
+      },
+      "executed": {
+        "prune": 0.07952957626849559,
+        "svd": 0.1226340743213037,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.648511245415581
+      }
+    },
+    {
+      "block": "L11.attention",
+      "type": "attention",
+      "reduction": 0.0625,
+      "analytic": {
+        "prune": 0.05107519587841125,
+        "svd": 0.0019012551711057313,
+        "winner": "svd",
+        "ratio_prune_over_svd": 26.86393528581803
+      },
+      "executed": {
+        "prune": 0.005862412218074244,
+        "svd": 0.07194268369177696,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.08148726065308455
+      }
+    },
+    {
+      "block": "L12.attention",
+      "type": "attention",
+      "reduction": 0.0625,
+      "analytic": {
+        "prune": 0.021571072924416512,
+        "svd": 0.0070108744548633695,
+        "winner": "svd",
+        "ratio_prune_over_svd": 3.0768020541935233
+      },
+      "executed": {
+        "prune": 0.06359680685995901,
+        "svd": 0.1123338768705305,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.5661409419106669
+      }
+    },
+    {
+      "block": "L13.attention",
+      "type": "attention",
+      "reduction": 0.0625,
+      "analytic": {
+        "prune": 0.04502786649391055,
+        "svd": 0.007551197180873714,
+        "winner": "svd",
+        "ratio_prune_over_svd": 5.963010290336583
+      },
+      "executed": {
+        "prune": 0.09715367958408645,
+        "svd": 0.13109050696517371,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.7411191079602498
+      }
+    },
+    {
+      "block": "L14.attention",
+      "type": "attention",
+      "reduction": 0.0625,
+      "analytic": {
+        "prune": 0.030581330880522728,
+        "svd": 0.008303504990180954,
+        "winner": "svd",
+        "ratio_prune_over_svd": 3.6829424341510855
+      },
+      "executed": {
+        "prune": 0.10685371913721532,
+        "svd": 0.12400963978808326,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.8616565560533421
+      }
+    },
+    {
+      "block": "L15.attention",
+      "type": "attention",
+      "reduction": 0.0625,
+      "analytic": {
+        "prune": 0.03504295033053495,
+        "svd": 0.005071614403277636,
+        "winner": "svd",
+        "ratio_prune_over_svd": 6.909624341292138
+      },
+      "executed": {
+        "prune": 0.08796092476684753,
+        "svd": 0.09414969432370232,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.9342667057890089
+      }
+    },
+    {
+      "block": "L16.attention",
+      "type": "attention",
+      "reduction": 0.0625,
+      "analytic": {
+        "prune": 0.033745518667274155,
+        "svd": 0.0028780798602383584,
+        "winner": "svd",
+        "ratio_prune_over_svd": 11.72501122483773
+      },
+      "executed": {
+        "prune": 0.037602680869882936,
+        "svd": 0.07536110819679748,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.4989666655602722
+      }
+    },
+    {
+      "block": "L17.attention",
+      "type": "attention",
+      "reduction": 0.0625,
+      "analytic": {
+        "prune": 0.026065804093377665,
+        "svd": 0.005816549135488458,
+        "winner": "svd",
+        "ratio_prune_over_svd": 4.481317613968498
+      },
+      "executed": {
+        "prune": 0.06203600876469396,
+        "svd": 0.07066749385244295,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.877857772828736
+      }
+    },
+    {
+      "block": "L18.attention",
+      "type": "attention",
+      "reduction": 0.0625,
+      "analytic": {
+        "prune": 0.034519696957431734,
+        "svd": 0.011670761043205857,
+        "winner": "svd",
+        "ratio_prune_over_svd": 2.957793140450545
+      },
+      "executed": {
+        "prune": 0.0824806134320385,
+        "svd": 0.14564727288221666,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.5663038641220537
+      }
+    },
+    {
+      "block": "L19.attention",
+      "type": "attention",
+      "reduction": 0.0625,
+      "analytic": {
+        "prune": 0.03195576282450929,
+        "svd": 0.007658328046090901,
+        "winner": "svd",
+        "ratio_prune_over_svd": 4.172681377996169
+      },
+      "executed": {
+        "prune": 0.09036393938680987,
+        "svd": 0.11266674963500846,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.8020462086600523
+      }
+    },
+    {
+      "block": "L20.attention",
+      "type": "attention",
+      "reduction": 0.0625,
+      "analytic": {
+        "prune": 0.03637345999595709,
+        "svd": 0.004675820775446482,
+        "winner": "svd",
+        "ratio_prune_over_svd": 7.779053505848689
+      },
+      "executed": {
+        "prune": 0.06628872253728754,
+        "svd": 0.07191171587981716,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.921806992452703
+      }
+    },
+    {
+      "block": "L21.attention",
+      "type": "attention",
+      "reduction": 0.0625,
+      "analytic": {
+        "prune": 0.03070432218373753,
+        "svd": 0.004431345849297941,
+        "winner": "svd",
+        "ratio_prune_over_svd": 6.928893213921009
+      },
+      "executed": {
+        "prune": 0.05782566597185365,
+        "svd": 0.08529669997441823,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.6779355589277949
+      }
+    },
+    {
+      "block": "L22.attention",
+      "type": "attention",
+      "reduction": 0.0625,
+      "analytic": {
+        "prune": 0.03280497237574309,
+        "svd": 0.009968578902771696,
+        "winner": "svd",
+        "ratio_prune_over_svd": 3.290837409795883
+      },
+      "executed": {
+        "prune": 0.11520771691632636,
+        "svd": 0.143237663182781,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.804311619977446
+      }
+    },
+    {
+      "block": "L23.attention",
+      "type": "attention",
+      "reduction": 0.0625,
+      "analytic": {
+        "prune": 0.05177255439775763,
+        "svd": 0.0033013912761816755,
+        "winner": "svd",
+        "ratio_prune_over_svd": 15.682041317331144
+      },
+      "executed": {
+        "prune": 0.04361538831947717,
+        "svd": 0.06800169699996118,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.6413867630318412
+      }
+    }
+  ],
+  "mlp_rung1": [
+    {
+      "block": "L00.mlp",
+      "type": "mlp",
+      "reduction": 0.09868421052631582,
+      "analytic": {
+        "prune": 0.07566193491220474,
+        "svd": 0.025779510227342445,
+        "winner": "svd",
+        "ratio_prune_over_svd": 2.93496401773978
+      },
+      "executed": {
+        "prune": 0.11775946889664919,
+        "svd": 0.22036516764507513,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.5343833154535345
+      }
+    },
+    {
+      "block": "L01.mlp",
+      "type": "mlp",
+      "reduction": 0.09868421052631582,
+      "analytic": {
+        "prune": 0.07979421317577362,
+        "svd": 0.03503365504244963,
+        "winner": "svd",
+        "ratio_prune_over_svd": 2.2776445414869917
+      },
+      "executed": {
+        "prune": 0.1949411414001027,
+        "svd": 0.3078066920333044,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.6333232721886705
+      }
+    },
+    {
+      "block": "L02.mlp",
+      "type": "mlp",
+      "reduction": 0.09868421052631582,
+      "analytic": {
+        "prune": 0.06147299396495024,
+        "svd": 0.018881750797542434,
+        "winner": "svd",
+        "ratio_prune_over_svd": 3.2556829408505537
+      },
+      "executed": {
+        "prune": 0.028746449059569013,
+        "svd": 0.04676471668103057,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.6147038002099047
+      }
+    },
+    {
+      "block": "L03.mlp",
+      "type": "mlp",
+      "reduction": 0.09868421052631582,
+      "analytic": {
+        "prune": 0.06749618068958323,
+        "svd": 0.021831483638379723,
+        "winner": "svd",
+        "ratio_prune_over_svd": 3.0916900476211806
+      },
+      "executed": {
+        "prune": 0.02629368226722065,
+        "svd": 0.042907166254299835,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.6128039803743901
+      }
+    },
+    {
+      "block": "L04.mlp",
+      "type": "mlp",
+      "reduction": 0.09868421052631582,
+      "analytic": {
+        "prune": 0.07710691913962364,
+        "svd": 0.035414488054811954,
+        "winner": "svd",
+        "ratio_prune_over_svd": 2.177270472476778
+      },
+      "executed": {
+        "prune": 0.18791793543243665,
+        "svd": 0.31844913829017474,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.590103450872596
+      }
+    },
+    {
+      "block": "L05.mlp",
+      "type": "mlp",
+      "reduction": 0.09868421052631582,
+      "analytic": {
+        "prune": 0.07954657822847366,
+        "svd": 0.025337294675409794,
+        "winner": "svd",
+        "ratio_prune_over_svd": 3.1395055884034355
+      },
+      "executed": {
+        "prune": 0.18460918291741987,
+        "svd": 0.277341091506189,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.665639490761506
+      }
+    },
+    {
+      "block": "L06.mlp",
+      "type": "mlp",
+      "reduction": 0.09868421052631582,
+      "analytic": {
+        "prune": 0.07823475201924641,
+        "svd": 0.029400897522767384,
+        "winner": "svd",
+        "ratio_prune_over_svd": 2.660964753156369
+      },
+      "executed": {
+        "prune": 0.1756379992957616,
+        "svd": 0.29340867948605515,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.5986121460463106
+      }
+    },
+    {
+      "block": "L07.mlp",
+      "type": "mlp",
+      "reduction": 0.09868421052631582,
+      "analytic": {
+        "prune": 0.07535725024839242,
+        "svd": 0.02950153996547063,
+        "winner": "svd",
+        "ratio_prune_over_svd": 2.554349716543357
+      },
+      "executed": {
+        "prune": 0.1705695332788542,
+        "svd": 0.28858634980223796,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.5910519794014577
+      }
+    },
+    {
+      "block": "L08.mlp",
+      "type": "mlp",
+      "reduction": 0.09868421052631582,
+      "analytic": {
+        "prune": 0.0780284156401952,
+        "svd": 0.020228580261270206,
+        "winner": "svd",
+        "ratio_prune_over_svd": 3.857335247080538
+      },
+      "executed": {
+        "prune": 0.17375036377967865,
+        "svd": 0.24663928045406786,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.7044715807628077
+      }
+    },
+    {
+      "block": "L09.mlp",
+      "type": "mlp",
+      "reduction": 0.09868421052631582,
+      "analytic": {
+        "prune": 0.07513946170608203,
+        "svd": 0.022791509206096332,
+        "winner": "svd",
+        "ratio_prune_over_svd": 3.2968181714786806
+      },
+      "executed": {
+        "prune": 0.17759130256670907,
+        "svd": 0.2553721801847063,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.6954214920288512
+      }
+    },
+    {
+      "block": "L10.mlp",
+      "type": "mlp",
+      "reduction": 0.09868421052631582,
+      "analytic": {
+        "prune": 0.07433931902050972,
+        "svd": 0.018980140487353008,
+        "winner": "svd",
+        "ratio_prune_over_svd": 3.9166896088068506
+      },
+      "executed": {
+        "prune": 0.1718349149054618,
+        "svd": 0.24222226423940607,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.7094100760928596
+      }
+    },
+    {
+      "block": "L11.mlp",
+      "type": "mlp",
+      "reduction": 0.09868421052631582,
+      "analytic": {
+        "prune": 0.07145723017553489,
+        "svd": 0.019793101586401463,
+        "winner": "svd",
+        "ratio_prune_over_svd": 3.6102088327899278
+      },
+      "executed": {
+        "prune": 0.16508982742285908,
+        "svd": 0.2662791090040007,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.6199879068259113
+      }
+    },
+    {
+      "block": "L12.mlp",
+      "type": "mlp",
+      "reduction": 0.09868421052631582,
+      "analytic": {
+        "prune": 0.07853087907036145,
+        "svd": 0.019924728975941736,
+        "winner": "svd",
+        "ratio_prune_over_svd": 3.941377529660963
+      },
+      "executed": {
+        "prune": 0.1792182397655169,
+        "svd": 0.25765512598539425,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.6955741287121774
+      }
+    },
+    {
+      "block": "L13.mlp",
+      "type": "mlp",
+      "reduction": 0.09868421052631582,
+      "analytic": {
+        "prune": 0.07089007335404555,
+        "svd": 0.02045393579949935,
+        "winner": "svd",
+        "ratio_prune_over_svd": 3.4658402201389875
+      },
+      "executed": {
+        "prune": 0.17347463075238193,
+        "svd": 0.25366641151690505,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.6838691402421683
+      }
+    },
+    {
+      "block": "L14.mlp",
+      "type": "mlp",
+      "reduction": 0.09868421052631582,
+      "analytic": {
+        "prune": 0.07339096441864967,
+        "svd": 0.0194687289185822,
+        "winner": "svd",
+        "ratio_prune_over_svd": 3.7696844373132463
+      },
+      "executed": {
+        "prune": 0.16923271528137318,
+        "svd": 0.25651606020789997,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.6597353598219707
+      }
+    },
+    {
+      "block": "L15.mlp",
+      "type": "mlp",
+      "reduction": 0.09868421052631582,
+      "analytic": {
+        "prune": 0.07294225320219994,
+        "svd": 0.01753935016070803,
+        "winner": "svd",
+        "ratio_prune_over_svd": 4.158777408162276
+      },
+      "executed": {
+        "prune": 0.1516769737788932,
+        "svd": 0.24640522258684536,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.6155590867212027
+      }
+    },
+    {
+      "block": "L16.mlp",
+      "type": "mlp",
+      "reduction": 0.09868421052631582,
+      "analytic": {
+        "prune": 0.06991951602200668,
+        "svd": 0.020529215534528095,
+        "winner": "svd",
+        "ratio_prune_over_svd": 3.4058542521709616
+      },
+      "executed": {
+        "prune": 0.15525291519451961,
+        "svd": 0.2729843146657725,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.5687246733740107
+      }
+    },
+    {
+      "block": "L17.mlp",
+      "type": "mlp",
+      "reduction": 0.09868421052631582,
+      "analytic": {
+        "prune": 0.08054053783416748,
+        "svd": 0.02294704457744956,
+        "winner": "svd",
+        "ratio_prune_over_svd": 3.5098436124238845
+      },
+      "executed": {
+        "prune": 0.18784199634623722,
+        "svd": 0.26483390981633415,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.7092822685603523
+      }
+    },
+    {
+      "block": "L18.mlp",
+      "type": "mlp",
+      "reduction": 0.09868421052631582,
+      "analytic": {
+        "prune": 0.07798426846663158,
+        "svd": 0.024313082918524742,
+        "winner": "svd",
+        "ratio_prune_over_svd": 3.207502262381272
+      },
+      "executed": {
+        "prune": 0.1880941364766627,
+        "svd": 0.27026405639870593,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.6959643061050546
+      }
+    },
+    {
+      "block": "L19.mlp",
+      "type": "mlp",
+      "reduction": 0.09868421052631582,
+      "analytic": {
+        "prune": 0.07086624950170517,
+        "svd": 0.020765650706986587,
+        "winner": "svd",
+        "ratio_prune_over_svd": 3.412666932602419
+      },
+      "executed": {
+        "prune": 0.17231828409280117,
+        "svd": 0.26110832686435054,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.6599494016991766
+      }
+    },
+    {
+      "block": "L20.mlp",
+      "type": "mlp",
+      "reduction": 0.09868421052631582,
+      "analytic": {
+        "prune": 0.07491273060441017,
+        "svd": 0.018157566897571087,
+        "winner": "svd",
+        "ratio_prune_over_svd": 4.125703131207032
+      },
+      "executed": {
+        "prune": 0.1625533634243523,
+        "svd": 0.23854504038951993,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.6814367767148674
+      }
+    },
+    {
+      "block": "L21.mlp",
+      "type": "mlp",
+      "reduction": 0.09868421052631582,
+      "analytic": {
+        "prune": 0.06406770801792543,
+        "svd": 0.010700609690199295,
+        "winner": "svd",
+        "ratio_prune_over_svd": 5.987295104932679
+      },
+      "executed": {
+        "prune": 0.05210578459217672,
+        "svd": 0.07310317205964946,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.7127705012534934
+      }
+    },
+    {
+      "block": "L22.mlp",
+      "type": "mlp",
+      "reduction": 0.09868421052631582,
+      "analytic": {
+        "prune": 0.07530856132507324,
+        "svd": 0.02263622327397267,
+        "winner": "svd",
+        "ratio_prune_over_svd": 3.326904864543534
+      },
+      "executed": {
+        "prune": 0.1717051766635744,
+        "svd": 0.27041017378139487,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.6349804604703386
+      }
+    },
+    {
+      "block": "L23.mlp",
+      "type": "mlp",
+      "reduction": 0.09868421052631582,
+      "analytic": {
+        "prune": 0.05172552587464452,
+        "svd": 0.010255486393968264,
+        "winner": "svd",
+        "ratio_prune_over_svd": 5.043693091442912
+      },
+      "executed": {
+        "prune": 0.06775254399037761,
+        "svd": 0.12966074696166668,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.522537048243353
+      }
+    }
+  ],
+  "six_blocks": [
+    {
+      "block": "L00.attention",
+      "type": "attention",
+      "reduction": 0.0625,
+      "analytic": {
+        "prune": 0.016007353360691923,
+        "svd": 8.984523321942106e-05,
+        "winner": "svd",
+        "ratio_prune_over_svd": 178.16586130505755
+      },
+      "executed": {
+        "prune": 0.017441470999379375,
+        "svd": 0.014419958262010462,
+        "winner": "svd",
+        "ratio_prune_over_svd": 1.2095368573520162
+      }
+    },
+    {
+      "block": "L00.mlp",
+      "type": "mlp",
+      "reduction": 0.09868421052631582,
+      "analytic": {
+        "prune": 0.07566193491220474,
+        "svd": 0.025779510227342445,
+        "winner": "svd",
+        "ratio_prune_over_svd": 2.93496401773978
+      },
+      "executed": {
+        "prune": 0.11775946889664919,
+        "svd": 0.22036516764507513,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.5343833154535345
+      }
+    },
+    {
+      "block": "L11.attention",
+      "type": "attention",
+      "reduction": 0.0625,
+      "analytic": {
+        "prune": 0.05107519587841125,
+        "svd": 0.0019012551711057313,
+        "winner": "svd",
+        "ratio_prune_over_svd": 26.86393528581803
+      },
+      "executed": {
+        "prune": 0.005862412218074244,
+        "svd": 0.07194268369177696,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.08148726065308455
+      }
+    },
+    {
+      "block": "L11.mlp",
+      "type": "mlp",
+      "reduction": 0.09868421052631582,
+      "analytic": {
+        "prune": 0.07145723017553489,
+        "svd": 0.019793101586401463,
+        "winner": "svd",
+        "ratio_prune_over_svd": 3.6102088327899278
+      },
+      "executed": {
+        "prune": 0.16508982742285908,
+        "svd": 0.2662791090040007,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.6199879068259113
+      }
+    },
+    {
+      "block": "L23.attention",
+      "type": "attention",
+      "reduction": 0.0625,
+      "analytic": {
+        "prune": 0.05177255439775763,
+        "svd": 0.0033013912761816755,
+        "winner": "svd",
+        "ratio_prune_over_svd": 15.682041317331144
+      },
+      "executed": {
+        "prune": 0.04361538831947717,
+        "svd": 0.06800169699996118,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.6413867630318412
+      }
+    },
+    {
+      "block": "L23.mlp",
+      "type": "mlp",
+      "reduction": 0.09868421052631582,
+      "analytic": {
+        "prune": 0.05172552587464452,
+        "svd": 0.010255486393968264,
+        "winner": "svd",
+        "ratio_prune_over_svd": 5.043693091442912
+      },
+      "executed": {
+        "prune": 0.06775254399037761,
+        "svd": 0.12966074696166668,
+        "winner": "prune",
+        "ratio_prune_over_svd": 0.522537048243353
+      }
+    }
+  ],
+  "aggregates_by_rung": {
+    "1": {
+      "attention": {
+        "analytic": {
+          "n": 24,
+          "wins": {
+            "prune": 0,
+            "svd": 24,
+            "tie": 0
+          },
+          "geom_mean_prune_over_svd": 6.4481054829642535
+        },
+        "executed": {
+          "n": 24,
+          "wins": {
+            "prune": 23,
+            "svd": 1,
+            "tie": 0
+          },
+          "geom_mean_prune_over_svd": 0.635833251669531
+        }
+      },
+      "mlp": {
+        "analytic": {
+          "n": 24,
+          "wins": {
+            "prune": 0,
+            "svd": 24,
+            "tie": 0
+          },
+          "geom_mean_prune_over_svd": 3.4194248037435537
+        },
+        "executed": {
+          "n": 24,
+          "wins": {
+            "prune": 24,
+            "svd": 0,
+            "tie": 0
+          },
+          "geom_mean_prune_over_svd": 0.6396626514503759
+        }
+      }
+    },
+    "2": {
+      "attention": {
+        "analytic": {
+          "n": 24,
+          "wins": {
+            "prune": 0,
+            "svd": 24,
+            "tie": 0
+          },
+          "geom_mean_prune_over_svd": 9.814185155903882
+        },
+        "executed": {
+          "n": 24,
+          "wins": {
+            "prune": 12,
+            "svd": 12,
+            "tie": 0
+          },
+          "geom_mean_prune_over_svd": 0.907196530373775
+        }
+      },
+      "mlp": {
+        "analytic": {
+          "n": 24,
+          "wins": {
+            "prune": 0,
+            "svd": 24,
+            "tie": 0
+          },
+          "geom_mean_prune_over_svd": 4.202237954762604
+        },
+        "executed": {
+          "n": 24,
+          "wins": {
+            "prune": 24,
+            "svd": 0,
+            "tie": 0
+          },
+          "geom_mean_prune_over_svd": 0.7410512815401147
+        }
+      }
+    },
+    "3": {
+      "attention": {
+        "analytic": {
+          "n": 24,
+          "wins": {
+            "prune": 0,
+            "svd": 24,
+            "tie": 0
+          },
+          "geom_mean_prune_over_svd": 11.607115250714727
+        },
+        "executed": {
+          "n": 24,
+          "wins": {
+            "prune": 4,
+            "svd": 20,
+            "tie": 0
+          },
+          "geom_mean_prune_over_svd": 1.0799917161763053
+        }
+      },
+      "mlp": {
+        "analytic": {
+          "n": 24,
+          "wins": {
+            "prune": 0,
+            "svd": 24,
+            "tie": 0
+          },
+          "geom_mean_prune_over_svd": 4.263087564282934
+        },
+        "executed": {
+          "n": 24,
+          "wins": {
+            "prune": 24,
+            "svd": 0,
+            "tie": 0
+          },
+          "geom_mean_prune_over_svd": 0.7758975940798633
+        }
+      }
+    },
+    "4": {
+      "attention": {
+        "analytic": {
+          "n": 24,
+          "wins": {
+            "prune": 0,
+            "svd": 24,
+            "tie": 0
+          },
+          "geom_mean_prune_over_svd": 12.019497669668288
+        },
+        "executed": {
+          "n": 24,
+          "wins": {
+            "prune": 1,
+            "svd": 23,
+            "tie": 0
+          },
+          "geom_mean_prune_over_svd": 1.2366173084962893
+        }
+      },
+      "mlp": {
+        "analytic": {
+          "n": 24,
+          "wins": {
+            "prune": 0,
+            "svd": 24,
+            "tie": 0
+          },
+          "geom_mean_prune_over_svd": 4.061915062288773
+        },
+        "executed": {
+          "n": 24,
+          "wins": {
+            "prune": 24,
+            "svd": 0,
+            "tie": 0
+          },
+          "geom_mean_prune_over_svd": 0.7928786907924166
+        }
+      }
+    }
+  }
+}

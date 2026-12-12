@@ -322,8 +322,10 @@ def validate_config(cfg: Config, dims: contract.ModelDims | None = None) -> None
             need(0 < float(t) <= max_r + 1e-12,
                  f"conditional target {t} exceeds the ladder envelope {max_r:.4f}")
     need(search.get("strategy") in {"hybrid", "prune", "svd", "fixed_rule", "uniform",
+                                    "uniform_prune", "uniform_svd",
                                     "fixed_operator", "random"},
-         "search.strategy must be hybrid/prune/svd/fixed_rule/uniform/fixed_operator/random")
+         "search.strategy must be hybrid/prune/svd/fixed_rule/uniform[_prune|_svd]/"
+         "fixed_operator/random")
     need(int(search.get("lambda", 0)) >= 1, "search.lambda must be >= 1")
     need(int(search.get("generations", 0)) >= 0, "search.generations must be >= 0")
     need(len(search.get("seeds") or []) >= 1, "search.seeds must contain at least one seed")
@@ -335,10 +337,12 @@ def validate_config(cfg: Config, dims: contract.ModelDims | None = None) -> None
          "search.p_cross_type must be in [0, 1]")
     need(isinstance(search.get("allocation_repair", True), bool),
          "search.allocation_repair must be a boolean")
-    need(search.get("uniform_operator_rule", "proxy") in {"proxy", "fixed_rule"},
-         "search.uniform_operator_rule must be 'proxy' or 'fixed_rule'")
-    need(search.get("init", "uniform") in {"uniform", "proxy", "fixed", "random"},
-         "search.init must be uniform/proxy/fixed/random")
+    need(search.get("uniform_operator_rule", "alternate")
+         in {"prune", "svd", "fixed_rule", "alternate"},
+         "search.uniform_operator_rule must be one of prune/svd/fixed_rule/alternate "
+         "('proxy' is retired: operator placement may not read a local error)")
+    need(search.get("init", "uniform") in {"uniform", "fixed", "random"},
+         "search.init must be uniform/fixed/random")
     restarts = search.get("init_restarts", 1)
     need(isinstance(restarts, int) and restarts >= 1,
          "search.init_restarts must be an integer >= 1")

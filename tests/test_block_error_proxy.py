@@ -38,7 +38,7 @@ def test_block_output_error_is_relative_l2():
 
 
 # ---------------------------------------------------------------------------
-# The operator prior reads the executed error when it exists
+# Local error is a diagnostic and must not place operators (audit F-a)
 # ---------------------------------------------------------------------------
 
 class FakeDB:
@@ -84,22 +84,51 @@ def _problem(db, target=0.2):
     return SearchProblem(db.blocks, db, target, 0.019, dims=DIMS)
 
 
-def test_best_op_prefers_executed_block_error():
+def test_operator_placement_ignores_local_error():
+    """No declared rule may read proxy_error / proxy_error_block (audit F-a).
+
+    The analytic residual is a matrix-space quantity that is not comparable
+    across operators (it ranks SVD 24/24 at every rung, while model KL has
+    prune winning every MLP rung); the executed block error is a single-block
+    quantity that mis-ranks the operators at attention rung 2.  Either one used
+    for placement makes the arm depend on block_errors.json, which is outside
+    build_hash (probe 24 / audit F-b).
+    """
     db = FakeDB()
     p = _problem(db)
-    attn = p._best_op(0, 1)          # attention: executed prefers prune
-    mlp = p._best_op(1, 1)           # MLP: executed prefers svd
-    assert p.entry(0, attn, 1).operator == "prune"
-    assert p.entry(1, mlp, 1).operator == "svd"
+    before = [p._operator_for(i) for i in range(p.N)]
 
-
-def test_best_op_falls_back_to_analytic_proxy():
-    db = FakeDB()
+    # invert every local number: if any rule read them, the placement would flip
     for e in db.entries.values():
-        e.proxy_error_block = None
+        e.proxy_error = 1.0 - e.proxy_error
+        if e.proxy_error_block is not None:
+            e.proxy_error_block = 1.0 - e.proxy_error_block
+
+    assert [p._operator_for(i) for i in range(p.N)] == before
+
+
+def test_alternate_rule_is_balanced_and_deterministic():
+    db = FakeDB()
     p = _problem(db)
-    for i in range(p.N):
-        assert p.entry(i, p._best_op(i, 1), 1).operator == "svd"
+    ops = [p.entry(i, p._operator_for(i, "alternate"), 1).operator for i in range(p.N)]
+    per_type = {}
+    for i, b in enumerate(p.blocks):
+        per_type.setdefault(b.block_type, []).append(ops[i])
+    for t, v in per_type.items():
+        assert len(set(v)) == 2, (t, v)
+        assert abs(v.count("prune") - v.count("svd")) <= 1
+    # deterministic: same call, same answer
+    assert ops == [p.entry(i, p._operator_for(i, "alternate"), 1).operator
+                   for i in range(p.N)]
+
+
+def test_single_operator_arms_ignore_the_rule():
+    db = FakeDB()
+    for filt, want in ((("prune",), "prune"), (("svd",), "svd")):
+        p = SearchProblem(db.blocks, db, 0.2, 0.019, operator_filter=filt, dims=DIMS)
+        for rule in ("prune", "svd", "fixed_rule", "alternate"):
+            for i in range(p.N):
+                assert p.entry(i, p._operator_for(i, rule), 1).operator == want
 
 
 # ---------------------------------------------------------------------------

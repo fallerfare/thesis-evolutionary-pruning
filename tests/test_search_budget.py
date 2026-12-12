@@ -51,15 +51,25 @@ def problem(target=0.20, **kw):
     return SearchProblem(FakeDB().blocks, FakeDB(), target, 0.005, dims=DIMS, **kw)
 
 
-def test_uniform_allocation_is_feasible_and_uses_proxy_rule():
+def test_uniform_allocation_is_feasible_and_operator_neutral():
     p = problem()
     ch = p.uniform_allocation()
     assert p.feasible(ch)
     assert p.cost(ch) == p.budget_hi
-    # attention: SVD has the lower proxy error; MLP: prune does.
+    # Operators come from a declared rule, never from a local error (audit F-a).
+    # "alternate" splits each block type 50/50 by block position.
+    by_type = {}
     for i, b in enumerate(p.blocks):
-        want = SVD if b.block_type == "attention" else PRUNE
-        assert int(ch.ops[i]) == want
+        by_type.setdefault(b.block_type, []).append(int(ch.ops[i]))
+    for t, ops in by_type.items():
+        assert set(ops) == {PRUNE, SVD}, (t, ops)
+        assert abs(ops.count(PRUNE) - ops.count(SVD)) <= 1, (t, ops)
+    # Reproducible on the same database even if the derived block-error file
+    # appears or vanishes (audit F-b): the arm may not depend on it.
+    for e in p.db.entries.values():
+        e.proxy_error_block = None
+        e.proxy_error = 1.0 - e.proxy_error
+    assert tuple(p.uniform_allocation().ops) == tuple(ch.ops)
 
 
 def test_fixed_rule_uniform_operator_option():
