@@ -66,6 +66,11 @@ def load_splits(tokenizer, cfg: Config) -> Tuple[Dict[str, torch.Tensor], dict]:
     """
     cal = cfg.calibration
     source, seq_len = cal["source"], int(cal["seq_len"])
+    # The test context is independent of the calibration context: segmentation of the
+    # held-out stream is a reporting choice (2,048 tokens is the field's comparable
+    # length), not a property of how the covariance was estimated.  Defaults to
+    # ``seq_len`` so existing builds hash and behave exactly as before.
+    test_seq_len = int(cal.get("test_seq_len", seq_len))
     n_cov, n_diag = int(cal["n_cov"]), int(cal["n_diag"])
     n_fit, n_test = int(cal["n_fitness"]), int(cal["n_test"])
     seed = int(cal.get("split_seed", 0))
@@ -93,13 +98,14 @@ def load_splits(tokenizer, cfg: Config) -> Tuple[Dict[str, torch.Tensor], dict]:
         train_name = test_name = str(source)
 
     train = _windows(train_tokens, seq_len)
-    test = _windows(test_tokens, seq_len)
+    test = _windows(test_tokens, test_seq_len)
     need_train = n_cov + n_diag + n_fit
     if train.shape[0] < need_train:
         raise ValueError(f"{train_name}: only {train.shape[0]} windows of {seq_len} tokens; "
                          f"need {need_train} for cov+diag+fitness.")
     if test.shape[0] < n_test:
-        raise ValueError(f"{test_name}: only {test.shape[0]} windows of {seq_len} tokens; need {n_test}.")
+        raise ValueError(f"{test_name}: only {test.shape[0]} windows of {test_seq_len} tokens; "
+                         f"need {n_test}.")
 
     rng = np.random.default_rng(seed)
     perm = rng.permutation(train.shape[0])
@@ -120,6 +126,7 @@ def load_splits(tokenizer, cfg: Config) -> Tuple[Dict[str, torch.Tensor], dict]:
     meta = {
         "source": source,
         "seq_len": seq_len,
+        "test_seq_len": test_seq_len,
         "streams": {"train": train_name, "test": test_name},
         "windows": {"cov": [int(i) for i in idx_cov],
                     "diag": [int(i) for i in idx_diag],

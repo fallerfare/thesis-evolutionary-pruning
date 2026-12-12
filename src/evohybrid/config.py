@@ -358,9 +358,13 @@ def validate_config(cfg: Config, dims: contract.ModelDims | None = None) -> None
     need(int(test.get("n_windows", 0)) > 0, "evaluation.test.n_windows must be positive")
     need(int(test.get("n_windows", 0)) <= int(cal.get("n_test", 0)),
          "evaluation.test.n_windows exceeds the stored test windows")
-    need(0 < int(test.get("context_len", 0)) <= int(cal.get("seq_len", 0)),
-         "evaluation.test.context_len must be in (0, build.calibration.seq_len]; "
-         "a longer context requires rebuilding the test split")
+    # the test context is bounded by the *test* window length, not by the calibration
+    # context: `test_seq_len` defaults to `seq_len` so existing configs are unchanged
+    test_seq_len = int(cal.get("test_seq_len", cal.get("seq_len", 0)))
+    need(test_seq_len > 0, "build.calibration.test_seq_len must be positive")
+    need(0 < int(test.get("context_len", 0)) <= test_seq_len,
+         "evaluation.test.context_len must be in (0, build.calibration.test_seq_len] "
+         "(defaults to seq_len); a longer context requires building the test split at that length")
 
     if problems:
         raise ConfigError("Invalid configuration:\n  - " + "\n  - ".join(problems))

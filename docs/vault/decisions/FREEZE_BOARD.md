@@ -21,7 +21,6 @@ updated: 2026-12-12 21:05
 
 ## Ready
 
-- [ ] F5 whole-stream 2,048 test; decouple the three context knobs (V13, D07, D15)
 - [ ] F7 uniform level × {fixed-rule, all-OBS} + ±0.05 pp equalisation (B03, B08)
 - [ ] Housekeeping bundle: KL token count, rename `noise_floor`, strict `<`, `min_rank`, "42 runs" (V12, V19, E16, C57, B10)
 - [ ] Scrub the withdrawn claims from HANDOFF and Ch. 2–3 prose
@@ -30,12 +29,13 @@ updated: 2026-12-12 21:05
 
 ## In progress
 
+- [ ] F5 whole-stream 2,048 test; decouple the three context knobs (V13, D07, D15)
+- [ ] F4 calibration criterion wording: 1 % Frobenius → error drift (D11, D12)
 - [ ] F3 staged vs flat fitness, experiment 6.1: flat arm done (0.384 KL, 200 gens), staged at gen 80 (E14, D05)
 
 
 ## Blocked
 
-- [ ] F4 calibration criterion wording: 1 % Frobenius → error drift (D11, D12)
 - [ ] Adviser pack: the ten approval items in one document (M07, E10, C44, D02, D10, V05, S02)
 - [ ] One budget string everywhere: 10/20/30 (+40 conditional) (M07)
 

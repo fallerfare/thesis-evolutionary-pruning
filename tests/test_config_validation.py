@@ -61,3 +61,17 @@ def test_band_delta_range():
     raw["search"]["budget_band_delta"] = 0.05
     with pytest.raises(ConfigError, match="budget_band_delta"):
         load_config(raw)
+
+
+def test_test_context_is_decoupled_from_the_calibration_context():
+    """A 2,048-token test needs a 2,048-token *test split*, not a 2,048-token calibration."""
+    raw = copy.deepcopy(_cfg().raw)
+    raw["evaluation"]["test"]["context_len"] = 2048
+    with pytest.raises(ConfigError, match="test_seq_len"):
+        load_config(raw)                     # cap is still seq_len (512)
+
+    raw["build"]["calibration"]["test_seq_len"] = 2048
+    cfg = load_config(raw)
+    assert cfg.evaluation["test"]["context_len"] == 2048
+    # the stored test split is part of the build, so its length must change the hash
+    assert cfg.build_hash != _cfg().build_hash

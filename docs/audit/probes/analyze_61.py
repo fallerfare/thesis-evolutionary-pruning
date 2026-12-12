@@ -31,7 +31,7 @@ def blocks_of(run):
 
 
 def convergence(history, frac=0.9):
-    """Generation at which this arm's own metric reached 90 % of its total drop."""
+    """Generation at which this arm's own metric reached ``frac`` of its total drop."""
     if not history:
         return None
     start, end = history[0], history[-1]
@@ -42,6 +42,21 @@ def convergence(history, frac=0.9):
         if v <= want:
             return i
     return len(history) - 1
+
+
+def history_stats(history):
+    if not history:
+        return {}
+    start, end = history[0], history[-1]
+    return {
+        "init": start,
+        "final": end,
+        "drop": start - end,
+        "drop_pct": (100.0 * (start - end) / start) if start else None,
+        "improvements": sum(1 for a, b in zip(history, history[1:]) if b < a - 1e-12),
+        "gens_to_50pct": convergence(history, 0.5),
+        "gens_to_90pct": convergence(history, 0.9),
+    }
 
 
 def main(argv=None):
@@ -94,16 +109,26 @@ def main(argv=None):
             "stage_eval_seconds": run.get("stage_eval_seconds"),
             "generations_run": run.get("generations_run"),
             "history_len": len(run.get("history") or []),
-            "history_first": (run.get("history") or [None])[0],
-            "history_last": (run.get("history") or [None])[-1],
-            "convergence_90pct_gen": convergence(run.get("history") or []),
+            "history": history_stats(run.get("history") or []),
             "peak_memory": run.get("peak_memory"),
         }
 
     a_flat, a_staged = arm(flat, "flat"), arm(staged, "staged")
+    block_changes = {
+        "operator_only": sum(1 for r in diff if r["flat"][0] != r["staged"][0]
+                             and r["flat"][1] == r["staged"][1]),
+        "rung_only": sum(1 for r in diff if r["flat"][0] == r["staged"][0]
+                         and r["flat"][1] != r["staged"][1]),
+        "both": sum(1 for r in diff if r["flat"][0] != r["staged"][0]
+                    and r["flat"][1] != r["staged"][1]),
+        "attention": sum(1 for r in diff if r["block_type"] == "attention"),
+        "mlp": sum(1 for r in diff if r["block_type"] == "mlp"),
+    }
 
     records = staged.get("stage_records") or []
     n = len(records)
+    improving = [r for r in records if r.get("improved")]
+    accepted = [r for r in records if r.get("accepted")]
     screen_accepts = [r for r in records if r.get("screen_would_accept") is not None]
     final_accepts = [r for r in screen_accepts if r.get("accepted")]
     would_differ = [r for r in screen_accepts
@@ -111,9 +136,17 @@ def main(argv=None):
     winner_flip = [r for r in records if r["stages"][0]["kept"] and
                    r["stages"][0]["kept"][0] != r["finalist"]]
     drops = [r["finalist_fitness"] - r["parent_fitness"] for r in records]
+    hist = staged.get("history") or []
+    hist_drops = [a - b for a, b in zip(hist, hist[1:]) if b < a - 1e-12]
     stage_stats = {
         "generations_recorded": n,
         "generations_with_screen_reference": len(screen_accepts),
+        "n_accepted": len(accepted),
+        "n_improved": len(improving),
+        # the record's parent_fitness is written after the accept, so the drop has to
+        # come from the history, not from finalist - parent inside an accepted record
+        "mean_drop_on_improving": float(stats.fmean(hist_drops)) if hist_drops else None,
+        "n_improving_generations_from_history": len(hist_drops),
         "accept_rate_final_stage": (len(final_accepts) / len(screen_accepts)) if screen_accepts else None,
         "accepted_but_screen_would_reject": sum(
             1 for r in screen_accepts if r["accepted"] and not r["screen_would_accept"]),
@@ -135,6 +168,7 @@ def main(argv=None):
         "blocks_differing": diff,
         "n_blocks_differing": len(diff),
         "n_blocks": len(bflat),
+        "block_change_breakdown": block_changes,
         "joint_operator_mix_flat": a_flat["operator_mix"],
         "joint_operator_mix_staged": a_staged["operator_mix"],
         "delta_test_kl_flat_minus_staged": (a_flat["test_kl"] - a_staged["test_kl"])
@@ -161,9 +195,18 @@ def main(argv=None):
         ("eval_median_s", "median s/eval", "{:.2f}"),
         ("n_unique_evals", "unique evaluations", "{:,}"),
         ("generations_run", "generations run", "{:,}"),
-        ("convergence_90pct_gen", "gen. reaching 90 % of the drop", "{:,}"),
     ):
         lines.append(f"| {label} | {g(a_flat, k, fmt)} | {g(a_staged, k, fmt)} |")
+    for key, label, fmt in (
+        ("init", "initial parent fitness (own metric)", "{:.5f}"),
+        ("final", "final fitness (own metric)", "{:.5f}"),
+        ("drop_pct", "improvement (%)", "{:.1f}"),
+        ("improvements", "improving generations", "{:,}"),
+        ("gens_to_50pct", "gen. reaching 50 % of the drop", "{:,}"),
+        ("gens_to_90pct", "gen. reaching 90 % of the drop", "{:,}"),
+    ):
+        lines.append(f"| {label} | {g(a_flat['history'], key, fmt)} | "
+                     f"{g(a_staged['history'], key, fmt)} |")
 
     fs = a_flat.get("finalist_fitness_by_stage") or {}
     ss = a_staged.get("finalist_fitness_by_stage") or {}
@@ -183,6 +226,8 @@ def main(argv=None):
                          f"{row['flat'][0]}, {row['flat'][1]} | {row['staged'][0]}, {row['staged'][1]} |")
     lines += ["", "Staged decision statistics:", "",
               f"- generations recorded: {n}",
+              f"- accepted: {stage_stats['n_accepted']} · improved: {stage_stats['n_improved']} · "
+              f"mean drop when improving: {stage_stats['mean_drop_on_improving']}",
               f"- accept rate at the final stage: {stage_stats['accept_rate_final_stage']}",
               f"- accepted although 8K would have rejected: {stage_stats['accepted_but_screen_would_reject']}",
               f"- rejected although 8K would have accepted: {stage_stats['rejected_but_screen_would_accept']}",

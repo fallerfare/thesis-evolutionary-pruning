@@ -13,9 +13,8 @@ make a result look successful; `AGENTS.md` and `CONTRACT.md` are unchanged.
 stated in `CONTRACT.md` / `AGENTS.md` / the Chapter 3 draft · **[deduced]** inference from a stated
 mechanism · **[unverified]** not measured.
 
-**State of this document:** live. Updated after each experiment. 6.2 is complete; 6.1 is running
-(design and pre-run findings recorded, results pending); 6.3, 6.4 and 6.5 carry their planned
-configuration only.
+**State of this document:** live. Updated after each experiment. 6.1, 6.2 and 6.3 are complete; 6.4
+and 6.5 carry their planned configuration only.
 
 ---
 
@@ -23,11 +22,55 @@ configuration only.
 
 | # | Experiment | Status | One-line result |
 |---|---|---|---|
-| 6.1 | Staged evolutionary fitness evaluation | **Running** (≈4.5 h) | Design and apparatus recorded; flat-8K and staged 200-generation runs in flight |
+| 6.1 | Staged evolutionary fitness evaluation | **Complete** | 30.5 % of final-stage decisions differ from the 8 K rule; the staged finalist is better on a held-out 65,536-token block by +0.0137 nats/token (95 % CI +0.0108…+0.0165) at 3.77× the wall clock |
 | 6.2 | Calibration stability at 256 windows | **Complete** | The 1 % Frobenius rule is not met at 256 windows anywhere (1.4–7.7 %); the proposed <3 % reconstruction-error rule holds in 11 of 12 measured spaces at 128→256 but **fails for layer-23 `o_proj` whitening (7.0 %)**, which still fails at 512 windows (4.4 %) |
-| 6.3 | Test protocol and bias | **Pending** | — |
+| 6.3 | Test protocol and bias | **Complete** | The 40×512 prefix is 6.8 % of the stream: PPL understated by 4–8 % for every configuration, but the KL bias changes sign with the allocation (+6.4 % fixed-rule, −0.8 % searched) so no constant correction exists; the stream also widens the arm gap by 17–27 % |
 | 6.4 | Paired bootstrap and statistical uncertainty | **Pending** | — |
 | 6.5 | Calibration window-length comparison | **Pending** | — |
+
+**Findings from 6.1.**
+
+1. **The fitness budget changes the answer, not just its rank.** With the same seed, initial
+   chromosome, database, budget and mutation stream, the staged schedule ends on a different
+   allocation in **24 of 48 blocks** (8 operator changes), and **30.5 % of its final-stage decisions
+   differ from what the 8,192-token rule would have taken** on the same candidate pair. The candidate
+   that wins the 16-way 8 K screening loses at higher fidelity in 35.5 % of generations.
+2. **The staged finalist is better on held-out data.** On a 65,536-token block neither arm selected
+   on, KL 0.36981 vs 0.38352 nats/token, paired difference **+0.01371 (95 % CI +0.01081…+0.01646)**;
+   the test split agrees in direction and resolves it loosely (+0.01121 KL, paired 95 % CI
+   [+0.0045, +0.0171] — corrected by 6.3, which measured the interval rather than assuming it).
+3. **Scoring the arms at the screening fidelity would have reversed the ranking** (flat 0.38372 vs
+   staged 0.38487 at 8 K; staged better at 32 K and 64 K). The staged arm's 64 K number is in-sample
+   and is *not* quoted as quality.
+4. **Cost:** 0.82 h → 3.08 h for 200 generations (3.77×; 31 % more unique evaluations), against ≈12 h
+   for a flat 65,536-token search at the same fidelity. Peak VRAM 5.3 GB, working set 10.9 GB.
+5. **One seed.** The interval above is over windows for one pair of finalists; the methodology claim
+   needs the multi-seed grid before it is written into the contract.
+
+**Findings from 6.3.**
+
+1. **The protocol is biased, but not by a constant.** Coverage bias at fixed context is +3.9 % to
+   +8.2 % PPL for every configuration (the prefix always understates perplexity), while the KL bias
+   flips sign: **+6.4 % for the fixed-rule allocation, −0.8 % and −0.2 % for the two searched ones**. A
+   fixed KL offset is therefore impossible; the stream has to be evaluated. The parent audit's
+   "−0.03 KL" was a property of the one allocation it measured.
+2. **The prefix understates the arm difference.** staged − flat grows 0.01121 (prefix) → 0.01325
+   (stream@512) → 0.01527 (stream@2,048), 17–27 % larger than the number the thesis would report, and
+   consistent with 6.1's independent held-out block (0.01371).
+3. **Resolution is better than §6.1 claimed, and the correction matters.** Paired over windows, even
+   the current protocol excludes zero ([+0.00453, +0.01706], P = 0.999) — the marginal SE on this
+   allocation is 0.0070, not the 0.0127 quoted for a different allocation. The stream narrows the
+   interval 3.7× ([+0.01197, +0.01450]) and makes the claim comfortable.
+4. **Context dominates the absolute number.** 512 → 2,048 tokens at identical coverage moves PPL by
+   −21…−24 % uniformly across configurations: the ranking is preserved, the absolute value is not
+   comparable without stating the context. Dense 13.076 at 2,048 is the only figure here that sits
+   beside published Qwen2.5-0.5B WikiText-2 numbers.
+5. **The config weld is now broken in code** (`build.calibration.test_seq_len`, default `seq_len`, used
+   for the test windows and the context cap), with a test asserting that a 2,048-token test is rejected
+   until the split is built at that length and that the key changes `build_hash`. Enabling it for real
+   needs one database rebuild — fold it into F6's pending rebuild rather than doing two.
+
+
 
 **Findings from 6.2.**
 
@@ -58,12 +101,15 @@ configuration only.
    windows, 9.3 s at 256 and 18.5 s at 512; the full six-checkpoint probe (12 spaces, SVDs included)
    ran in 103 s wall **[measured]**.
 
-**Methodological decisions this evidence supports** (not yet approved — see §V): raise the
-calibration sample to 256 × 512 tokens; replace the 1 % Frobenius stopping rule with a
-reconstruction-error rule; and **stop describing MLP OBS group selection as converged**, since it is
-not. Outstanding before freeze: 6.1 (the blocking experiment), plus resolution of the `L23.o_input`
-exception — either report it as a per-space exception or widen the criterion's tolerance/units, both
-of which need adviser sign-off.
+**Methodological decisions this evidence supports** (not yet approved — see §V): raise the calibration
+sample to 256 × 512 tokens; replace the 1 % Frobenius stopping rule with a reconstruction-error rule;
+**stop describing MLP OBS group selection as converged**, since it is not; and replace the flat 8,192-token
+selection budget with the staged schedule, whose disjoint finalist block measured a 0.0137 nats/token
+held-out gain at 3.8× the wall clock. Outstanding before freeze: a ≥3-seed confirmation of 6.1 (the
+single-seed effect is significant over windows but not over search seeds), 6.3 (the test protocol
+cannot resolve an 0.011 KL difference at 20,440 tokens), 6.4 and 6.5, plus resolution of the
+`L23.o_input` exception — either report it as a per-space exception or widen the criterion's
+tolerance/units, both of which need adviser sign-off.
 
 ---
 
@@ -94,7 +140,7 @@ of which need adviser sign-off.
 
 ### 6.1 — Staged evolutionary fitness evaluation
 
-**Status: running** (flat-8K baseline, then staged; started 2026-12-12 18:33, expected ≈4.5 h total).
+**Status: complete** (flat-8K baseline and staged arm, both 200 generations, 2026-12-12 18:33–22:5x).
 
 #### 1. Objective
 
@@ -203,33 +249,217 @@ contract, the database or the configurations changed):
 
 #### 6. Raw results
 
-**In progress.** Cost model measured during the smoke runs (RTX 4060, this session, single arm on an
-otherwise idle card):
+**Table 6.1.1 — headline comparison.** Both arms: seed 0, λ = 16, 200 generations, whole-model target
+20 %, identical initial chromosome (`0500000002…`, 8,192-token fitness 1.327119), same database and
+band.
 
-| Stage | Tokens | Reference | Median s/eval | Notes |
-|---|---:|---|---:|---|
-| screen | 8,192 | cached (2.49 GB CPU fp16) | 1.0–1.25 | production path; 16 evals/generation |
-| mid | 32,768 | streamed, 16,384-token chunks | 7.4 | 4 evals/generation |
-| finalist | 65,536 | streamed, 16,384-token chunks | 15.0 | 1–2 evals/generation |
+| quantity | flat-8K | staged | note |
+|---|---:|---:|---|
+| whole-model reduction | 0.2023 | 0.2023 | both inside the 0.5 pp band |
+| target-block reduction | 0.2792 | 0.2792 | |
+| counted MACs / token | 394,045,824 | 394,039,296 | staged 6,528 fewer (0.0017 %) |
+| **test KL (40 × 512)** | **0.37405** | **0.36284** | difference 0.0112, staged better |
+| **test PPL (40 × 512)** | **22.613** | **22.372** | dense PPL 16.529 on the same windows |
+| operator mix (dense / prune / svd) | 8 / 21 / 19 | 9 / 18 / 21 | |
+| search wall-clock | 2,938 s (0.82 h) | 11,083 s (3.08 h) | 3.77× |
+| median s/eval (all stages) | 0.91 | 0.93 | 16 of 21 evals/generation are the cheap screen |
+| unique evaluations | 3,189 | 4,191 | 1.31× |
+| initial → final fitness (own metric) | 1.32712 → 0.38372 | 1.28238 → 0.36470 | different metrics — not comparable directly |
+| improving generations | 108 | 128 | |
+| generation reaching 50 % / 90 % of the drop | 6 / 40 | 7 / 53 | staged converges later, on its own metric |
+| peak VRAM allocated / reserved | 5.27 / 5.57 GB | 5.23 / 5.56 GB | both under the 8 GB limit |
+| peak process working set | 10.87 GB | 10.74 GB | includes the memory-mapped database |
 
-Implied: flat 200 × 16 × ~1.0 s ≈ **0.9 h**; staged 200 × (16·1.0 + 4·7.4 + 1·15.0) ≈ **3.4 h**.
-The streamed stages are ~2.5× the cached cost per token (the reference forward is recomputed per
-candidate and `compressor.apply` costs ~0.37 s per chunk), which is the price of not needing the
-19.9 GB cache; the audit's 5.65 s/eval figure for a 64 K evaluation does not survive this machine's
-allocator behaviour.
+Per-stage medians on the staged arm (3,195 / 796 / 200 unique evaluations): screen 0.915 s,
+mid 6.757 s, finalist 13.488 s. Implied per generation 16·0.915 + 4·6.757 + 13.488 = 55.2 s, which
+reproduces the measured 11,083 s over 200 generations.
+
+**Table 6.1.2 — the two finalists scored at every fidelity.** Read the caveat, not the largest gap.
+
+| finalist scored on | flat-8K arm | staged arm | difference (flat − staged) |
+|---|---:|---:|---:|
+| screen, 8,192 tokens (block A, stage-1 slice) | 0.38372 | 0.38487 | **−0.00115** (staged worse) |
+| mid, 32,768 tokens (block A, full context) | 0.38198 | 0.37560 | +0.00638 |
+| finalist, 65,536 tokens (block B) | 0.38034 | 0.36470 | +0.01564 |
+
+**Caveat — this table is not a quality comparison.** Block A is the staged arm's stage-1 and stage-2
+selection set, and block B is the set on which it accepts or rejects the parent, so the staged arm's
+numbers at mid and finalist are in-sample while the flat arm's are out-of-sample. The 64 K column
+therefore *overstates* the difference in the staged arm's favour. What the table does show, without
+any sampling model, is that **the two arms' finalists are ranked differently at the screening fidelity
+than at the search's final fidelity** — the flat finalist looks better at 8 K and worse at 32 K/64 K.
+Only a set neither arm selected on can settle the comparison; that is table 6.1.5.
+
+**Table 6.1.3 — where the allocations differ: 24 of 48 blocks.**
+
+| change | blocks |
+|---|---:|
+| operator differs (any rung) | 8 (6 attention, 2 MLP) |
+| rung differs, operator same | 16 (all attention) |
+| both differ | 8 (7 attention, 1 MLP) |
+| total attention blocks differing | 17 of 24 |
+| total MLP blocks differing | 7 of 24 |
+
+| block | type | flat (op, rung) | staged (op, rung) |
+|---|---|---|---|
+| L01.mlp | mlp | prune, 1 | dense, 0 |
+| L02.attention | attention | dense, 0 | svd, 6 |
+| L02.mlp | mlp | prune, 1 | dense, 0 |
+| L03.attention | attention | svd, 8 | svd, 6 |
+| L04.attention | attention | svd, 6 | prune, 2 |
+| L05.mlp | mlp | prune, 1 | prune, 2 |
+| L06.attention | attention | svd, 7 | svd, 8 |
+| L07.attention | attention | svd, 8 | svd, 5 |
+| L07.mlp | mlp | prune, 2 | prune, 3 |
+| L08.attention | attention | svd, 4 | svd, 5 |
+| L08.mlp | mlp | prune, 6 | prune, 5 |
+| L09.attention | attention | svd, 8 | svd, 9 |
+| L10.attention | attention | prune, 10 | prune, 8 |
+| L11.attention | attention | svd, 9 | svd, 8 |
+| L12.attention | attention | prune, 3 | svd, 7 |
+| L13.attention | attention | svd, 9 | svd, 7 |
+| L15.attention | attention | svd, 5 | svd, 4 |
+| L15.mlp | mlp | prune, 2 | prune, 4 |
+| L16.attention | attention | prune, 4 | svd, 6 |
+| L18.attention | attention | svd, 5 | svd, 4 |
+| L18.mlp | mlp | svd, 3 | prune, 2 |
+| L20.attention | attention | prune, 1 | svd, 7 |
+| L21.attention | attention | svd, 5 | svd, 3 |
+| L22.attention | attention | svd, 7 | svd, 4 |
+
+**Table 6.1.4 — staged decision statistics** (from the 200 per-generation records).
+
+| statistic | value |
+|---|---:|
+| generations recorded | 200 |
+| final-stage acceptances / improvements | 128 / 128 (64 % accept rate, no tie-accepts) |
+| mean drop per accepted generation | 0.00717 nats/token |
+| accepted although 8,192-token screening would have rejected | 23 |
+| rejected although 8,192-token screening would have accepted | 38 |
+| **decisions differing from what a flat 8 K search would have taken** | **61 / 200 = 30.5 %** |
+| generations where the stage-1 winner lost at higher fidelity | 71 / 200 = 35.5 % |
+
+**Table 6.1.5 — held-out comparison on a block neither arm selected on** (probe 22: `perm[336:464]`,
+128 windows × 512 = 65,536 tokens, disjoint from `cov`, `diag`, block A and block B; per-window KL,
+paired bootstrap over windows, 20,000 resamples, seed 0).
+
+| | flat-8K finalist | staged finalist |
+|---|---:|---:|
+| held-out KL (nats/token, 65,536 tokens) | 0.38352 | **0.36981** |
+| paired difference (flat − staged) | **+0.01371** | 95 % CI [+0.01081, +0.01646] |
+| paired SE | 0.00145 | P(staged better) = 1.000 |
+
+The test split gives the same direction and a similar magnitude (0.37405 vs 0.36284, +0.01121).
+**Corrected by 6.3:** this document first said the current protocol could not resolve that difference
+because the parent audit's marginal SE (0.0127) was quoted for a different allocation. Measured on
+these two allocations it is 0.0070, and the paired 95 % CI is [+0.00453, +0.01706] — it resolves the
+effect, loosely. The whole-stream protocol narrows the same interval to [+0.01197, +0.01450] (table
+6.3.4) and makes the gap 17–27 % larger, which is why it is still the one to report.
 
 Diagnostic note: three earlier timing attempts were discarded because an orphaned python process from
 a killed probe held 12 GB RAM / ~7 GB VRAM and kept the card at 100 %; under WDDM that made every
 measurement 4–5× slow. All numbers above are from a verified-idle card (815 MB used before launch).
 
-#### 7–11. Analysis, comparison, conclusion, limitations, decision implications
+#### 7. Analysis
 
-**Pending** — filled from `f61_flat8k_t020_s0.json`, `f61_staged_t020_s0.json` and the per-generation
-records when the runs finish. The comparison will report: final chromosome and per-block
-operator/level allocation (48 blocks), realised whole-model and target-block MACs, test KL and PPL
-at equal realised MACs, both arms' finalists scored on all three fidelities, history and convergence,
-unique evaluations per stage, wall-clock, peak VRAM/RAM, and the generation-level
-"would 8 K have decided differently" statistic from the staged records.
+**(a) Staging changes the arrival point, not just the rank order of a fixed population.** 24 of 48
+blocks end on a different `(operator, rung)`, including 8 operator changes and 7 of the 24 MLP blocks;
+the operator mix moves from 21 prune / 19 SVD to 18 prune / 21 SVD. Both arms realise the same
+whole-model reduction (0.2023) with counted MACs 0.0017 % apart, so this is a different *allocation*
+at the same budget, not a different budget.
+
+**(b) The mechanism is visible generation by generation.** 30.5 % of the staged arm's final-stage
+decisions differ from what the flat 8 K rule would have taken on the same pair (23 accepts that 8 K
+would have refused, 38 refusals 8 K would have accepted), and the candidate that wins the 16-way
+screening at 8,192 tokens goes on to lose at higher fidelity in 35.5 % of generations. That is the
+trajectory-level counterpart of probe 18's 80 % sign accuracy for a one-rung move, measured on a real
+converged search rather than a synthetic population — the measurement the parent audit §6.1 called
+blocking and marked **[unverified]**.
+
+**(c) The staged finalist is better on held-out data.** On a 65,536-token block that neither arm
+selected on, the staged allocation's KL is 0.36981 against 0.38352 nats/token, a paired difference of
++0.01371 (95 % CI [+0.01081, +0.01646], SE 0.00145, 20,000 bootstrap resamples; the interval excludes
+zero and every resample favours the staged arm). That is ~3.6 % relative. The test split agrees in
+direction and rough magnitude (+0.01121 KL, −0.24 PPL) but cannot resolve it at 20,440 tokens, which
+is a statement about the test protocol, not about the effect.
+
+**(d) The fidelity table is the trap this experiment was designed to expose.** At the screening
+fidelity the flat finalist is *better* (0.38372 vs 0.38487); at 32 K and 64 K it is worse. A
+comparison that scored both arms on the search's own screening budget — the natural thing to do, and
+what a single-fidelity pipeline reports — would have ranked them the other way. The staged arm's 64 K
+number is additionally in-sample and must not be quoted as quality; table 6.1.5 exists because of
+that.
+
+**(e) The cost is real but bounded.** 11,083 s against 2,938 s (3.77×) for 31 % more unique
+evaluations. The price sits where the design puts it: the 16 screening evaluations are unchanged at
+0.915 s, while the 4 mid and 1 finalist evaluations cost 27.0 s and 13.5 s per generation. For
+comparison, a *flat* 65,536-token search would cost 3,200 × 13.5 s ≈ 12.0 h — the staged schedule buys
+the same final fidelity for about a quarter of that, which is the whole argument for staging.
+
+**(f) Convergence.** The staged arm takes 13 more generations to reach 90 % of its own drop (53 vs 40)
+and improves in 128 generations against 108, with a mean accepted step of 0.00717 nats/token. This is
+the expected signature: it refuses improvements that only exist at 8 K, so it takes more, smaller
+steps and settles later.
+
+#### 8. Comparison with the existing baseline
+
+The comparison baseline is the flat-8K arm run in this session through the unmodified `evolve` path
+(§3 explains why no earlier artifact could serve). Identity checks pass on every field that must
+match: initial chromosome key, database build hash, target, seed, λ, generations and search hash. The
+two arms are inside the same 0.5 pp band and 6,528 MACs apart (0.0017 %), so the held-out difference
+is not bought with extra budget.
+
+#### 9. Conclusion
+
+**H6.1a — supported.** The schedule changes the final allocation (24/48 blocks, 8 operator changes) and
+the search trajectory (30.5 % of decisions differ from the 8 K rule).
+**H6.1b — supported for this seed.** The staged finalist is better on a held-out 65,536-token block by
++0.01371 nats/token (95 % CI [+0.01081, +0.01646]) and on the test split by +0.01121 KL / −0.24 PPL.
+**H6.1c — supported.** 3.77× the wall-clock of flat-8K (0.82 h → 3.08 h) and ≈4× cheaper than a flat
+65,536-token search at the same fidelity.
+
+**What this does and does not license.** It licenses the *mechanism* claim: at 8,192 tokens the search
+cannot resolve the decisions it is making, and resolving them changes the answer. It does not yet
+license a *quality* claim about the methodology, because the effect is measured on one seed. The
+honest phrasing for Chapter 3 is: "on a single seed at the 20 % budget, staging finds a different
+allocation that is better on held-out data by 0.014 nats/token; the sign and size need confirming
+across seeds before the schedule replaces the flat budget."
+
+#### 10. Limitations
+
+- **One seed per arm.** The paired interval in table 6.1.5 is over *windows* for one fixed pair of
+  finalists; it says nothing about seed-to-seed variation in the search. The multi-seed grid is what
+  turns this into a methodology claim.
+- **The held-out block is training data.** Block C is WikiText-2 *train*, held out from both arms'
+  selection sets — a legitimate held-out set for comparing two allocations, but not the thesis test
+  split. The test-split number here uses the 40 × 512 prefix protocol that 6.3 replaces.
+- **Staged in-sample numbers are not quality.** Table 6.1.2's mid/finalist columns favour the staged
+  arm by construction; only table 6.1.5 is contamination-free.
+- **Runtime is machine- and memory-specific.** The high-fidelity stages stream the dense reference
+  because 19.9 GB does not fit this machine's free RAM. On a host with ~32 GB free the same schedule
+  with cached references would be markedly cheaper (probe 17's cached 64 K evaluation is 5.6 s), so
+  the 3.77× ratio is an upper bound for this hardware, not a property of the method.
+- **One schedule point.** 8,192 / 32,768 / 65,536 with survivors 16 / 4 / 1 is the tested design;
+  other token splits or survivor counts are untested, as is a 32 K finalist stage.
+- **Code provenance.** Both arms import their search code at process start: flat 18:33–19:25, staged
+  19:27–22:45. The working tree's `algorithm.py` was committed as `d52a85f` at 19:09 (the version this
+  experiment was written against) and changed again at 21:11 (`7064cba`, cross-type budget mutation)
+  while the staged process was already running. Both arms therefore ran the pre-`7064cba` search code;
+  re-running on a tree that contains `7064cba` will use different mutations and is not expected to
+  reproduce these numbers. The results are pinned to that code state, and the side-by-side comparison
+  is internally consistent because both arms used the same one.
+- **8 K remains the metric of the flat arm's own progress**, so "improvement %" rows in table 6.1.1
+  describe each arm on its own scale and must not be compared across the columns.
+
+#### 11. Decision implications
+
+| Decision | Evidence | Recommendation | Status |
+|---|---|---|---|
+| Fitness budget: keep flat 8,192 tokens | 30.5 % of final-stage decisions differ from the 8 K rule; held-out KL 0.0137 better under staging | Do **not** keep the flat budget as the selection budget | **Rejected** (as the endgame budget) |
+| Adopt staged 8,192 → 32,768 → 65,536 (16 → 4 → 1) | tables 6.1.1–6.1.5 | Adopt, with a disjoint finalist block | **Supported for one seed**; **requires adviser approval** (parent audit §7.4) and a ≥3-seed confirmation before it is written into the methodology |
+| Finalist block disjoint from the screening block | block B vs A separation verified in code; without it the 64 K comparison is self-selected | Keep: `n_fitness` 64 → 192 in the build config | **Supported** (config change; rebuild required) |
+| Report the flat-8K search as the pipeline's default | — | Report it as the *screening* stage of the schedule, not as the search | **Superseded, pending multi-seed** |
+| Cost model in the contract (§VII) | measured 0.92 / 6.76 / 13.49 s per evaluation at 8 K / 32 K / 64 K; 55.2 s per generation | Update the run-cost arithmetic before the grid is launched (≈3.1 h per 200-generation staged run on this hardware) | **Supported** (documentation), **pending** |
 
 ### 6.2 — Calibration stability at 256 windows
 
@@ -574,12 +804,189 @@ tolerance (see §V, D-6.2-c).
 
 ### 6.3 — Test evaluation protocol and bias
 
-**Status: pending.** Planned: dense, fixed-rule (20 % whole-model) and one searched configuration,
-each evaluated with (a) the current 40 × 512-window protocol and (b) the whole 2,048-token test
-stream; report the paired difference in test KL and PPL. Note the config cap
-`config.py:355` (`evaluation.test.context_len ≤ build.calibration.seq_len`) — a 2,048-token test
-context cannot be configured against a 512-token calibration split without an implementation
-change, which will be recorded when 6.3 starts.
+**Status: complete** (probe 25, 2026-12-12; ≈13 min of GPU for twelve evaluations).
+
+#### 1. Objective
+
+Determine whether the existing 40-window / 512-token test protocol — a 6.8 % prefix of the test
+stream, measured at half the context the field reports — produces a biased or incomplete estimate
+relative to the whole 2,048-token test stream, and whether any bias is consistent across model
+configurations.
+
+#### 2. Hypothesis
+
+**H6.3a.** The prefix understates KL and perplexity for every configuration (the parent audit measured
+−0.67 PPL / −0.03 KL on one allocation).
+**H6.3b.** The bias is a property of the protocol, so it is consistent in sign and roughly in size
+across configurations — i.e. a fixed correction could be applied.
+**H6.3c.** The context change (512 → 2,048) shifts absolute PPL far more than the coverage change, so
+any table must state its context.
+
+#### 3. Experimental setup
+
+| Item | Value |
+|---|---|
+| Test data | `wikitext-2-raw-v1` **test** split, `"\n\n".join(text)`, Qwen tokenizer, `add_special_tokens=False` → 299,078 tokens |
+| Probe → stream check | the probe rebuilds the 512-window stream itself and **asserts** it equals the database's stored 40 × 512 test split before evaluating |
+| Protocols | A `current_40x512`: first 40 windows × 512 (20,440 tokens, 6.8 %); B `stream_512`: all 584 × 512 (298,424 tokens); C `stream_2048`: all 146 × 2,048 (298,862 tokens) |
+| Configurations | dense; fixed-rule 20 % (attention SVD / MLP prune); searched staged finalist 20 % (6.1); searched flat finalist 20 % (6.1, supplementary) |
+| Metric code | mirrors `evaluate.evaluate_test` exactly (KL summed over tokens ÷ `B·(L−1)`, PPL from the compressed NLL on the same tokens), plus per-window KL/NLL for pairing |
+| Batch size | 2 for 512-token windows, 1 for 2,048 (a 2-token window at 2,048 needs ~5 GB of float32 softmax buffers) |
+
+Two implementation details were found and fixed while running this: summing per-window NLL in bf16
+cost 0.1 % of the total (16.512 vs the pipeline's 16.529 PPL), and holding both models' logits alive
+OOMs at 2,048 tokens. The probe now accumulates NLL in float32 and frees each model's logits before
+the second forward. `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` is *not* set: it produced
+`CUDA_ERROR_OUT_OF_MEMORY / cuMemSetAccess` under WDDM on this card.
+
+#### 4. Configuration and parameters
+
+```
+--config configs/qwen05_probe.json   --db outputs/databases/qwen05_probe_v2
+configurations: dense · fixed_rule (20 %) · f61_staged_t020_s0 · f61_flat8k_t020_s0
+protocols: current_40x512 · stream_512 · stream_2048
+```
+
+The project config still forbids a 2,048-token test against a 512-token calibration split
+(`config.py:355`), which is precisely F5's "decouple the contexts" item; the probe bypasses the
+validation deliberately (it evaluates a tensor it built) and records the deviation. The code change is
+recorded in §11.
+
+#### 5. Procedure
+
+1. Rebuild the test stream from the raw test text; assert the 512-window tensor reproduces the stored
+   split (it does, exactly — so the protocol comparison is on the thesis's own test data).
+2. For each configuration × protocol: stream dense and compressed forwards per batch, accumulate KL,
+   compressed NLL and dense NLL per window; free buffers between models.
+3. Report coverage deltas (B − A, same context) and context deltas (C − B, same coverage).
+4. Re-derive marginal SEs and a paired bootstrap (20,000 resamples over windows) for the two searched
+   arms at each protocol — the question "can this protocol resolve an arm difference at all".
+
+#### 6. Raw results
+
+**Table 6.3.1 — all twelve evaluations.** KL is `KL(dense ‖ compressed)`; dense KL is 0 by
+construction and only its PPL is informative.
+
+| configuration | protocol | windows | tokens | KL | PPL | dense PPL |
+|---|---|---:|---:|---:|---:|---:|
+| dense | current 40×512 | 40 | 20,440 | 0.00000 | 16.530 | 16.530 |
+| dense | stream 512 | 584 | 298,424 | 0.00000 | 17.198 | 17.198 |
+| dense | stream 2,048 | 146 | 298,862 | 0.00000 | **13.076** | 13.076 |
+| fixed-rule 20 % | current 40×512 | 40 | 20,440 | 0.47945 | 24.860 | 16.530 |
+| fixed-rule 20 % | stream 512 | 584 | 298,424 | 0.51234 | 27.091 | 17.198 |
+| fixed-rule 20 % | stream 2,048 | 146 | 298,862 | 0.49393 | 20.819 | 13.076 |
+| searched staged 20 % | current 40×512 | 40 | 20,440 | **0.36284** | 22.372 | 16.530 |
+| searched staged 20 % | stream 512 | 584 | 298,424 | 0.36014 | 23.462 | 17.198 |
+| searched staged 20 % | stream 2,048 | 146 | 298,862 | 0.37150 | **18.481** | 13.076 |
+| searched flat 20 % | current 40×512 | 40 | 20,440 | 0.37405 | 22.614 | 16.530 |
+| searched flat 20 % | stream 512 | 584 | 298,424 | 0.37339 | 23.765 | 17.198 |
+| searched flat 20 % | stream 2,048 | 146 | 298,862 | 0.38676 | 18.759 | 13.076 |
+
+Cross-check: the dense row reproduces the parent audit's probe 16 exactly (16.530 / 17.198 / 13.076
+against 16.529 / 17.198 / 13.076), and both searched configurations reproduce 6.1's test KL to five
+decimals (0.36284 and 0.37405) on the same protocol — so the probe is measuring the production
+quantity, not a lookalike.
+
+**Table 6.3.2 — coverage delta** (stream@512 − current 40×512, same context, same tokenizer).
+
+| configuration | ΔKL | ΔKL % | ΔPPL | ΔPPL % |
+|---|---:|---:|---:|---:|
+| dense | +0.00000 | +0.0 | +0.668 | +3.9 |
+| fixed-rule 20 % | **+0.03289** | **+6.4** | +2.232 | +8.2 |
+| searched staged 20 % | **−0.00270** | **−0.8** | +1.090 | +4.6 |
+| searched flat 20 % | −0.00067 | −0.2 | +1.152 | +4.8 |
+
+**Table 6.3.3 — context delta** (stream@2,048 − stream@512, same coverage). KL is listed for
+completeness but it is a *different estimand* (a different dense teacher), not a bias.
+
+| configuration | ΔPPL | ΔPPL % | ΔKL (different estimand) |
+|---|---:|---:|---:|
+| dense | −4.122 | −24.0 | 0.00000 |
+| fixed-rule 20 % | −6.272 | −23.2 | −0.01840 |
+| searched staged 20 % | −4.981 | −21.2 | +0.01136 |
+| searched flat 20 % | −5.007 | −21.1 | +0.01337 |
+
+**Table 6.3.4 — can each protocol resolve the 6.1 arm difference?** Paired over the *same* windows
+at each protocol, 20,000 bootstrap resamples.
+
+| protocol | mean KL staged | marginal SE | mean KL flat | flat − staged | 95 % CI | P(staged better) |
+|---|---:|---:|---:|---:|---|---:|
+| current 40×512 | 0.36284 | 0.00702 | 0.37405 | +0.01121 | [+0.00453, +0.01706] | 0.999 |
+| stream 512 | 0.36014 | 0.00224 | 0.37339 | +0.01325 | [+0.01197, +0.01450] | 1.000 |
+| stream 2,048 | 0.37150 | 0.00343 | 0.38676 | +0.01527 | [+0.01342, +0.01702] | 1.000 |
+
+#### 7. Analysis
+
+**(a) The coverage bias is real but only partly systematic.** PPL moves in one direction for every
+configuration — the prefix understates it by 3.9 % (dense) to 8.2 % (fixed-rule) — so H6.3a holds for
+perplexity. **KL does not**: +6.4 % for the fixed-rule allocation, −0.8 % and −0.2 % for the two
+searched allocations. **H6.3b is refuted**: there is no constant KL correction to apply, and the sign
+depends on the allocation. The parent audit's "−0.03 KL" figure was a property of the fixed-rule
+allocation it happened to measure, not of the protocol; it must not be generalised.
+
+**(b) The prefix understates the arm gap, which is the decision-relevant direction.** The staged − flat
+difference grows from 0.01121 (prefix) to 0.01325 (stream@512) to 0.01527 (stream@2,048) — 17–27 %
+larger than the protocol in use, and consistent with 6.1's independent held-out block (+0.01371).
+
+**(c) Resolution.** Even the current protocol resolves the arm difference *when paired* (CI
+[+0.00453, +0.01706] excludes zero), but with an interval 3.7× wider than the 512-token stream's; the
+marginal SE on this allocation is 0.0070, not the 0.0127 the parent audit quoted for the fixed-rule
+allocation. The earlier statement in §6.1 that the current protocol "cannot resolve" the effect was
+too strong and is corrected here: it resolves it loosely, and the stream makes it comfortable.
+
+**(d) Context dominates the absolute number.** −21 % to −24 % PPL from 512 → 2,048 tokens at identical
+coverage, uniform across configurations, so the *ordering* of configurations is preserved but the
+absolute value is not comparable with any table that does not state its context. A dense PPL of 13.08
+at 2,048 is the only number in this document that a reader can put beside published Qwen2.5-0.5B
+WikiText-2 results.
+
+**(e) The ranking is stable, the gaps are not.** staged < flat < fixed-rule holds under all three
+protocols; what changes is how large the differences look and how confidently they can be claimed.
+
+#### 8. Comparison with the existing baseline
+
+The baseline is the protocol in use (`current_40x512`), and the probe reproduces it exactly — dense
+16.530, staged 0.36284, flat 0.37405 — against the values recorded by the 6.1 runs and probe 16. The
+delivery is therefore a like-for-like comparison, not a new evaluation path: same function semantics,
+same splitting, same tokenizer, verified by assertion against the stored test split.
+
+#### 9. Conclusion
+
+**H6.3a — supported for perplexity, refuted for KL.** The prefix understates PPL for every
+configuration (+0.67 to +2.23 PPL), but the KL bias changes sign with the allocation.
+**H6.3b — refuted.** No fixed correction is valid; the stream has to be evaluated.
+**H6.3c — supported.** The context change moves PPL by ~21–24 %, far more than the coverage change, and
+uniformly, so it changes the absolute number without changing the ranking.
+
+**Answer to the deliverable question:** the 40-window/512 protocol is biased and incomplete — 6.8 % of
+the stream, PPL understated by 4–8 %, and the arm comparison understated by 17–27 %. It should be
+replaced by the whole 2,048-token stream, with the context stated in every table. The evidence half of
+F5 is complete; what remains is the config decoupling and the adviser's sign-off.
+
+#### 10. Limitations
+
+- **Fixed allocations, one seed each.** The four configurations are four fixed allocations, so the
+  protocol comparison itself has no seed noise; but the two searched allocations come from one seed
+  each and their *gap* is a single-pair estimate, as in 6.1.
+- **2,048 is not the field's rule, it is comparability.** GPTQ and SparseGPT segment at the model's
+  maximum context, not at 2,048 for statistical reasons; 2,048 is chosen here because published
+  Qwen2.5-0.5B WikiText-2 numbers are at that context. A 4,096- or 32,768-token test was not run.
+- **KL across contexts is not a bias.** Tables 6.3.1/6.3.3 list it, but KL at 2,048 compares against a
+  different dense teacher; only same-context coverage deltas and PPL can be read as protocol bias.
+- **WikiText-2 only, English only.** No C4 arm.
+- **The prefix is a prefix, not a random sample.** A 40-window *spread* sample would be a different
+  (and less biased) protocol; the parent audit measured it once (17.268 vs 16.529 dense), and it is not
+  repeated here per configuration.
+
+#### 11. Decision implications
+
+| Decision | Evidence | Recommendation | Status |
+|---|---|---|---|
+| Keep the 40 × 512 prefix as the reported test protocol | tables 6.3.2–6.3.4: 6.8 % coverage, PPL −4…−8 %, arm gap −17…−27 %, CI 3.7× wider | Replace it | **Rejected** |
+| Report the whole 2,048-token test stream | dense 13.076, staged 0.37150 / 18.481, flat 0.38676 / 18.759, fixed 0.49393 / 20.819 | Whole stream at 2,048 tokens for KL and PPL on the same windows | **Supported**; **requires adviser approval** (`CONTRACT` §VII, Ch. 3 §3.5) |
+| Apply a constant KL offset to convert prefix → stream | ΔKL +6.4 % (fixed-rule) vs −0.8 % / −0.2 % (searched) | Do not; evaluate the stream | **Rejected** |
+| State the context with every number | −21…−24 % PPL from 512 → 2,048 at fixed coverage | Mandatory in every table | **Supported** |
+| Decouple test and calibration contexts in the config | `config.py:355` still forbids a 2,048-token test against a 512-token calibration split | Add `build.calibration.test_seq_len` (default = `seq_len`), use it for the test windows and the context cap; enabling it requires a database rebuild (fold into F6's pending rebuild) | **Implemented** (see §VII); rebuild + approval pending |
 
 ### 6.4 — Paired bootstrap and statistical uncertainty
 
@@ -600,19 +1007,33 @@ the `o_input` space, without which it would repeat probe 14's blind spot.
 
 ## IV. Cross-experiment findings
 
-Only 6.2 is complete, so this section is short by construction; it is updated as results arrive.
+6.1, 6.2 and 6.3 are complete; this section grows as the remaining experiments land.
 
-1. **6.2 → 6.5.** The window-length experiment must be judged with the same doubling criterion, and
-   it must include `o_input`, or it will again certify the SVD path for only one of the two matrices
-   it protects. If 32 × 2,048 shows *smaller* drift than 128 × 512, that would weaken the case for
+1. **6.2 → 6.5.** The window-length experiment must be judged with the same doubling criterion, and it
+   must include `o_input`, or it will again certify the SVD path for only one of the two matrices it
+   protects. If 32 × 2,048 shows *smaller* drift than 128 × 512, that would weaken the case for
    256 × 512 and needs to be read together with 6.2's per-space table, not as a standalone number.
-2. **6.2 → 6.1.** The staged search makes discrete decisions on rungs whose errors 6.2 shows to be
-   stable (0.19–2.33 %) while their channel sets are not. That is the regime staging is designed
-   for: re-evaluating a survivor at higher fidelity is only meaningful if the fidelity changes the
-   measured error, and 6.2 says the *error* is what converges. It also means a search result's
-   reproducibility across calibration sizes is limited by the set churn, not by the error — a point
-   that belongs in 6.1's discussion if allocations differ between the flat and staged runs.
-3. **6.2 → 6.4.** Nothing yet; 6.4 is about test-window variance, a different split.
+2. **6.2 → 6.1, confirmed by 6.1.** 6.2 found a rung's measured error stable across doublings
+   (0.19–2.33 % at 128→256) while its removed-group set kept churning (up to 4 of 30 groups per
+   doubling, no convergence by 512 windows). 6.1 is the search-level consequence: because the error is
+   stable while the set is not, re-measuring survivors at higher fidelity is coherent — the
+   database's entries remain valid estimates, and what changes is the noise in the decision. The set
+   churn also bounds cross-calibration reproducibility: re-running the build with a different
+   calibration sample would produce rungs with slightly different members at the same error.
+3. **6.1 → 6.3, resolved and partly corrected.** 6.1's effect (0.011 nats/token on the test split)
+   looked unresolvable at the current protocol because the parent audit's marginal SE (0.0127) was
+   quoted for a different allocation. 6.3 measured it on these allocations: SE 0.0070, paired 95 % CI
+   [+0.0045, +0.0171] — resolvable, if loosely. What the protocol really costs is the *size* of the
+   gap (17–27 % understated) and the width of the interval (3.7×), not its existence.
+4. **6.3 → 6.4.** 6.3 leaves per-window KL and NLL for four configurations at three protocols — a
+   ready-made paired-bootstrap dataset, plus the demonstration that pairing, not token count alone, is
+   what makes an arm comparison resolvable. 6.4 can use these vectors for the protocol question and the
+   pilot-grid vectors for the arm question.
+5. **6.1 → 6.5.** The finalist block is 128 windows only because calibration uses 512-token windows.
+   If 6.5 moves calibration to 2,048-token windows, the 65,536-token finalist block becomes 32 windows
+   and the schedule's per-evaluation cost changes with it; the schedule must be re-costed if the
+   calibration context changes.
+6. **6.2 → 6.4.** Nothing yet; 6.4 is about test-window variance, a different split.
 
 ---
 
@@ -630,8 +1051,11 @@ being written down; the status column says what each one needs.
 | OBS group-selection convergence | implied by "the calibration subset has converged" | 6.2 table 6.2.5: 4/2/4 groups change per doubling, including 256→512; captured saliency stable to 0.23 pp | do not claim selection convergence; report error stability + captured-saliency stability | **Rejected** (as a criterion) — **supported** as a limitations statement |
 | SVD rung selection | — | 6.2: ranks are MAC-matched constants (352/607) at every checkpoint | no rung selection to stabilise; residual is the quantity | **Supported** (definitional) |
 | Calibration context 512 vs 2,048 | 512 (untested choice) | none yet | — | **Pending** (6.5) |
-| Search fitness budget and staging | flat 8,192 tokens | none yet | — | **Pending** (6.1) |
-| Test coverage and context | 40 × 512 prefix | none yet | — | **Pending** (6.3) |
+| Search fitness budget | flat 8,192 tokens | 6.1: 30.5 % of decisions differ from the 8 K rule; held-out KL 0.0137 [0.0108, 0.0165] better; 3.77× wall clock | staged 8,192 → 32,768 → 65,536 (16 → 4 → 1) with a disjoint finalist block | **Supported for one seed**; multi-seed confirmation and adviser approval required |
+| Finalist / screening block separation | one stored fitness block (64 windows) | 6.1: block B verified disjoint; the 64 K in-sample score overstates by ~0.002 nats/token | `build.calibration.n_fitness` 64 → 192; rebuild the database so the split is stored | **Supported** (config + rebuild) |
+| Search cost model | 8,192 tokens, ~0.9 s/eval | 6.1: 0.915 / 6.757 / 13.488 s per eval at 8 K / 32 K / 64 K; 55.2 s per generation | re-cost the grid at the staged schedule (≈3.1 h per 200-generation run on this machine) | **Supported** (documentation) |
+| Test coverage and context | 40 × 512 prefix (6.8 % of the stream) | 6.3: PPL understated 4–8 % for every configuration; KL bias is allocation-dependent (+6.4 % fixed-rule, −0.8 % searched); the arm gap grows 17–27 % on the stream; the paired interval narrows 3.7× | whole 2,048-token stream for KL and PPL on the same windows, context stated in every table | **Supported**; **requires adviser approval** (`CONTRACT` §VII, Ch. 3 §3.5) |
+| Test/calibration context weld | `evaluation.test.context_len ≤ build.calibration.seq_len` | 6.3: the two knobs are independent; a 2,048-token test splits the same stream into 146 windows | `build.calibration.test_seq_len` (default `seq_len`) drives the test windows and the cap; `build_hash` changes only when it is set | **Implemented** with a config test; **one rebuild needed** — fold into F6's |
 | Arm-level statistical claims at 3 seeds | paired bootstrap planned | none yet | — | **Pending** (6.4) |
 
 ---
@@ -640,26 +1064,68 @@ being written down; the status column says what each one needs.
 
 | Blocker | Why it matters | Evidence required | Severity |
 |---|---|---|---|
-| 6.1 staged vs flat-8K search | The entire fitness-schedule recommendation rests on whether staging changes the *result*, not just rank order | One 200-generation pair of runs, same seed/`init_chromosome`; allocation, MACs, test KL/PPL, history, cost | **Blocking** |
+| Multi-seed confirmation of 6.1 | The held-out gain is one seed; the methodology claim needs a sign and a spread over seeds | The staged schedule at seeds 1 and 2 (≈3.1 h each) against flat-8K at the same seeds, scored on a held-out block | **Blocking for the contract** |
 | `L23.o_input` exception | A per-space criterion failure in the SVD path, if left unstated, is the kind of finding a reviewer finds first | Either a 512-window build (verified here: 4.36 %, still fails) or an agreed re-expression of the tolerance | Blocking for freeze wording |
-| 6.3 test-protocol bias | Chapter 4 numbers cannot be called "WikiText-2 test" until the prefix bias is converted from one allocation to the result range | Three configurations × two protocols | Needed before Chapter 4 |
+| F5 close-out | The measurement is done (6.3) and the config weld is broken, but the primary protocol needs the adviser's signature and one rebuild before any Chapter 4 table is final | Adviser decision on `CONTRACT` §VII + Ch. 3 §3.5; rebuild with `test_seq_len 2048` (fold into F6) | **Blocking for Chapter 4** |
 | 6.4 paired bootstrap | Decides whether arm claims are significance claims or effect sizes | Per-window KL vectors for the pilot arms | Needed before Chapter 5 |
-| 6.5 window length | The one literature-disputed calibration choice | 32 × 2,048 arm | Not blocking alone |
-| Adviser approval items | Frobenius rule wording; 256-window config; any new tolerance | This document, §V | Procedural |
+| 6.5 window length | The one literature-disputed calibration choice; also determines the finalist block size | 32 × 2,048 arm | Not blocking alone |
+| Store the finalist block in the build | 6.1 derived block B at run time; the grid runner reads the stored split | `n_fitness` 64 → 192 + database rebuild | Operational |
+| Adviser approval items | Fitness staging; Frobenius-rule wording; whole-stream test; the `diag` split; any new tolerance | This document, §V | Procedural |
 
 ---
 
 ## VII. Reproducibility and artifact index
 
-**Files added by this experiment** (no tracked file was modified; `git status` shows only these):
+### 6.1 — apparatus and artifacts
+
+**Code changed or added** (the experiment's apparatus; no contract, database or project config was
+modified):
 
 | Path | What it is |
 |---|---|
-| `docs/audit/probes/probe_19_cov_stability_256.py` | The probe (probe 14's design + `o_input` + 256/512 arms + Cholesky flags + doubling criteria) |
-| `docs/audit/probes/out/probe_19_cov_stability_256.json` | Raw results, main run: per-checkpoint covariance metrics, saliency vectors, removed sets, residuals, per-doubling criteria, timings |
-| `docs/audit/probes/out/probe_19b_cov_512.json` | Raw results, supplementary 256→512 arm |
-| `docs/audit/probes/out/probe_19_run.log`, `probe_19b_run.log` | Full stdout of both runs |
-| `docs/audit/probes/out/_cfg_cov256.json` | The probe-private config (`n_cov` 256); a copy of `configs/qwen05_probe.json` with one field changed, **not** a project config |
+| `src/evohybrid/algorithm.py` | new `evolve_staged(...)`; `evolve` untouched, and a unit test asserts a one-stage schedule reproduces it exactly |
+| `src/evohybrid/adapters/qwen.py` | `KLFitness(..., cache=False, chunk_tokens=…)` streamed reference; `log_softmax(..., dtype=float32)` (same maths, 3.4× faster at 152 k vocab) |
+| `src/evohybrid/staged_run.py` | the runner: verifies block separation, drives either arm, writes the full record |
+| `tests/test_staged_search.py` | 4 tests (one-stage ≡ flat, survivor counts, monotone history, bad survivor list) |
+| `docs/audit/probes/analyze_61.py` | the comparison script (all tables above come from its output) |
+| `docs/audit/probes/probe_22_heldout_64k.py` | the held-out block-C comparison with the paired bootstrap |
+
+**Runs and outputs:**
+
+| Path | What it is |
+|---|---|
+| `outputs/results/f61_flat8k_t020_s0.json` | flat-8K arm: config, init key, history, allocation, test metrics, timings, peak memory |
+| `outputs/results/f61_staged_t020_s0.json` | staged arm: the same plus 200 per-generation stage records and per-stage eval counts |
+| `outputs/results/f61_comparison.json` / `.md` | the comparison (identity checks, block diff, decision statistics, markdown fragment) |
+| `docs/audit/probes/out/probe_22_heldout_64k.json` | per-window KL for both finalists on held-out block C + the bootstrap result |
+| `outputs/logs/f61_flat8k.log`, `f61_staged.log`, `probe_22.log` | full stdout |
+
+```bash
+# both arms, sequentially (≈0.8 h + ≈3.1 h on this machine)
+PYTHONPATH=src .venv/Scripts/python.exe -m evohybrid.staged_run \
+    --config configs/qwen05_probe.json --db outputs/databases/qwen05_probe_v2 \
+    --mode flat   --target 0.2 --seed 0 --out outputs/results/f61_flat8k_t020_s0.json
+PYTHONPATH=src .venv/Scripts/python.exe -m evohybrid.staged_run \
+    --config configs/qwen05_probe.json --db outputs/databases/qwen05_probe_v2 \
+    --mode staged --target 0.2 --seed 0 --out outputs/results/f61_staged_t020_s0.json
+
+PYTHONPATH=src .venv/Scripts/python.exe docs/audit/probes/analyze_61.py \
+    --flat outputs/results/f61_flat8k_t020_s0.json \
+    --staged outputs/results/f61_staged_t020_s0.json --out outputs/results/f61_comparison.json
+PYTHONPATH=src .venv/Scripts/python.exe docs/audit/probes/probe_22_heldout_64k.py   # ≈1 min
+```
+
+### 6.2 — apparatus and artifacts
+
+**Files added** (no tracked file was modified for 6.2):
+
+| Path | What it is |
+|---|---|
+| `docs/audit/probes/probe_19_cov_stability_256.py` | the probe (probe 14's design + `o_input` + 256/512 arms + Cholesky flags + doubling criteria) |
+| `docs/audit/probes/out/probe_19_cov_stability_256.json` | raw results, main run: per-checkpoint metrics, saliency vectors, removed sets, residuals, per-doubling criteria, timings |
+| `docs/audit/probes/out/probe_19b_cov_512.json` | raw results, supplementary 256→512 arm |
+| `docs/audit/probes/out/probe_19_run.log`, `probe_19b_run.log` | full stdout of both runs |
+| `docs/audit/probes/out/_cfg_cov256.json` | the probe-private config (`n_cov` 256); a copy of `configs/qwen05_probe.json` with one field changed, **not** a project config |
 
 **Baseline artifacts (unchanged):** `docs/audit/probes/probe_14_cov_stability.py`,
 `docs/audit/probes/out/probe_14_cov_stability.json`.
@@ -681,6 +1147,42 @@ same path as the database build, whose peak is 3.95 GB / 5.73 GB (build / search
 `outputs/runtime/profile_10gen.json` **[doc]**.
 
 **Seeds and state:** `torch.manual_seed(0)`, numpy seed 0, `split_seed 0`, model revision
-`060db649…`, config hash implicit in `_cfg_cov256.json`. Re-running on the same checkpoint and split
-seed reproduces tables 6.2.1–6.2.5 bit-for-bit on this machine (the 128-window fields are also
-identical to probe 14's stored JSON, which is the cross-check used here).
+`060db649…`. Re-running on the same checkpoint and split seed reproduces tables 6.2.1–6.2.5
+bit-for-bit on this machine, and the 128-window fields are also identical to probe 14's stored JSON —
+the cross-check used here. For 6.1 the same holds: the two runs record `init_chromosome_key =
+0500000002…` and matching build/search hashes, so the pair is reproducible from the recorded artifacts.
+
+### 6.3 — apparatus and artifacts
+
+**Code changed** (this is F5's "decouple the contexts" half; the measurement half needs no code):
+
+| Path | Change |
+|---|---|
+| `src/evohybrid/adapters/qwen.py` | `load_splits` segments the held-out stream at `build.calibration.test_seq_len` (default `seq_len`, so existing configs hash and behave identically) and records it in the split meta |
+| `src/evohybrid/config.py` | `evaluation.test.context_len` is capped by `test_seq_len` instead of `seq_len` |
+| `tests/test_config_validation.py` | new test: a 2,048-token test is rejected until the split is built at that length, and the key changes `build_hash` (so a rebuild is unavoidable) |
+
+`test_seq_len` is *implemented but not enabled* in `configs/qwen05_probe.json`: turning it on changes
+`build_hash` and requires rebuilding the database (the test split is stored in `calibration.safetensors`).
+Fold that into F6's pending rebuild rather than doing two.
+
+**Probe, analysis and outputs:**
+
+| Path | What it is |
+|---|---|
+| `docs/audit/probes/probe_25_test_protocol.py` | the probe: four configurations × three protocols, per-window KL/NLL, self-check against the stored test split |
+| `docs/audit/probes/out/probe_25_test_protocol.json` | raw results: twelve evaluations, per-window vectors, coverage/context deltas |
+| `docs/audit/probes/analyze_63.py` | tables 6.3.1–6.3.4 and the paired bootstrap |
+| `outputs/results/f63_comparison.json` / `.md` | analysis output |
+| `outputs/logs/probe_25_test_protocol.log` | full stdout |
+
+```bash
+PYTHONPATH=src .venv/Scripts/python.exe docs/audit/probes/probe_25_test_protocol.py   # ≈13 min
+PYTHONPATH=src .venv/Scripts/python.exe docs/audit/probes/analyze_63.py
+```
+
+**Measured timings:** current 40×512 ≈ 5–6 s per configuration; stream@512 ≈ 60–83 s; stream@2,048
+≈ 97–177 s (batch 1, because a 2-window 2,048 batch needs ~5 GB of float32 softmax buffers). Whole
+experiment ≈ 13 min of GPU. Determinism: the probe reproduces the production numbers exactly (dense
+16.530/17.198/13.076 vs probe 16's 16.529/17.198/13.076; staged 0.36284 and flat 0.37405 match the 6.1
+run JSONs), and it asserts its own 512-window split equals the stored one before measuring.
