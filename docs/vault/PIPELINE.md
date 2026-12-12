@@ -748,7 +748,7 @@ mutate(parent, problem, rng)
 
 The mutation function creates a new candidate allocation from an existing one.
 
-The current map describes two types of mutation.
+The current map describes three types of mutation.
 
 **Level switch**
 
@@ -763,6 +763,14 @@ Module B: level 3 → level 2
 
 This reallocates compression between modules.
 
+**Cross-type move**
+
+Moves counted MACs between the two block types: one rung up in one block type and one rung down in the
+other. A single rung pair does not cancel (one MLP rung is about eleven attention rungs at 0.5B), so the band
+repair absorbs the remainder, and the child is kept only if the type's MAC total actually changed.
+Consequence: the attention/MLP split is a searched quantity, reported per run as `per_type`,
+`init_per_type` and `attention_share_shift`.
+
 **Operator switch**
 
 Changes the selected compression method.
@@ -775,7 +783,8 @@ Module A: OBS → SVD
 
 #### **Current limitation**
 
-The operator switch is currently tied to the level-change process.
+None: the operator switch is independent of the level change, and the level change is no longer restricted
+to one block type — the cross-type move covers that case.
 
 #### **Thesis contract requirement**
 
@@ -1240,6 +1249,8 @@ The thesis contract additionally requires experiment records containing:
 - Target budget.
 - Realized MAC reduction.
 - Best allocation.
+- The attention/MLP split as searched (`per_type`, `init_per_type`, `attention_share_shift`) and the
+  mutation counts, so it is visible whether the cross-type move fired at all.
 - Search history.
 - Test metrics.
 

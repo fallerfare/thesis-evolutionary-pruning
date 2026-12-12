@@ -55,7 +55,7 @@ plain reasoning, named as such. That is what a methodology freeze requires: no "
 | SVD operator | [05](decision_matrix/05_OPERATOR_SVD.md) | **no** | operator completeness (C53) is blocking |
 | Candidate ladder | [06](decision_matrix/06_CANDIDATE_LADDER.md) | **no** | rule decided, values not applied (C61–C66, C69) |
 | Database and proxy | [07](decision_matrix/07_DATABASE_AND_PROXY.md) | **yes** | `min_rank` dead field (C57, trivial) |
-| Evolutionary search | [08](decision_matrix/08_SEARCH.md) | **no** | cross-type mutation (E11) is blocking; λ/generations unvalidated |
+| Evolutionary search | [08](decision_matrix/08_SEARCH.md) | yes, modulo intensity and staging | λ/generations unvalidated (E06/E07); mutation intensity (E12) and staged fitness (E14) still open. E11 closed 2026-12-12 |
 | Data splits and sampling | [09](decision_matrix/09_DATA_SPLITS_AND_SAMPLING.md) | partly | 6.1 result, calibration criterion wording, test protocol |
 | Evaluation | [10](decision_matrix/10_EVALUATION.md) | **no** | test coverage/context (V13/D07) |
 | Baselines and statistics | [11](decision_matrix/11_BASELINES_AND_STATISTICS.md) | **no** | uniform arm (B03), realised-MAC equalisation (B08) |
@@ -74,7 +74,7 @@ in its section file.
 | ID | Decision | Status | Class | Blocking? |
 |---|---|---|---|---|
 | R07 | Gap statement wording must exclude LS-PRISM explicitly | Proposed (adviser) | LIT-A + OWN | proposal |
-| R10 | "Jointly allocates across attention and MLP" is false until E11 lands | **Open** | OWN | **yes** |
+| R10 | "Jointly allocates across attention and MLP" now licensed by E11 (closed 2026-12-12); report the split per run | Decided | OWN | no |
 | R15 | "≈30 % practical SVD limit" | **Withdraw** | UNSUPPORTED | proposal |
 | M07 | One budget string: 10/20/30 (+40 conditional) | Proposed (adviser) | OWN | proposal |
 | M09 | Matched budgets need realised-MAC equalisation, not just a 0.5 pp band | **Open** | OWN | **yes** (claims) |
@@ -92,7 +92,7 @@ in its section file.
 | E07 | λ = 16 needs evidence, not inheritance | **Needs experiment** | LIT-A (practice) | grid cost |
 | E08 | `patience=40` is a cost guard, not a convergence criterion | **Open** | OWN | claims |
 | E10 | Random initial parent ×3 restarts (in code; changes `search_hash`) | **Adviser-gated** | OWN-E | wording |
-| E11 | **Cross-type budget mutation absent** | **Open** | OWN | **yes** |
+| E11 | Cross-type budget mutation | **Decided** (implemented 2026-12-12; KL-backed confirmation G7) | OWN | no |
 | E14 | Staged fitness 8,192 → 32,768 → 65,536 | **Needs experiment** (6.1) | LIT-A + OWN-E | **yes** |
 | E16 | Strict `<` in elitism | Proposed (trivial) | OWN | no |
 | D02 | Calibration 128 → 256 windows | Supported (config) | OWN-E | rebuild |
@@ -148,11 +148,12 @@ IDs are permanent. A retired row keeps its ID with status *Withdraw*; a replacem
    against least squares), the data separation (four disjoint splits, tested), and the reproducibility scaffolding
    (three hashes, per-run JSON, deterministic builds).
 2. **What is not.** The SVD operator is the weak side of the comparison, the ladder's values are not yet a rule,
-   the search cannot move budget between attention and MLP, the test protocol is a biased prefix, and the
-   "uniform" baseline is neither uniform nor neutral.
-3. **What must happen before the proposal.** The seven blocking items in
-   [14_FREEZE_GATE.md](decision_matrix/14_FREEZE_GATE.md) §1 — two of them (F1 cross-type mutation, F2 SVD
-   completeness) decide what the thesis is actually claiming.
+   the test protocol is a biased prefix, and the "uniform" baseline is neither uniform nor neutral. (The search
+   *can* now move budget between attention and MLP — E11 closed 2026-12-12 — but its intensity and the staged
+   fitness schedule are still unvalidated.)
+3. **What must happen before the proposal.** The six blocking items in
+   [14_FREEZE_GATE.md](decision_matrix/14_FREEZE_GATE.md) §1 — F2 (SVD completeness) now decides what the
+   thesis is actually claiming.
 
 ## Change log
 
@@ -161,3 +162,4 @@ IDs are permanent. A retired row keeps its ID with status *Withdraw*; a replacem
 | 2026-12-07 | 1 | MAC convention locked (`MAC_ACCOUNTING_AND_ARCHITECTURE_AWARE_LADDER.md` §11) |
 | 2026-12-09 | 2 | First full decision matrix; alignment-v2 status appended |
 | 2026-12-12 | **3** | Split into `decision_matrix/` (16 files); every row classified and sourced; audit findings C1–C3/H1–H6, ladder and sampling recommendations folded in; freeze gate and withdrawn-claims register added |
+| 2026-12-12 | 3 (amended) | E11 implemented and closed, R10 closed, F1 closed: cross-type budget mutation + attention/MLP split reporting; `search.p_cross_type` added, so `search_hash` changed. G7 (KL-backed confirmation) added to the freeze gate |

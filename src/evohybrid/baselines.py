@@ -28,6 +28,9 @@ def _row(problem: SearchProblem, ch, label: str, fitness, model, compressor, db,
         "target_block_realized": tblock,
         "whole_model_cost": problem.cost(ch),
         "operator_mix": problem.operator_mix(ch),
+        # the attention/MLP split as searched (E11, R10): a static arm's own split
+        # is the reference the searched arms are compared against
+        "per_type": problem.per_type(ch),
         "search_budget": 0 if label in {"dense", "fixed_rule", "uniform"} else
                           (1 + int(cfg.search["lambda"]) * int(cfg.search["generations"])),
         "kl_fitness": float(fitness(entries)) if fitness is not None and label != "dense" else

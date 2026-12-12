@@ -105,6 +105,7 @@
       0
     ],
     "p_op_switch": 0.3,
+    "p_cross_type": 0.3,
     "patience": 3,
     "fitness": {
       "split": "fitness",

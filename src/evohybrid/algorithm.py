@@ -2,9 +2,11 @@
 
 The chromosome has one ``(operator, rung)`` gene per searchable block: one
 attention block (q+o) and one MLP block (gate+up+down) per decoder layer.  Level
-switches swap rungs inside one block type; operator switches change the operator
-at the same rung and are counted separately.  Every accepted allocation stays
-inside
+switches swap rungs inside one block type; a cross-type move raises one block
+type and lowers the other, with the band repair absorbing the remainder, so the
+attention/MLP MAC split is a searched quantity (E11, R10).  Operator switches
+change the operator at the same rung and are counted separately.  Every accepted
+allocation stays inside
 
     B_lo(R) <= lm_head + sum(actual_block_macs) <= B(R).
 """
@@ -59,6 +61,7 @@ class SearchResult:
     n_unique_evals: int
     generations_run: int
     eval_seconds: List[float] = field(default_factory=list)
+    mutation_counts: Dict[str, int] = field(default_factory=dict)
 
 
 # =============================================================================
@@ -68,6 +71,7 @@ class SearchResult:
 class SearchProblem:
     def __init__(self, blocks: Sequence[BlockSpec], db, target: float, band_delta: float,
                  operator_filter: Optional[Sequence[str]] = None, p_op_switch: float = 0.3,
+                 p_cross_type: float = 0.3,
                  fixed_operators: Optional[Dict[str, str]] = None,
                  repair: bool = True, operator_rule: str = "proxy",
                  init_mode: str = "uniform", init_restarts: int = 1,
@@ -83,6 +87,9 @@ class SearchProblem:
         self.dims = dims
         self.N = len(self.blocks)
         self.p_op_switch = float(p_op_switch)
+        if not 0.0 <= float(p_cross_type) <= 1.0:
+            raise ValueError(f"p_cross_type must be in [0, 1]; got {p_cross_type}")
+        self.p_cross_type = float(p_cross_type)
         self.repair = bool(repair)
         if operator_rule not in {"proxy", "fixed_rule"}:
             raise ValueError("operator_rule must be 'proxy' or 'fixed_rule'")
@@ -149,6 +156,41 @@ class SearchProblem:
         out = {"dense": 0, "prune": 0, "svd": 0}
         for i in range(self.N):
             out[OP_NAMES[int(ch.ops[i])]] += 1
+        return out
+
+    # -- attention / MLP split ---------------------------------------------
+    def type_macs(self, ch: Chromosome) -> Dict[str, int]:
+        """Actual counted MACs per block type; the quantity the search trades."""
+        out = {"attention": 0, "mlp": 0}
+        for b, e in zip(self.blocks, self.entries(ch)):
+            out[b.block_type] += int(e.actual_macs)
+        return out
+
+    def per_type(self, ch: Chromosome) -> dict:
+        """The attention/MLP split of a realised allocation (E11, R10).
+
+        ``share`` is the fraction of the *actual* target-block MACs that the type
+        receives, so it is the quantity the chromosome controls; the dense
+        baseline is reported next to it so a reader can see whether the search
+        moved away from the model's own geometry.  Before E11 this number was
+        constant for the whole run by construction, which is why it is now
+        recorded in every result JSON instead of being recomputed by hand.
+        """
+        macs = self.type_macs(ch)
+        dense: Dict[str, int] = {"attention": 0, "mlp": 0}
+        for b in self.blocks:
+            dense[b.block_type] += int(b.dense_macs)
+        total = macs["attention"] + macs["mlp"]
+        out: dict = {"target_block_macs": total}
+        for t in ("attention", "mlp"):
+            out[t] = {
+                "macs": macs[t],
+                "dense_macs": dense[t],
+                "share": (macs[t] / total) if total else 0.0,
+                "share_dense": (dense[t] / (dense["attention"] + dense["mlp"]))
+                if (dense["attention"] + dense["mlp"]) else 0.0,
+                "reduction": (1.0 - macs[t] / dense[t]) if dense[t] else 0.0,
+            }
         return out
 
     # -- uniform allocation ------------------------------------------------
@@ -318,6 +360,46 @@ class SearchProblem:
             child.ops[b] = DENSE
         return child if self.feasible(child) else None
 
+    def _cross_type_swap(self, parent: Chromosome, rng) -> Optional[Chromosome]:
+        """Move counted MACs between attention and MLP (E11, R10).
+
+        One rung up in one block type and one rung down in the other.  A single
+        rung pair does not cancel exactly (at 0.5B one MLP rung is about 11
+        attention rungs), so the leftover is absorbed by the same band repair
+        that puts the uniform allocation inside the band.  The child is accepted
+        only when the split actually moved: if the repair undid the cross-type
+        part, the result is a within-type move and another draw is cheaper than
+        spending an evaluation on it.
+
+        The pair is chosen independently of the operators, so this mutation is
+        available to every arm — prune-only and SVD-only searches can move budget
+        between the two block types exactly as the hybrid can.
+        """
+        raise_type = "attention" if rng.random() < 0.5 else "mlp"
+        lower_type = "mlp" if raise_type == "attention" else "attention"
+        raisable = [i for i in self._by_type[raise_type] if parent.rungs[i] < self._max_rung[i]]
+        lowerable = [i for i in self._by_type[lower_type] if parent.rungs[i] > 0]
+        if not raisable or not lowerable:
+            return None
+        a, b = int(rng.choice(raisable)), int(rng.choice(lowerable))
+        child = parent.copy()
+        was_dense = child.rungs[a] == 0
+        child.rungs[a] += 1
+        if was_dense:
+            child.ops[a] = self._choose_op_after_raise(a, int(child.rungs[a]))
+        child.rungs[b] -= 1
+        if child.rungs[b] == 0:
+            child.ops[b] = DENSE
+        if not self.feasible(child):
+            if not self.repair:
+                return None
+            child, _moves = self._repair(child)
+            if not self.feasible(child):
+                return None
+        if self.type_macs(child)[raise_type] == self.type_macs(parent)[raise_type]:
+            return None
+        return child
+
     def _op_swap(self, parent: Chromosome, rng) -> Optional[Chromosome]:
         movable = [i for i in range(self.N)
                    if parent.rungs[i] > 0 and len(self.allowed[i]) > 1]
@@ -338,7 +420,7 @@ class SearchProblem:
         return None
 
     def mutate(self, parent: Chromosome, rng) -> Tuple[Chromosome, Dict[str, int]]:
-        counts = {"level": 0, "operator": 0}
+        counts = {"level": 0, "operator": 0, "cross_type": 0}
         child = parent
         target_k = int(np.clip(rng.poisson(2), 1, 3))
         for _ in range(target_k):
@@ -347,6 +429,13 @@ class SearchProblem:
                 if cand is not None:
                     child = cand
                     counts["level"] += 1
+                    break
+        if self.p_cross_type > 0.0 and rng.random() < self.p_cross_type:
+            for _try in range(40):
+                cand = self._cross_type_swap(child, rng)
+                if cand is not None:
+                    child = cand
+                    counts["cross_type"] += 1
                     break
         if rng.random() < self.p_op_switch:
             for _try in range(40):
@@ -445,7 +534,7 @@ def evolve(problem: SearchProblem, fitness_fn: FitnessFn, *, generations: int = 
     rng = np.random.default_rng(seed)
     cache: Dict[bytes, float] = {}
     eval_seconds: List[float] = []
-    mutation_counts = {"level": 0, "operator": 0}
+    mutation_counts = {"level": 0, "operator": 0, "cross_type": 0}
 
     def fit(ch: Chromosome) -> float:
         k = ch.key()
@@ -490,7 +579,8 @@ def evolve(problem: SearchProblem, fitness_fn: FitnessFn, *, generations: int = 
 
     if not problem.feasible(parent):
         raise AssertionError("best chromosome left the budget band")
-    return SearchResult(parent, parent_fit, history, len(cache), gen, eval_seconds)
+    return SearchResult(parent, parent_fit, history, len(cache), gen, eval_seconds,
+                        dict(mutation_counts))
 
 
 def evolve_staged(problem: SearchProblem, stages: Sequence[FitnessFn], survivors: Sequence[int],
@@ -521,6 +611,7 @@ def evolve_staged(problem: SearchProblem, stages: Sequence[FitnessFn], survivors
     caches: List[Dict[bytes, float]] = [{} for _ in stages]
     n_evals = [0] * len(stages)
     eval_seconds: List[float] = []
+    mutation_counts = {"level": 0, "operator": 0, "cross_type": 0}
     last = len(stages) - 1
 
     def fit(k: int, ch: Chromosome) -> float:
@@ -550,6 +641,8 @@ def evolve_staged(problem: SearchProblem, stages: Sequence[FitnessFn], survivors
         kids = []
         for _ in range(lam):
             child, _mc = problem.mutate(parent, rng)
+            for k, v in _mc.items():
+                mutation_counts[k] += v
             kids.append(child)
         cand = list(range(len(kids)))
         cur = cand
@@ -593,7 +686,8 @@ def evolve_staged(problem: SearchProblem, stages: Sequence[FitnessFn], survivors
 
     if not problem.feasible(parent):
         raise AssertionError("best chromosome left the budget band")
-    res = SearchResult(parent, parent_fit, history, int(sum(n_evals)), gen, eval_seconds)
+    res = SearchResult(parent, parent_fit, history, int(sum(n_evals)), gen, eval_seconds,
+                       dict(mutation_counts))
     return {"result": res, "records": records, "n_evals_per_stage": n_evals,
             "stages": len(stages), "survivors": list(survivors)}
 
@@ -618,16 +712,20 @@ def random_search(problem: SearchProblem, fitness_fn: FitnessFn, *, generations:
     fit(base)
     best, best_fit = base, cache[base.key()]
     history = [best_fit]
+    mutation_counts = {"level": 0, "operator": 0, "cross_type": 0}
     for gen in range(1, generations + 1):
         for _ in range(lam):
-            child, _ = problem.mutate(base, rng)
+            child, mc = problem.mutate(base, rng)
+            for k, v in mc.items():
+                mutation_counts[k] += v
             f = fit(child)
             if f < best_fit:
                 best, best_fit = child, f
         history.append(best_fit)
         if log_every and (gen == 1 or gen % log_every == 0):
             print(f"  random gen {gen:3d}  best {best_fit:.5f}  ({len(cache)} evals)", flush=True)
-    return SearchResult(best, best_fit, history, len(cache), generations, eval_seconds)
+    return SearchResult(best, best_fit, history, len(cache), generations, eval_seconds,
+                        dict(mutation_counts))
 
 
 # =============================================================================
@@ -660,6 +758,7 @@ def allocation_dict(problem: SearchProblem, ch: Chromosome) -> dict:
         "target_block_realized": target_block,
         "whole_model_cost": problem.cost(ch),
         "operator_mix": problem.operator_mix(ch),
+        "per_type": problem.per_type(ch),
         "per_block": [
             {"block": b.name, "block_type": b.block_type, "operator": e.operator,
              "rung": e.rung, "actual_macs": e.actual_macs, "params": e.params,
@@ -675,6 +774,16 @@ def result_to_dict(problem: SearchProblem, res: SearchResult, meta: dict,
     alloc = allocation_dict(problem, res.best)
     alloc["fitness"] = res.best_fitness
     target = float(meta.get("target", problem.target))
+    # The attention/MLP split is a searched quantity (E11, R10): record where it
+    # started and where it ended, so a reader can check that the chromosome
+    # really moved budget between the two block types instead of taking it on
+    # trust.  Static arms start and end at the same allocation, so their shift is
+    # zero by construction — which is the check, not a bug.
+    init_per_type = meta.get("init_per_type") or None
+    shift = None
+    if init_per_type is not None:
+        shift = float(alloc["per_type"]["attention"]["share"]
+                      - init_per_type["attention"]["share"])
     return {
         "status": status,
         **meta,
@@ -686,6 +795,11 @@ def result_to_dict(problem: SearchProblem, res: SearchResult, meta: dict,
         "uniform_rho": getattr(problem, "last_rho", None),
         "generations_run": res.generations_run,
         "n_unique_evals": res.n_unique_evals,
+        "mutation_counts": getattr(res, "mutation_counts", None) or {},
+        "per_type": alloc["per_type"],
+        "init_per_type": init_per_type,
+        "attention_share_shift": shift,
+        "per_type_changed": (None if shift is None else bool(abs(shift) > 1e-12)),
         "best": alloc,
         "history": res.history,
         "eval_seconds": res.eval_seconds,
@@ -732,6 +846,7 @@ def build_problem(cfg, db, target: float, strategy: str, **kwargs) -> SearchProb
     kwargs.setdefault("operator_rule", cfg.search.get("uniform_operator_rule", "proxy"))
     kwargs.setdefault("init_mode", cfg.search.get("init", "uniform"))
     kwargs.setdefault("init_restarts", int(cfg.search.get("init_restarts", 1) or 1))
+    kwargs.setdefault("p_cross_type", float(cfg.search.get("p_cross_type", 0.3)))
     if strategy == "prune":
         return SearchProblem(db.blocks, db, target, delta, operator_filter=("prune",), **kwargs)
     if strategy == "svd":
@@ -745,6 +860,7 @@ def build_problem(cfg, db, target: float, strategy: str, **kwargs) -> SearchProb
 def run(cfg, db, target: float, strategy: str, seed: int = 0, *,
         model=None, compressor=None, fitness=None, generations: int | None = None,
         lam: int | None = None, patience: int | None = None, p_op_switch: float | None = None,
+        p_cross_type: float | None = None,
         log_every: int = 0, callback=None, holder: dict | None = None
         ) -> Tuple[SearchProblem, SearchResult, dict]:
     from . import evaluate as ev
@@ -753,7 +869,10 @@ def run(cfg, db, target: float, strategy: str, seed: int = 0, *,
     lam = int(cfg.search["lambda"] if lam is None else lam)
     patience = cfg.search.get("patience") if patience is None else patience
     p_op_switch = float(cfg.search["p_op_switch"] if p_op_switch is None else p_op_switch)
-    problem = build_problem(cfg, db, target, strategy, p_op_switch=p_op_switch)
+    p_cross_type = float(cfg.search.get("p_cross_type", 0.3)
+                         if p_cross_type is None else p_cross_type)
+    problem = build_problem(cfg, db, target, strategy, p_op_switch=p_op_switch,
+                            p_cross_type=p_cross_type)
     meta = {
         "db": str(db.path),
         "build_hash": db.build_hash,
@@ -767,6 +886,7 @@ def run(cfg, db, target: float, strategy: str, seed: int = 0, *,
         "lambda": lam,
         "generations": generations,
         "p_op_switch": p_op_switch,
+        "p_cross_type": problem.p_cross_type,
         "allocation_repair": problem.repair,
         "uniform_operator_rule": ("fixed_rule" if strategy in {"fixed_rule", "fixed_operator"}
                                   else problem.operator_rule),
@@ -782,6 +902,7 @@ def run(cfg, db, target: float, strategy: str, seed: int = 0, *,
                                               repair=problem.repair))
         fit = float(fitness(problem.entries(ch))) if fitness is not None else float("nan")
         res = SearchResult(ch, fit, [fit], 1 if fitness is not None else 0, 0, [])
+        meta["init_per_type"] = problem.per_type(ch)
     else:
         if strategy == "fixed_operator":
             initial = problem.fixed_operator_allocation()
@@ -790,6 +911,7 @@ def run(cfg, db, target: float, strategy: str, seed: int = 0, *,
             initial, init_meta = problem.start_chromosome(np.random.default_rng([seed, 0x1F17]),
                                                           fitness)
         meta.update(init_meta)
+        meta["init_per_type"] = problem.per_type(initial)
         if fitness is not None and init_meta["init_fitness"] is not None:
             print(f"  init: {init_meta['init']} x{init_meta['init_restarts']} "
                   f"-> start fitness {init_meta['init_fitness']:.5f}")

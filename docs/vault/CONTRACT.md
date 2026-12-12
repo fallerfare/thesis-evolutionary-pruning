@@ -733,10 +733,16 @@ $$\mathrm{MAC}(\mathbf{x}) \leq \mathrm{MAC}_{\mathrm{budget}}$$
 The search must:
 
 - Use an elitist $(1+\lambda)$ evolutionary strategy.
-- Support mutation of compression levels.
+- Support mutation of compression levels, within one block type (budget-neutral by construction) and across
+  the two block types (one rung up in one, one rung down in the other, with the band repair absorbing the
+  remainder).
 - Support independent operator mutation.
 - Preserve feasibility with respect to the MAC budget.
 - Evaluate candidate allocations using the search-fitness dataset.
+
+The split of counted MACs between attention and MLP is a **searched quantity**, not a constant: the
+cross-type move changes it, and every run reports it (`per_type`, `init_per_type`,
+`attention_share_shift`).
 
 **No backpropagation or fine-tuning is performed inside the evolutionary search loop.**
 

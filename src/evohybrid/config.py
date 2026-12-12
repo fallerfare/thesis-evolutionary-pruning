@@ -330,6 +330,9 @@ def validate_config(cfg: Config, dims: contract.ModelDims | None = None) -> None
     p = search.get("p_op_switch")
     need(isinstance(p, (int, float)) and 0 <= float(p) <= 1,
          "search.p_op_switch must be in [0, 1]")
+    pc = search.get("p_cross_type", 0.3)
+    need(isinstance(pc, (int, float)) and 0 <= float(pc) <= 1,
+         "search.p_cross_type must be in [0, 1]")
     need(isinstance(search.get("allocation_repair", True), bool),
          "search.allocation_repair must be a boolean")
     need(search.get("uniform_operator_rule", "proxy") in {"proxy", "fixed_rule"},

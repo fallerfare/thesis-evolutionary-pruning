@@ -111,6 +111,10 @@ def main(argv=None):
                     "n_unique_evals": res.n_unique_evals,
                     "generations_run": res.generations_run,
                     "operator_mix": problem.operator_mix(res.best),
+                    "per_type": payload.get("per_type"),
+                    "attention_share": payload["per_type"]["attention"]["share"],
+                    "attention_share_shift": payload.get("attention_share_shift"),
+                    "mutation_counts": payload.get("mutation_counts"),
                     "test": payload.get("test"),
                     "file": str(path),
                 })
@@ -123,12 +127,22 @@ def main(argv=None):
     for (arm, target), rows in sorted(groups.items()):
         whole = np.array([r["whole_model_realized"] for r in rows])
         fit = np.array([r["fitness"] for r in rows])
+        attn = np.array([r["attention_share"] for r in rows])
+        shift = np.array([r["attention_share_shift"] if r["attention_share_shift"] is not None
+                          else np.nan for r in rows], dtype=float)
         entry = {
             "arm": arm, "target": target, "n": len(rows),
             "realized_mean": float(whole.mean()), "realized_min": float(whole.min()),
             "realized_max": float(whole.max()),
             "fitness_mean": float(fit.mean()), "fitness_min": float(fit.min()),
             "fitness_max": float(fit.max()),
+            # the attention/MLP split as searched (E11, R10): mean and spread
+            # across seeds, plus the mean distance from the initial parent's split
+            "attention_share_mean": float(attn.mean()),
+            "attention_share_min": float(attn.min()),
+            "attention_share_max": float(attn.max()),
+            "attention_shift_mean": (None if np.all(np.isnan(shift))
+                                     else float(np.nanmean(shift))),
             "in_band": bool(all(r["band_lo"] <= r["whole_model_cost"] <= r["band_hi"] for r in rows)),
             "matched": bool(np.ptp(whole) <= float(cfg.search["budget_band_delta"]) + 1e-12),
         }

@@ -13,15 +13,17 @@ Freeze scope = everything in files 01–13 with status *Locked*, *Decided*, *Sup
 
 ## 1. Blocking items (nothing else starts until these land)
 
-| # | Blocker | Why it blocks | Decision IDs | Work | Cost | Owner | Done when |
-|---|---|---|---|---|---|---|---|
-| F1 | **Cross-type budget mutation** | The chromosome claims to allocate across 48 blocks but cannot move a MAC between attention and MLP. Until it can, RQ2 is half-unanswerable and the contribution wording is false | E11, R10 | One mutation operator + band repair absorbing the remainder; a test that the per-type split is not constant | ~1 session | student | A run where attention's MAC share differs from its initialisation share, on the current database |
-| F2 | **SVD operator completeness** | OBS is at full strength, SVD is SVD-LLM's ablation. "Prune beats SVD" is currently a statement about operator strength, not about operators | C53, C54 | Either SVD-Surgeon's training-free singular-value repair, or the (W)-vs-(W)+LoRA bounding experiment at one budget | 1–2 days | student | MLP rung-1 KL gap (currently 0.157 vs 0.621) re-measured with the upgraded or bounded operator |
-| F3 | **Staged vs flat fitness result** | The whole fitness recommendation rests on whether staging changes the *result*, not the rank order of a fixed population | D05, E14 | Experiment 6.1 (running): one 200-generation pair, same seed and initial chromosome | ≈4.5 h, in flight | student | Allocation, realised MACs, test KL/PPL and history compared; the pre-registered decision rule applied |
-| F4 | **Calibration criterion wording** | The rule written into Chapter 3 (1 % Frobenius) cannot fire at any affordable size, and the replacement fails for one space | D11, D12 | Adviser decision: replace the quantity; decide whether < 3 % is per-space-reported or re-expressed with an absolute term | meeting | adviser | One sentence in Ch. 3 that the measured tables actually satisfy |
-| F5 | **Test protocol** | "Whole test split" is a 6.8 % prefix biased low by 0.67 PPL; the context (512) is not comparable to published 2,048-token numbers, and the config welds the two together | V13, D07, D15 | Decouple the contexts; whole-stream 2,048 evaluation; adviser sign-off | ~1 h code + 45 min for the grid | student + adviser | A table whose PPL a reader can compare to Qwen2.5-0.5B literature |
-| F6 | **Ladder values land** | The recommended rule (10 % step, 30 % kept cap, no remainder rung, `min_kept_heads = kv_heads`) is decided in principle and *not applied*; the current 1.5B config contradicts `AGENTS.md` | C61–C66, C69 | Apply, rebuild both databases, re-certify `build_hash`, re-run the 40 % band-repair check | build 0.5B ≈16 min + 1.5B ≈27 min | student | New `build_hash`; envelope and payload match the predicted 50.57 % / 3.79 GB |
-| F7 | **Uniform arm and equalisation** | The comparator is neither uniform nor operator-neutral, and arms are matched only by a 0.5 pp band that can exceed the effect | B03, B08, M09 | Redefine the arm; add the ±0.05 pp equalisation or KL-vs-MAC interpolation | minutes of code; re-run of 2 static arms | student | A baseline table that survives "is this arm uniform?" and "are these arms at the same cost?" |
+F1 closed on 2026-12-12 — evidence and qualifiers in §2 — so six blockers remain: F2–F7.
+
+| #   | Blocker                           | Why it blocks                                                                                                                                                                              | Decision IDs  | Work                                                                                                                     | Cost                                     | Owner             | Done when                                                                                             |
+| --- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------- | ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------- |
+| F1  | **Cross-type budget mutation**  | ~~The chromosome claims to allocate across 48 blocks but cannot move a MAC between attention and MLP. Until it can, RQ2 is half-unanswerable and the contribution wording is false~~ **Closed 2026-12-12**           | E11, R10      | One mutation operator + band repair absorbing the remainder; a test that the per-type split is not constant              | ~1 session                               | student           | A run where attention's MAC share differs from its initialisation share, on the current database      |
+| F2  | **SVD operator completeness**     | OBS is at full strength, SVD is SVD-LLM's ablation. "Prune beats SVD" is currently a statement about operator strength, not about operators                                                | C53, C54      | Either SVD-Surgeon's training-free singular-value repair, or the (W)-vs-(W)+LoRA bounding experiment at one budget       | 1–2 days                                 | student           | MLP rung-1 KL gap (currently 0.157 vs 0.621) re-measured with the upgraded or bounded operator        |
+| F3  | **Staged vs flat fitness result** | The whole fitness recommendation rests on whether staging changes the *result*, not the rank order of a fixed population                                                                   | D05, E14      | Experiment 6.1 (running): one 200-generation pair, same seed and initial chromosome                                      | ≈4.5 h, in flight                        | student           | Allocation, realised MACs, test KL/PPL and history compared; the pre-registered decision rule applied |
+| F4  | **Calibration criterion wording** | The rule written into Chapter 3 (1 % Frobenius) cannot fire at any affordable size, and the replacement fails for one space                                                                | D11, D12      | Adviser decision: replace the quantity; decide whether < 3 % is per-space-reported or re-expressed with an absolute term | meeting                                  | adviser           | One sentence in Ch. 3 that the measured tables actually satisfy                                       |
+| F5  | **Test protocol**                 | "Whole test split" is a 6.8 % prefix biased low by 0.67 PPL; the context (512) is not comparable to published 2,048-token numbers, and the config welds the two together                   | V13, D07, D15 | Decouple the contexts; whole-stream 2,048 evaluation; adviser sign-off                                                   | ~1 h code + 45 min for the grid          | student + adviser | A table whose PPL a reader can compare to Qwen2.5-0.5B literature                                     |
+| F6  | **Ladder values land**            | The recommended rule (10 % step, 30 % kept cap, no remainder rung, `min_kept_heads = kv_heads`) is decided in principle and *not applied*; the current 1.5B config contradicts `AGENTS.md` | C61–C66, C69  | Apply, rebuild both databases, re-certify `build_hash`, re-run the 40 % band-repair check                                | build 0.5B ≈16 min + 1.5B ≈27 min        | student           | New `build_hash`; envelope and payload match the predicted 50.57 % / 3.79 GB                          |
+| F7  | **Uniform arm and equalisation**  | The comparator is neither uniform nor operator-neutral, and arms are matched only by a 0.5 pp band that can exceed the effect                                                              | B03, B08, M09 | Redefine the arm; add the ±0.05 pp equalisation or KL-vs-MAC interpolation                                               | minutes of code; re-run of 2 static arms | student           | A baseline table that survives "is this arm uniform?" and "are these arms at the same cost?"          |
 
 ## 2. Not blocking the freeze, but required before the grid
 
@@ -33,6 +35,25 @@ Freeze scope = everything in files 01–13 with status *Locked*, *Decided*, *Sup
 | G4 | Independent-rank SVD ablation | A06b, C67 | one SVD-only search |
 | G5 | Granularity ablation (5 % vs 10 % step) | A06, C61 | ≈2 h |
 | G6 | 2,048 × 32 calibration arm | D13 | one 8-min build |
+| G7 | KL-backed confirmation of the cross-type split (F1's own criterion, measured with the real fitness rather than the database surrogate) | E11, R10 | 20 generations, λ = 16 on `qwen05_probe_v2` ≈ 5–10 min, but it must run alone on the GPU |
+
+### F1 closure (2026-12-12)
+
+`_cross_type_swap` + the existing band repair landed in `algorithm.py`; `search.p_cross_type` was added
+(hash-visible) and every result JSON now carries `per_type`, `init_per_type`, `attention_share_shift`,
+`per_type_changed` and `mutation_counts`. Five tests in `tests/test_search_budget.py` cover it, including a
+run whose attention total can only fall if the mutation exists. On the current database
+(`build_hash 5f62dc21…`, 20 % target) `probe_20_cross_type_split` reports the reachable attention share of
+target-block MACs as **4.25 %–17.17 %** (dense 12.31 %), a 24-generation run moving attention by
+**−344,064 MACs**, and the `p_cross_type: 0` control leaving the attention total **exactly** constant.
+
+Two honest qualifiers on that closure:
+
+- the demonstrating run uses the database's executed-block-error surrogate as fitness, so it proves the
+  chromosome moves the split, not that KL rewards it. G7 is the KL-backed repeat.
+- experiment 6.1 (F3) was already running when E11 landed, so both of its arms use the pre-E11 mutation set;
+  its `search_hash` predates `p_cross_type` and the pair must be described that way (or re-run).
+
 
 ## 3. Adviser approval list (each item names the document that changes)
 
@@ -74,7 +95,7 @@ Freeze scope = everything in files 01–13 with status *Locked*, *Decided*, *Sup
 | "Spearman ≥ 0.90 against all 32 windows" | Ch. 3 §3.3 | Passed trivially by a heterogeneous population (ρ = 0.986 at 8 K) | D05: sign accuracy of one-rung moves |
 | "the whole WikiText-2 test split" | Ch. 3, `CONTRACT` | It is the first 40 windows = 6.8 % | V13 |
 | "144–240 h grid" | earlier documents | Includes rebuilds/retries; the executable grid is 24.7–66.1 h | I-cost table |
-| "jointly selects operator identity and compression level across transformer blocks" | `CONTRACT` §VIII.B | The mutation cannot move budget between types (E11) | E11, or the "within-type" wording |
+| "jointly selects operator identity and compression level across transformer blocks" | `CONTRACT` §VIII.B | It was dead while the mutation could not move budget between types (E11) | **Reinstated 2026-12-12** with E11's `_cross_type_swap`; quote it only together with the reported split (`per_type`, `attention_share_shift`), and scope it to "across attention and MLP blocks", not "across 48 blocks budget-neutrally" |
 | "55 configurations" | Ch. 3 Table 3.6 | The runner executes 42 (static arms use 1 seed) | B10 |
 
 ## 6. What may be frozen **today**, without waiting
@@ -84,7 +105,9 @@ These rows are supported by recomputation or by tests, and no open item changes 
 - MAC accounting M01–M06, M10–M12, M14, M15 (all locked or recomputed).
 - OBS operator C01, C02, C06, C07, C13, C41–C43, C45–C47, C49 (math verified to 1e-17; the forward path is
   adviser-gated only in *wording*, not in behaviour).
-- Search skeleton E01–E05 (the mutation *set* is open at E11; the skeleton is not).
+- Search skeleton E01–E05 **and the mutation set E03/E04/E11**, with the split reporting that follows from it:
+  the cross-type move is tested, and its reachable range is measured on the current database. What is *not*
+  frozen is the mutation intensity (E12) and the fitness staging (E14).
 - Data separation D01, D03, D04, D06, D08, D16.
 - Reproducibility I01–I12.
 - Evaluation roles V01–V04, V07, V08, V10, V11, V17.
@@ -95,10 +118,12 @@ Everything else moves with F1–F7.
 
 ## 7. The freeze statement (draft, to be signed)
 
-> The methodology is frozen at decision-matrix revision 3, excluding rows F1–F7 and the adviser items in §3.
+> The methodology is frozen at decision-matrix revision 3, excluding rows F2–F7 and the adviser items in §3.
 > The frozen elements are: the counted-MAC convention and its arithmetic; the two operators and their
 > training-free form (as amended by F2); the block-level chromosome and the (1+λ) elitist search with
-> budget-neutral level switches and same-rung operator flips (as amended by F1); the offline MAC-matched
-> candidate database; the four-way data separation; KL as the search objective and KL + WikiText-2 perplexity
-> as the primary metrics, evaluated on held-out windows with paired bootstrap intervals. Any later change to
-> these elements is a methodological change and will be proposed with the evidence that motivates it.
+> budget-neutral within-type level switches, a cross-type move whose remainder the band repair absorbs, and
+> same-rung operator flips (F1 closed 2026-12-12); the attention/MLP split as a reported searched quantity;
+> the offline MAC-matched candidate database; the four-way data separation; KL as the search objective and
+> KL + WikiText-2 perplexity as the primary metrics, evaluated on held-out windows with paired bootstrap
+> intervals. Any later change to these elements is a methodological change and will be proposed with the
+> evidence that motivates it.

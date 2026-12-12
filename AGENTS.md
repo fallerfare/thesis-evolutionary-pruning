@@ -89,8 +89,12 @@ An honest negative result (pruning dominates everywhere) is an acceptable outcom
 
 ### Search
 - (1+lambda) evolutionary search, uniform initial parent, elitism.
-- Mutations: level switch (raise one module, lower another; budget-neutral; swaps only within
-  a block type) and operator switch at the same rung.
+- Mutations: level switch (raise one module, lower another; budget-neutral; swaps only within a block type),
+  cross-type move (one rung up in one block type and one rung down in the other; the band repair absorbs the
+  remainder, and a child is kept only if the type's MAC total actually changed — E11, closed 2026-12-12), and
+  operator switch at the same rung. The attention/MLP split is therefore a **searched quantity**: every run
+  reports `per_type`, `init_per_type` and `attention_share_shift`, and prose must quote that column rather
+  than assert "jointly allocates" on its own.
 - Fitness: KL divergence to the dense model on a small held-out set. **No backprop, no
   fine-tuning in the loop** (DarwinLM's training-aware selection is out of scope).
 - Defaults: lambda = 16, 200 generations (reduce to 8 / ~100 if needed). >= 3 seeds.
@@ -134,8 +138,9 @@ The per-linear prototype deviations listed in earlier revisions are closed in co
   explicit original query-to-KV map (D1 selected direction).
 - SVD covers q/o and gate/up/down; k/v stay dense; ranks are solved from the prune rungs.
 - Architecture-aware ladders; actual-MAC whole-model budget with `lm_head` and a two-sided band.
-- Independent same-rung operator mutation; separated calibration/diag/fitness/test data; test KL
-  and PPL streamed on the same windows.
+- Independent same-rung operator mutation plus the cross-type budget move with its split reporting (E11,
+  closed 2026-12-12); separated calibration/diag/fitness/test data; test KL and PPL streamed on the same
+  windows.
 - Baselines (prune-only, SVD-only, fixed rule, fixed-operator search, uniform, random) and a
   multi-seed grid runner are present.
 - Model geometry is an input, not a constant: `contract.KNOWN_DIMS` registers 0.5B and 1.5B,
@@ -157,6 +162,10 @@ The per-linear prototype deviations listed in earlier revisions are closed in co
   for 8960-wide MLPs. A 1.5B probe database is ~15–17 GB, so disk, not VRAM, is the binding limit.
 - 10-generation certification (λ=16): 0.925 s/eval median, predicted 200-generation search
   ~0.82 h, peak VRAM 5.73 GB, disk 3.95 GB (`outputs/runtime/profile_10gen.json`).
+- E11/F1 landed 2026-12-12: the mutation set moves counted MACs between attention and MLP, and every result
+  JSON reports the split as searched (`per_type`, `init_per_type`, `attention_share_shift`). Evidence:
+  `docs/audit/probes/probe_20_cross_type_split.py`. `search_hash` changed (new `search.p_cross_type`), so
+  runs recorded earlier — including both arms of experiment 6.1 — have a constant split by construction.
 - The full 144–240 h grid has not been run. A 20-generation, 1-seed probe at 20% shows the D9
   proxy prior starts all-SVD at KL 2.865 and reaches 1.327, while a fixed-rule start begins at
   0.567 and reaches 0.493; `search.uniform_operator_rule` isolates this choice.
