@@ -879,6 +879,11 @@ Where applicable, report results across at least three independent random seeds.
 
 The following decisions should be finalized before the experimental methodology is considered frozen.
 
+> **Maintained register:** `docs/vault/decisions/decision_matrix/` (revision 3, 2026-12-12) is the single
+> source of truth for every decision below and for the implementation-level decisions this table does not
+> list. Where the two disagree, the register records the disagreement explicitly; this table is the approval
+> surface, not the evidence base.
+
 | **Decision**                       | **Current Position**                                  | **Proposed Direction**                                                                                            | **Updated Status**          |
 | ---------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | --------------------------- |
 | Final MAC reduction targets        | Proposed 20%, 30%, 40%                                | Retain 20%, 30%, 40% as initial targets; verify feasibility using whole-model MAC accounting                      | Proposed                    |

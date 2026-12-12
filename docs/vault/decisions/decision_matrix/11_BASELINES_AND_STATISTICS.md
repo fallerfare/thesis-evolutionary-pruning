@@ -1,0 +1,51 @@
+# 11 · Baselines, matched budgets and statistics
+
+Every comparator is a *restriction of the same database*, with the same band, population, generations and
+seeds. That is what makes the comparison controlled — and it is also why a badly defined comparator
+(the "uniform" arm, B03) is more damaging than a missing one.
+
+| ID | Decision | Current (as built) | Proposed (freeze candidate) | Class | Basis | Status | If this changes |
+|---|---|---|---|---|---|---|---|
+| B01 | Arm set | hybrid, prune-only, SVD-only, fixed-rule (static), uniform (static), random | Keep all six; add the DP arm (B09) and the fixed-operator search arm (B05) explicitly named | **LIT-B** | `CONTRACT` §III.A; EvoPress and DarwinLM each compare against uniform and error-monotone allocation, which is where this comparator set comes from | Decided | The table a panel reads first |
+| B02 | Same-scope rule | Baselines may not get a wider or narrower operator scope than the hybrid | Keep; add a mechanical check: every arm's `allowed[]` must be a subset of the hybrid's | **OWN** | `AGENTS.md` working rule 3; the SVD-only arm is the hybrid restricted to `{svd}`, not a differently-compressed model | Decided | A subset/superset slip silently changes the question |
+| B03 | "Uniform" arm | **All-SVD** because the operator rule is `proxy`; then repaired: the 10 % snap is 2.06 pp short and the repair moves **8 of 24 MLP blocks up a full rung**, so 8 blocks sit at 19.7 % reduction and 16 at 9.87 %. Not uniform in level, not neutral in operator | Redefine: **uniform level × {fixed-rule operators, all-OBS}**, report `allocation_repairs` and the rung histogram, and name the row "uniform level (repaired)" | **OWN-E** | `baselines_t010.json` shows `operator_mix = {svd: 48}`; the arm was also the worst by three orders of magnitude while the SVD path was broken (`methodology_audit` §H4). A comparator that is neither uniform nor neutral, and looks broken, invites distrust of the whole table | **Open** | The baseline table's credibility; nothing else |
+| B04 | Fixed rule | Attention = SVD, MLP = prune (static, zero search budget) | Keep | **LIT-A** | SPQ: MLP pruning + attention SVD at matched compression; LoRAP: activation-weighted SVD on MHA + gradient-free FFN channel pruning. Our fixed arm is this published design, which is exactly why it is the right baseline for R12 | Decided | — |
+| B05 | Fixed-operator search | Not a separate arm in the code (the operator filter exists: `operator_filter` in `SearchProblem`) | Add as a named arm: **prune-only search** and **SVD-only search** already are it; make explicit that they differ from the hybrid by the operator bit only | **OWN** | `algorithm.SearchProblem(operator_filter=…)`; this is the arm that answers RQ3 ("search effectiveness" of the operator bit) | Proposed | RQ3's artefact |
+| B06 | Random feasible allocation | Sampled uniformly in the band, repaired | Keep; report the distribution of its outcomes, not one draw | **LIT-A** | EvoPress initialises by uniform sampling; a single random draw is not a baseline, it is an anecdote | Decided | — |
+| B07 | Dense reference | The uncompressed model, same tokenizer, same windows | Keep | **LIT-B** | Every KL is defined against it; the dense round-trip test guarantees the reference is the real model | Decided | — |
+| B08 | Realised-MAC equalisation | None. The 0.5 pp band is the only guarantee; existing arms landed within 2×10⁻⁵ of each other **by luck** (they sit at the ceiling) | **Equalise explicitly**: for each finalist, choose the nearest in-band allocation whose realised MACs are within ±0.05 pp of the others; or report KL-vs-realised-MAC curves and compare by interpolation | **OWN-E** | The band is 2.47 M MACs = 0.50 pp at every target, i.e. ±2.5 % relative compression at 10 %; KL is monotone in compression, so a 2.5 % relative difference can exceed the operator effect. Post-hoc test: regress KL on realised MACs; if slope × 0.5 pp > the arm gap, matching failed (`methodology_audit` §H5) | **Open** | Whether any arm comparison is safe, even after C1–C3 |
+| B09 | DP-over-local-errors baseline | Absent | Add: dynamic programming on summed local errors, exact under additivity | **LIT-B** | EvoPress's *central* point is that error is not additive, which is why a DP/error-monotone allocator is the theoretically matched baseline and its failure is informative. Cheap (no model in the loop) | Proposed | One row; converts a weakness into a contribution |
+| B10 | Seeds, grid size and analysis | 3 seeds for the four searching arms, 1 for the two static arms → **42 runs** (Ch. 3 says 55) | State 42 (or run the 9 extra static seeds); report paired bootstrap per arm pair and a Friedman test across arms/targets | **OWN-E** | `experiments.py:75`; `sampling audit` §1.1 S6. The 55-vs-42 mismatch is a pure documentation defect but it is in the chapter a panel checks | Proposed | Runtime estimate (24.7 h at flat 8 K; 66.1 h staged) |
+
+## Arm table as it should be printed
+
+| Arm | Operator choice | Level choice | Search | Seed count | Purpose |
+|---|---|---|---|---|---|
+| Dense | none | none | none | — | reference for every KL |
+| Fixed rule | attention-SVD / MLP-prune | uniform, repaired | none | 1 | the field's hand assignment (R12) |
+| Uniform level | fixed-rule operators | uniform, repaired | none | 1 | isolates "level search" from "operator choice" |
+| Uniform level, all-OBS | all prune | uniform, repaired | none | 1 | operator-neutral control for the above (B03) |
+| Random feasible | random | random | none | 3 | what a budget-respecting random allocator gets |
+| Prune-only search | all prune | searched | (1+λ) | 3 | single-family search (DarwinLM-like) |
+| SVD-only search | all SVD | searched | (1+λ) | 3 | single-family search (SVD-LLM-like) |
+| Hybrid search | searched | searched | (1+λ) | 3 | the thesis arm |
+| DP on local errors | fixed-rule operators | DP-optimal under additivity | DP | 1 | the additive-objective baseline (B09) |
+
+## Statistics: what the design can and cannot support
+
+- **Paired, always.** Same windows, per-window differences, bootstrap. Marginal CIs on ~20 K tokens (SE 0.0127)
+  cannot separate arms that differ by 0.01 KL, and most arm differences will be that size.
+- **Power comes from pairing, not from tokens.** Paired SE for a near-identical pair is 0.0006 at 8 K tokens —
+  40× smaller than the marginal SE. For a *one-rung* pair it is 0.0012 at 8 K and 0.00043 at 64 K.
+- **Three seeds is a spread estimate, not a significance test.** Report mean ± range across seeds and the
+  per-seed allocation map; do not compute a t-test over three values.
+- **The detection floor is the honest headline.** With test KL below ~0.01 invisible to marginal CIs, the
+  claimable effect at 10 % whole-model (≈0.007) is marginal; at 30–40 % it is large. Design the tables around
+  that profile instead of averaging over budgets.
+
+## Decision log
+
+| Date | Change | Evidence |
+|---|---|---|
+| 2026-12-10 | B03 (H4), B08 (H5) registered as high issues | `methodology_audit` §H4–H5 |
+| 2026-12-12 | B09 added (recommended extra in `CONTRACT` §III.B); B10's 42-vs-55 reconciled | `sampling audit` §1.1 S6 |

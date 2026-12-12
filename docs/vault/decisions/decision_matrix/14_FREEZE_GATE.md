@@ -1,0 +1,101 @@
+# 14 · Freeze gate: what must be true before the methodology is frozen
+
+A methodology freeze means: **the rows marked below stop moving**, and any later change is a documented
+methodological change with a re-proposal. This file is the checklist that decides whether that is true today.
+
+Freeze scope = everything in files 01–13 with status *Locked*, *Decided*, *Supported* or *Proposed*. Rows marked
+*Open*, *Needs experiment*, *Adviser-gated* are **outside** the freeze until they close.
+
+---
+
+## 1. Blocking items (nothing else starts until these land)
+
+| # | Blocker | Why it blocks | Decision IDs | Work | Cost | Owner | Done when |
+|---|---|---|---|---|---|---|---|
+| F1 | **Cross-type budget mutation** | The chromosome claims to allocate across 48 blocks but cannot move a MAC between attention and MLP. Until it can, RQ2 is half-unanswerable and the contribution wording is false | E11, R10 | One mutation operator + band repair absorbing the remainder; a test that the per-type split is not constant | ~1 session | student | A run where attention's MAC share differs from its initialisation share, on the current database |
+| F2 | **SVD operator completeness** | OBS is at full strength, SVD is SVD-LLM's ablation. "Prune beats SVD" is currently a statement about operator strength, not about operators | C53, C54 | Either SVD-Surgeon's training-free singular-value repair, or the (W)-vs-(W)+LoRA bounding experiment at one budget | 1–2 days | student | MLP rung-1 KL gap (currently 0.157 vs 0.621) re-measured with the upgraded or bounded operator |
+| F3 | **Staged vs flat fitness result** | The whole fitness recommendation rests on whether staging changes the *result*, not the rank order of a fixed population | D05, E14 | Experiment 6.1 (running): one 200-generation pair, same seed and initial chromosome | ≈4.5 h, in flight | student | Allocation, realised MACs, test KL/PPL and history compared; the pre-registered decision rule applied |
+| F4 | **Calibration criterion wording** | The rule written into Chapter 3 (1 % Frobenius) cannot fire at any affordable size, and the replacement fails for one space | D11, D12 | Adviser decision: replace the quantity; decide whether < 3 % is per-space-reported or re-expressed with an absolute term | meeting | adviser | One sentence in Ch. 3 that the measured tables actually satisfy |
+| F5 | **Test protocol** | "Whole test split" is a 6.8 % prefix biased low by 0.67 PPL; the context (512) is not comparable to published 2,048-token numbers, and the config welds the two together | V13, D07, D15 | Decouple the contexts; whole-stream 2,048 evaluation; adviser sign-off | ~1 h code + 45 min for the grid | student + adviser | A table whose PPL a reader can compare to Qwen2.5-0.5B literature |
+| F6 | **Ladder values land** | The recommended rule (10 % step, 30 % kept cap, no remainder rung, `min_kept_heads = kv_heads`) is decided in principle and *not applied*; the current 1.5B config contradicts `AGENTS.md` | C61–C66, C69 | Apply, rebuild both databases, re-certify `build_hash`, re-run the 40 % band-repair check | build 0.5B ≈16 min + 1.5B ≈27 min | student | New `build_hash`; envelope and payload match the predicted 50.57 % / 3.79 GB |
+| F7 | **Uniform arm and equalisation** | The comparator is neither uniform nor operator-neutral, and arms are matched only by a 0.5 pp band that can exceed the effect | B03, B08, M09 | Redefine the arm; add the ±0.05 pp equalisation or KL-vs-MAC interpolation | minutes of code; re-run of 2 static arms | student | A baseline table that survives "is this arm uniform?" and "are these arms at the same cost?" |
+
+## 2. Not blocking the freeze, but required before the grid
+
+| # | Item | Decision IDs | Cost |
+|---|---|---|---|
+| G1 | DP-over-local-errors baseline | B09 | ~1 h, no model in the loop |
+| G2 | Convergence curve per arm (λ, generations, patience) | E06–E08, E12 | one 200-generation run per arm already produces it |
+| G3 | 40 % go/no-go on the recomputed envelope | C69, M13 | feasibility run ≈ minutes |
+| G4 | Independent-rank SVD ablation | A06b, C67 | one SVD-only search |
+| G5 | Granularity ablation (5 % vs 10 % step) | A06, C61 | ≈2 h |
+| G6 | 2,048 × 32 calibration arm | D13 | one 8-min build |
+
+## 3. Adviser approval list (each item names the document that changes)
+
+| Item | Decision IDs | What the adviser is approving | Document to amend |
+|---|---|---|---|
+| Budget string: 10/20/30 (+40 conditional) — **one string everywhere** | M07 | The final target set | `CONTRACT` §VII, Ch. 1, Ch. 3 |
+| Random initial parent, 3 restarts | E10 | Removal of the proxy-steered start (already in code) | Ch. 3 §search; `CONTRACT` §IV.E |
+| Attention forward path (explicit query→KV map, not stock `forward`) | C44 | Whether the "real HF forward" rule is satisfied by the adapted path | `AGENTS.md` working rule 2 |
+| Calibration criterion + 256 windows | D02, D11, D12 | Methodology wording | Ch. 3 §3.3 |
+| Test coverage and context (whole stream, 2,048) | V13, D07 | The primary PPL protocol | `CONTRACT` §VII; Ch. 3 §3.5 |
+| Fourth split (`diag`) documented | D10 | "three datasets" → four | `CONTRACT` §III.F; Ch. 3 Table 3.5 |
+| Gap wording (LS-PRISM distinction) | R07, R08 | The novelty claim | Ch. 2 |
+| 1.5B in or out of the matrix | S02 | Scope | `CONTRACT` §E.5 |
+| Zero-shot subset | V05, V06 | Scope | `CONTRACT` §III.D.2 |
+| Fitness staging (changes the cost model of "population/offspring") | E14, D05 | Search budget | Ch. 3 Table 3.6 |
+
+## 4. Housekeeping that costs minutes and buys credibility
+
+| Item | Decision IDs |
+|---|---|
+| Divide KL by the count it sums over; assert `n_kl_tokens == n_ppl_tokens` | V12 |
+| Rename `noise_floor` → `dense_roundoff` (it is 6.5e-6 of float round-off, not sampling error) | V19, `methodology_audit` §M4 |
+| Strict `<` in the elitism comparison | E16 |
+| Wire or delete `ladder.svd.min_rank` | C57 |
+| One budget string in Ch. 1 / Ch. 3 / `CONTRACT` | M07 |
+| State 42 runs, not 55 | B10 |
+| Assert `q_heads·head_dim == hidden` for exact attention pairing | C68 |
+
+## 5. Withdrawn claims and numbers (never quote these)
+
+| Claim / number | Where it appears | Why it is dead | Replacement |
+|---|---|---|---|
+| All-SVD PPL **327.0** (10 %) / **298,139** (30 %) | `outputs/results/baselines_t010.json`, `baselines_t030.json`; quoted in `HANDOFF` | The SVD arm was built against the wrong covariance for `gate`/`up` (C1). Rebuilt: MLP-SVD rung 1 KL **0.621**, all-SVD rung 2 **0.919** | `methodology_audit` §K.2 table |
+| "the local proxy ranking is a poor global prior" | `HANDOFF` §Observations | Artefact of C1 **and** of the proxy summing non-functional errors (H1) | Post-fix: analytic proxy ranks SVD 5.5× better at attention rung 1 while the executed error ranks prune 30 % better |
+| 20-generation probe: proxy start 2.865 → 1.327; fixed-rule start 0.567 → 0.493 | `HANDOFF` §Open 3 | Measured on database `build_hash 9a4d0c9e…` (pre-C1) | Re-measure on `5f62dc21…`; the direction (init dominates) survives, the numbers do not |
+| "prune dominates SVD" | `HANDOFF`, draft prose | Calibrated on a broken SVD arm | Re-stated after C1: prune wins every MLP rung and every attention rung ≥2 **with a working (W) arm** — but C53 may change the MLP verdict |
+| "≈30 % is the practical SVD limit" | Ch. 2 | Misreading of ASVD's demonstrated 10–30 % range | R15 |
+| "relative Frobenius change < 1 % on doubling" | Ch. 3 §3.3 | Unmet at 256 (1.39–7.66 %) and at 512 (0.79–5.91 %) | D11 |
+| "Spearman ≥ 0.90 against all 32 windows" | Ch. 3 §3.3 | Passed trivially by a heterogeneous population (ρ = 0.986 at 8 K) | D05: sign accuracy of one-rung moves |
+| "the whole WikiText-2 test split" | Ch. 3, `CONTRACT` | It is the first 40 windows = 6.8 % | V13 |
+| "144–240 h grid" | earlier documents | Includes rebuilds/retries; the executable grid is 24.7–66.1 h | I-cost table |
+| "jointly selects operator identity and compression level across transformer blocks" | `CONTRACT` §VIII.B | The mutation cannot move budget between types (E11) | E11, or the "within-type" wording |
+| "55 configurations" | Ch. 3 Table 3.6 | The runner executes 42 (static arms use 1 seed) | B10 |
+
+## 6. What may be frozen **today**, without waiting
+
+These rows are supported by recomputation or by tests, and no open item changes them:
+
+- MAC accounting M01–M06, M10–M12, M14, M15 (all locked or recomputed).
+- OBS operator C01, C02, C06, C07, C13, C41–C43, C45–C47, C49 (math verified to 1e-17; the forward path is
+  adviser-gated only in *wording*, not in behaviour).
+- Search skeleton E01–E05 (the mutation *set* is open at E11; the skeleton is not).
+- Data separation D01, D03, D04, D06, D08, D16.
+- Reproducibility I01–I12.
+- Evaluation roles V01–V04, V07, V08, V10, V11, V17.
+
+Everything else moves with F1–F7.
+
+---
+
+## 7. The freeze statement (draft, to be signed)
+
+> The methodology is frozen at decision-matrix revision 3, excluding rows F1–F7 and the adviser items in §3.
+> The frozen elements are: the counted-MAC convention and its arithmetic; the two operators and their
+> training-free form (as amended by F2); the block-level chromosome and the (1+λ) elitist search with
+> budget-neutral level switches and same-rung operator flips (as amended by F1); the offline MAC-matched
+> candidate database; the four-way data separation; KL as the search objective and KL + WikiText-2 perplexity
+> as the primary metrics, evaluated on held-out windows with paired bootstrap intervals. Any later change to
+> these elements is a methodological change and will be proposed with the evidence that motivates it.
