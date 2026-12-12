@@ -1,0 +1,129 @@
+{
+  "config": "configs/qwen05_probe.json",
+  "device": "cuda",
+  "context_len": 256,
+  "measurements": {
+    "8192": {
+      "tokens": 8192,
+      "seconds": 0.4195847999999387,
+      "ms_per_token": 0.05121884765624252,
+      "eval_seconds": 0.6410579999992478,
+      "dense_cache_gb_fp16": 2.489319424,
+      "peak_vram_gb": 4.589341696
+    },
+    "16384": {
+      "tokens": 16384,
+      "seconds": 0.741979899999933,
+      "ms_per_token": 0.045286859130855284,
+      "eval_seconds": 1.2872492999995302,
+      "dense_cache_gb_fp16": 4.978638848,
+      "peak_vram_gb": 4.589341696
+    },
+    "32768": {
+      "tokens": 32768,
+      "seconds": 1.5199873999990814,
+      "ms_per_token": 0.04638633422848759,
+      "eval_seconds": 2.717045400000643,
+      "dense_cache_gb_fp16": 9.957277696,
+      "peak_vram_gb": 4.589341696
+    },
+    "65536": {
+      "tokens": 65536,
+      "seconds": 3.2872795999992377,
+      "ms_per_token": 0.05015990600584774,
+      "eval_seconds": 5.644985599999927,
+      "dense_cache_gb_fp16": 19.914555392,
+      "peak_vram_gb": 4.589341696
+    },
+    "131072": {
+      "tokens": 131072,
+      "seconds": 6.212047900000471,
+      "ms_per_token": 0.04739416427612664,
+      "eval_seconds": 10.772905100000571,
+      "dense_cache_gb_fp16": 39.829110784,
+      "peak_vram_gb": 4.589341696
+    }
+  },
+  "grid": {
+    "runs": 42,
+    "evals_per_run": 3201,
+    "total_evals": 134442,
+    "by_budget": {
+      "8192": {
+        "s_per_eval": 0.6610579999992479,
+        "grid_hours": 24.68721100997191,
+        "grid_days": 1.0286337920821629
+      },
+      "16384": {
+        "s_per_eval": 1.3072492999995302,
+        "grid_hours": 48.819225108482456,
+        "grid_days": 2.0341343795201023
+      },
+      "32768": {
+        "s_per_eval": 2.737045400000643,
+        "grid_hours": 102.21496046302401,
+        "grid_days": 4.258956685959334
+      },
+      "65536": {
+        "s_per_eval": 5.664985599999927,
+        "grid_hours": 211.5588872319973,
+        "grid_days": 8.814953634666553
+      },
+      "131072": {
+        "s_per_eval": 10.79290510000057,
+        "grid_hours": 403.06104095952134,
+        "grid_days": 16.794210039980054
+      }
+    },
+    "multifidelity": {
+      "32768": {
+        "stages": [
+          [
+            4096,
+            16
+          ],
+          [
+            8192,
+            4
+          ],
+          [
+            16384,
+            2
+          ],
+          [
+            32768,
+            1
+          ]
+        ],
+        "tokens_per_generation": 163840,
+        "flat_tokens_per_generation": 524288,
+        "saving_vs_flat": 3.2,
+        "grid_hours": 31.942175144695003
+      },
+      "65536": {
+        "stages": [
+          [
+            8192,
+            16
+          ],
+          [
+            16384,
+            4
+          ],
+          [
+            32768,
+            2
+          ],
+          [
+            65536,
+            1
+          ]
+        ],
+        "tokens_per_generation": 327680,
+        "flat_tokens_per_generation": 1048576,
+        "saving_vs_flat": 3.2,
+        "grid_hours": 66.11215225999915
+      }
+    }
+  }
+}
