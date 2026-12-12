@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import datetime as _dt
 import json
+import math
 import os
 import shutil
 import time
@@ -35,6 +36,8 @@ from .config import Config, load_config
 FORMAT_VERSION = 2
 STORE_DTYPES = {"bfloat16": torch.bfloat16, "float16": torch.float16, "float32": torch.float32}
 MLP_GROUP = contract.MLP_GROUP                        # intermediate channels per OBS group
+BLOCK_ERROR_FILE = "block_errors.json"
+BLOCK_ERROR_METHOD = "executed_block_output_relative_l2"
 
 
 # =============================================================================
@@ -381,7 +384,7 @@ def _storage_guard(blocks, cfg: Config, log, dims: contract.ModelDims):
 def build_database(cfg: Config, out_dir: str, *, model=None, tokenizer=None,
                    splits: dict | None = None, split_meta: dict | None = None,
                    device: str | None = None, resume: bool = False, overwrite: bool = False,
-                   log=print) -> "HybridDatabase":
+                   measure_errors: bool = True, log=print) -> "HybridDatabase":
     device = device or ("cuda" if torch.cuda.is_available() else "cpu")
     out = Path(out_dir)
     mod_dir = out / "modules"
@@ -537,7 +540,10 @@ def build_database(cfg: Config, out_dir: str, *, model=None, tokenizer=None,
     }
     _atomic_json(manifest, out / "manifest.json")
     log(f"Wrote {out / 'manifest.json'}")
-    return HybridDatabase(out_dir)
+    db = HybridDatabase(out_dir)
+    if measure_errors:
+        measure_block_errors(cfg, db, model=model, device=device, log=log)
+    return db
 
 
 def _switch_table(cfg: Config, entries: Dict[str, List[BlockEntry]],
@@ -561,6 +567,140 @@ def _switch_table(cfg: Config, entries: Dict[str, List[BlockEntry]],
                     "pair_delta_fraction": None if delta is None else delta / block_macs,
                     "pairing_ok": delta is not None and delta / block_macs <= 0.001})
     return out
+
+
+# =============================================================================
+# Executed block-output error (audit H1)
+# =============================================================================
+#
+# The stored ``proxy_error`` is an analytic H-weighted average over every matrix
+# of a block.  For structured removal that proxy counts errors that never reach
+# the block output: ``gate``/``up`` rows and ``q`` rows are removed together
+# with the matching ``down`` columns / ``o`` columns, so their outputs are not
+# computed at all (audit H1).  It is also not comparable across operators,
+# because the SVD variant weights a factorization residual rather than an
+# executed change.
+#
+# ``proxy_error_block`` is the executed quantity instead: with the candidate
+# applied to exactly one block of the otherwise dense model, the relative L2
+# difference of that block's output on the ``diag`` split,
+#
+#     e = || y_cand - y_dense ||_F / || y_dense ||_F ,
+#
+# measured through the real HF forward.  One block at a time keeps the dense
+# prefix, which is the layer-wise assumption every candidate in this database is
+# built under.  The numbers are derived data: they live in ``block_errors.json``
+# and never enter ``build_hash``.
+
+def block_output_rel_error(y_cand: torch.Tensor, y_dense: torch.Tensor) -> float:
+    """Relative L2 block-output error, accumulated in float32."""
+    num = float((y_cand.float() - y_dense.float()).pow(2).sum())
+    den = float(y_dense.float().pow(2).sum())
+    return math.sqrt(max(num, 0.0) / max(den, 1e-30))
+
+
+def block_module(layer_mod, block_type: str):
+    return layer_mod.mlp if block_type == "mlp" else layer_mod.self_attn
+
+
+def _capture_block_outputs(model, db_blocks, ids, batch_size: int, device: str,
+                           only: str | None = None) -> Dict[str, torch.Tensor]:
+    """Block outputs (not residuals) of the current modules, bf16 on the CPU.
+
+    The base model is run without ``lm_head``: the block outputs do not need
+    logits, and this keeps the transient far below the logits cache.
+    ``only`` restricts the hooks to one block name.
+    """
+    wanted = [b for b in db_blocks if only is None or b.name == only]
+    buf: Dict[str, list] = {b.name: [] for b in wanted}
+    handles = []
+
+    def make(name: str):
+        def fn(_mod, _args, out):
+            t = out if torch.is_tensor(out) else out[0]
+            buf[name].append(t.detach().reshape(-1, t.shape[-1]).to("cpu", torch.bfloat16))
+        return fn
+
+    for b in wanted:
+        handles.append(block_module(model.model.layers[b.layer], b.block_type)
+                       .register_forward_hook(make(b.name)))
+    try:
+        with torch.no_grad():
+            for i in range(0, ids.shape[0], batch_size):
+                model.model(input_ids=ids[i:i + batch_size].to(device), use_cache=False)
+    finally:
+        for h in handles:
+            h.remove()
+    return {k: torch.cat(v, 0) for k, v in buf.items()}
+
+
+@torch.no_grad()
+def measure_block_errors(cfg, db, *, model=None, device: str | None = None,
+                         batch_size: int = 4, max_seqs: int | None = None,
+                         write: bool = True, log=print) -> dict:
+    """Measure and store ``proxy_error_block`` for every non-dense candidate.
+
+    Cost is one dense pass plus one pass per candidate over the ``diag``
+    windows (48 blocks x 14 candidates on Qwen2.5-0.5B, minutes on the 8 GB GPU).
+    """
+    from .adapters.qwen import Qwen2BlockCompressor
+
+    device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+    db = db if isinstance(db, HybridDatabase) else HybridDatabase(db)
+    if model is None:
+        model = load_model(cfg.model["id"], device, cfg.model["dtype"],
+                           cfg.model.get("revision"))
+    adapter = Qwen2Adapter(model, cfg)
+    db.check_model(model)
+    if [b.name for b in adapter.blocks] != [b.name for b in db.blocks]:
+        raise ValueError("model blocks do not match the database blocks")
+    db.preload("cpu")
+    ids = db.load_calibration()["diag"].long()
+    if max_seqs is not None:
+        ids = ids[:max_seqs]
+
+    compressor = Qwen2BlockCompressor(model, adapter)
+    dense_entries = [db.entry(b.name, "dense", 0) for b in db.blocks]
+    t0 = time.time()
+    log(f"Measuring block-output error on {ids.shape[0]} diag windows of "
+        f"{ids.shape[1]} tokens (device {device})")
+    dense = _capture_block_outputs(model, db.blocks, ids, batch_size, device)
+    errors: Dict[str, float] = {}
+    n = 0
+    for i, b in enumerate(db.blocks):
+        for e in db.candidates(b.name):
+            if e.operator == "dense":
+                continue
+            entries = list(dense_entries)
+            entries[i] = e
+            compressor.apply(entries, db)
+            y = _capture_block_outputs(model, db.blocks, ids, batch_size, device,
+                                       only=b.name)[b.name]
+            errors[f"{b.name}|{e.operator}|{e.rung}"] = block_output_rel_error(y, dense[b.name])
+            e.proxy_error_block = errors[f"{b.name}|{e.operator}|{e.rung}"]
+            n += 1
+    compressor.set_dense()
+    meta = {
+        "method": BLOCK_ERROR_METHOD,
+        "definition": "with one candidate applied to one block (dense prefix), "
+                      "||y_cand - y_dense||_F / ||y_dense||_F of that block's output",
+        "split": "diag",
+        "n_windows": int(ids.shape[0]),
+        "context_len": int(ids.shape[1]),
+        "tokens": int(ids.numel()),
+        "batch_size": int(batch_size),
+        "device": device,
+        "build_hash": db.build_hash,
+        "created": _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds"),
+        "elapsed_s": round(time.time() - t0, 1),
+    }
+    if write:
+        _atomic_json({**meta, "entries": errors}, db.path / BLOCK_ERROR_FILE)
+        db.block_error_meta = meta
+        db.block_errors = errors
+    log(f"Measured {n} block-output errors in {time.time() - t0:.0f}s -> "
+        f"{db.path / BLOCK_ERROR_FILE}")
+    return {**meta, "entries": errors}
 
 
 # =============================================================================
@@ -595,6 +735,22 @@ class HybridDatabase:
             raise ValueError(f"{mf}: manifest has no model_dims; rebuild the database")
         self.dims = contract.ModelDims.from_dict(self.manifest["model_dims"])
         self._store: Dict[str, dict] = {}
+        # Derived diagnostics (never part of build_hash): executed block-output
+        # errors written by ``measure_block_errors``.
+        self.block_errors: Dict[str, float] = {}
+        self.block_error_meta: dict = {}
+        be = self.path / BLOCK_ERROR_FILE
+        if be.exists():
+            with open(be, encoding="utf-8") as f:
+                payload = json.load(f)
+            self.block_errors = dict(payload.get("entries") or {})
+            self.block_error_meta = {k: v for k, v in payload.items() if k != "entries"}
+            if self.block_error_meta.get("build_hash") != self.build_hash:
+                raise ValueError(f"{be}: build_hash does not match the database; re-measure")
+            for e in self.entries.values():
+                v = self.block_errors.get(f"{e.block}|{e.operator}|{e.rung}")
+                if v is not None:
+                    e.proxy_error_block = float(v)
 
     # -- lookups -----------------------------------------------------------
     @property
@@ -718,20 +874,33 @@ class HybridDatabase:
         return "\n".join(lines)
 
     def error_table(self) -> str:
-        lines = ["  mean proxy error by block type / operator / rung"]
-        for btype in ("attention", "mlp"):
-            names = [b.name for b in self.blocks if b.block_type == btype]
-            first = self.entries_by_block[names[0]]
-            rungs = sorted({e.rung for e in first})
-            for op in ("prune", "svd"):
-                vals = []
-                for r in rungs:
-                    es = [self.entries.get((n, op, r)) for n in names]
-                    es = [e for e in es if e is not None]
-                    vals.append("-" if not es else f"{np.mean([e.proxy_error for e in es]):.4f}")
-                lines.append(f"  {btype:9s} {op:5s} " + " ".join(f"{v:>8}" for v in vals))
-            lines.append(f"  {'rungs':>9s} " + " ".join(f"{r:>8}" for r in rungs))
-        return "\n".join(lines)
+        def table(attr: str, title: str) -> List[str]:
+            lines = [title]
+            for btype in ("attention", "mlp"):
+                names = [b.name for b in self.blocks if b.block_type == btype]
+                first = self.entries_by_block[names[0]]
+                rungs = sorted({e.rung for e in first})
+                for op in ("prune", "svd"):
+                    vals = []
+                    for r in rungs:
+                        es = [self.entries.get((n, op, r)) for n in names]
+                        es = [e for e in es if e is not None and getattr(e, attr) is not None]
+                        vals.append("-" if not es
+                                    else f"{np.mean([getattr(e, attr) for e in es]):.4f}")
+                    lines.append(f"  {btype:9s} {op:5s} " + " ".join(f"{v:>8}" for v in vals))
+                lines.append(f"  {'rungs':>9s} " + " ".join(f"{r:>8}" for r in rungs))
+            return lines
+
+        out = table("proxy_error",
+                    "  mean analytic proxy error by block type / operator / rung")
+        out.append("")
+        if self.block_errors:
+            out += table("proxy_error_block",
+                         f"  mean executed block-output error ({self.block_error_meta.get('tokens')} "
+                         f"diag tokens, one block at a time)")
+        else:
+            out.append("  block-output errors not measured (run: database annotate)")
+        return "\n".join(out)
 
 
 # =============================================================================
@@ -751,6 +920,12 @@ def parse_args(argv=None):
     g.add_argument("--overwrite", action="store_true")
     i = sub.add_parser("info")
     i.add_argument("--db", required=True)
+    a = sub.add_parser("annotate", help="measure executed block-output errors for a built DB")
+    a.add_argument("--config", required=True)
+    a.add_argument("--db", required=True)
+    a.add_argument("--device", default=None)
+    a.add_argument("--batch-size", type=int, default=4)
+    a.add_argument("--max-seqs", type=int, default=None)
     return ap.parse_args(argv)
 
 
@@ -762,6 +937,14 @@ def main(argv=None):
         print(db.error_table())
         return
     cfg = load_config(args.config)
+    if args.cmd == "annotate":
+        db = HybridDatabase(args.db)
+        if db.build_hash != cfg.build_hash:
+            raise SystemExit("config build_hash does not match the database")
+        measure_block_errors(cfg, db, device=args.device, batch_size=args.batch_size,
+                             max_seqs=args.max_seqs)
+        print(db.error_table())
+        return
     if args.dtype:
         cfg.raw["model"]["dtype"] = args.dtype
         cfg.__post_init__()

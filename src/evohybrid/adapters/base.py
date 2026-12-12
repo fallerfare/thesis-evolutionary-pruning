@@ -37,6 +37,7 @@ class BlockEntry:
     base_macs: int
     params: dict[str, int] = field(default_factory=dict)
     proxy_error: float = 0.0              # diagnostic only, measured on diag
+    proxy_error_block: float | None = None  # executed block-output error (audit H1)
 
     @property
     def block_reduction(self) -> float:

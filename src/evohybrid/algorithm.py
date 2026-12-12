@@ -27,6 +27,7 @@ DENSE, PRUNE, SVD = 0, 1, 2
 OP_NAMES = {DENSE: "dense", PRUNE: "prune", SVD: "svd"}
 OP_CODES = {"dense": DENSE, "prune": PRUNE, "svd": SVD}
 FitnessFn = Callable[[Sequence[BlockEntry]], float]
+INIT_MODES = {"uniform", "proxy", "fixed", "random"}
 
 
 class InfeasibleTarget(RuntimeError):
@@ -69,6 +70,7 @@ class SearchProblem:
                  operator_filter: Optional[Sequence[str]] = None, p_op_switch: float = 0.3,
                  fixed_operators: Optional[Dict[str, str]] = None,
                  repair: bool = True, operator_rule: str = "proxy",
+                 init_mode: str = "uniform", init_restarts: int = 1,
                  dims: contract.ModelDims | None = None):
         self.blocks = list(blocks)
         self.db = db
@@ -85,6 +87,10 @@ class SearchProblem:
         if operator_rule not in {"proxy", "fixed_rule"}:
             raise ValueError("operator_rule must be 'proxy' or 'fixed_rule'")
         self.operator_rule = operator_rule
+        if init_mode not in INIT_MODES:
+            raise ValueError(f"init_mode must be one of {sorted(INIT_MODES)}")
+        self.init_mode = init_mode
+        self.init_restarts = max(1, int(init_restarts))
         self.last_repair_moves = 0
         self.last_rho = None
 
@@ -147,9 +153,21 @@ class SearchProblem:
 
     # -- uniform allocation ------------------------------------------------
     def _best_op(self, i: int, rung: int) -> int:
+        """Lower local error at this rung, preferring the executed block error.
+
+        ``proxy_error_block`` (audit H1) is the executed block-output error and
+        is the only locally comparable number across the two operators; the
+        analytic ``proxy_error`` counts non-functional matrix errors for
+        structured removal.  Databases without the measurement fall back.
+        """
         if rung == 0:
             return DENSE
-        return min(self.allowed[i], key=lambda op: self.entry(i, op, rung).proxy_error)
+
+        def score(op: int) -> float:
+            e = self.entry(i, op, rung)
+            return e.proxy_error if e.proxy_error_block is None else e.proxy_error_block
+
+        return min(self.allowed[i], key=score)
 
     def _snap(self, rho: float, operator_rule: str = "proxy",
               per_type_fixed: Optional[Dict[str, str]] = None) -> Chromosome:
@@ -339,8 +357,66 @@ class SearchProblem:
                     break
         return child, counts
 
-    def init_chromosome(self) -> Chromosome:
+    def random_allocation(self, rng=None, repair: Optional[bool] = None) -> Chromosome:
+        """Uniformly random start: one rung and one operator per block.
+
+        EvoPress samples its initial allocation uniformly; the architecture-aware
+        ladder almost never lands inside the 0.5 pp band by chance, so the same
+        band repair as ``uniform_allocation`` closes the gap.  Every accepted
+        start is inside the band like any other chromosome.
+        """
+        rng = np.random.default_rng() if rng is None else rng
+        repair = self.repair if repair is None else repair
+        rungs = np.zeros(self.N, dtype=np.int64)
+        ops = np.zeros(self.N, dtype=np.int8)
+        for i, _b in enumerate(self.blocks):
+            r = int(rng.integers(0, self._max_rung[i] + 1))
+            rungs[i] = r
+            ops[i] = DENSE if r == 0 else int(rng.choice(self.allowed[i]))
+        ch = Chromosome(rungs, ops)
+        if self.feasible(ch):
+            return ch
+        if not repair:
+            cost = self.cost(ch)
+            whole, _ = self.realised(ch)
+            raise InfeasibleTarget(self.target, whole, cost, self.band())
+        repaired, moves = self._repair(ch)
+        if not self.feasible(repaired):
+            whole, _ = self.realised(repaired)
+            raise InfeasibleTarget(self.target, whole, self.cost(repaired), self.band())
+        self.last_repair_moves = moves
+        return repaired
+
+    def init_chromosome(self, mode: Optional[str] = None, rng=None) -> Chromosome:
+        mode = self.init_mode if mode is None else mode
+        if mode not in INIT_MODES:
+            raise ValueError(f"init mode must be one of {sorted(INIT_MODES)}")
+        if mode == "random":
+            return self.random_allocation(rng)
+        if mode == "fixed":
+            return self.uniform_allocation("fixed", {"attention": "svd", "mlp": "prune"})
         return self.uniform_allocation(operator_rule=self.operator_rule, repair=self.repair)
+
+    def start_chromosome(self, rng, fitness: Optional[FitnessFn] = None
+                         ) -> Tuple[Chromosome, dict]:
+        """Search start plus the record of how it was drawn.
+
+        ``init_restarts > 1`` draws that many random feasible starts and keeps the
+        one with the lowest fitness; the other modes are deterministic, so the
+        restart count is reported as 1 for them.
+        """
+        if self.init_mode != "random" or self.init_restarts <= 1 or fitness is None:
+            return self.init_chromosome(rng=rng), {"init": self.init_mode,
+                                                   "init_restarts": 1, "init_fitness": None}
+        best, best_fit = None, float("inf")
+        for _ in range(self.init_restarts):
+            ch = self.random_allocation(rng)
+            f = float(fitness(self.entries(ch)))
+            if best is None or f < best_fit:
+                best, best_fit = ch, f
+        assert best is not None
+        return best, {"init": "random", "init_restarts": self.init_restarts,
+                      "init_fitness": best_fit}
 
     def dense_chromosome(self) -> Chromosome:
         return Chromosome(np.zeros(self.N, dtype=np.int64), np.zeros(self.N, dtype=np.int8))
@@ -549,6 +625,8 @@ def build_problem(cfg, db, target: float, strategy: str, **kwargs) -> SearchProb
     kwargs.setdefault("dims", db.dims)
     kwargs.setdefault("repair", bool(cfg.search.get("allocation_repair", True)))
     kwargs.setdefault("operator_rule", cfg.search.get("uniform_operator_rule", "proxy"))
+    kwargs.setdefault("init_mode", cfg.search.get("init", "uniform"))
+    kwargs.setdefault("init_restarts", int(cfg.search.get("init_restarts", 1) or 1))
     if strategy == "prune":
         return SearchProblem(db.blocks, db, target, delta, operator_filter=("prune",), **kwargs)
     if strategy == "svd":
@@ -600,9 +678,16 @@ def run(cfg, db, target: float, strategy: str, seed: int = 0, *,
         fit = float(fitness(problem.entries(ch))) if fitness is not None else float("nan")
         res = SearchResult(ch, fit, [fit], 1 if fitness is not None else 0, 0, [])
     else:
-        initial = (problem.fixed_operator_allocation() if strategy == "fixed_operator"
-                   else problem.uniform_allocation(operator_rule=problem.operator_rule,
-                                                   repair=problem.repair))
+        if strategy == "fixed_operator":
+            initial = problem.fixed_operator_allocation()
+            init_meta = {"init": "fixed", "init_restarts": 1, "init_fitness": None}
+        else:
+            initial, init_meta = problem.start_chromosome(np.random.default_rng([seed, 0x1F17]),
+                                                          fitness)
+        meta.update(init_meta)
+        if fitness is not None and init_meta["init_fitness"] is not None:
+            print(f"  init: {init_meta['init']} x{init_meta['init_restarts']} "
+                  f"-> start fitness {init_meta['init_fitness']:.5f}")
         if strategy == "random":
             res = random_search(problem, fitness, generations=generations, lam=lam,
                                 seed=seed, initial=initial, log_every=log_every)

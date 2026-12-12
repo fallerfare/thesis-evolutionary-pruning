@@ -334,6 +334,11 @@ def validate_config(cfg: Config, dims: contract.ModelDims | None = None) -> None
          "search.allocation_repair must be a boolean")
     need(search.get("uniform_operator_rule", "proxy") in {"proxy", "fixed_rule"},
          "search.uniform_operator_rule must be 'proxy' or 'fixed_rule'")
+    need(search.get("init", "uniform") in {"uniform", "proxy", "fixed", "random"},
+         "search.init must be uniform/proxy/fixed/random")
+    restarts = search.get("init_restarts", 1)
+    need(isinstance(restarts, int) and restarts >= 1,
+         "search.init_restarts must be an integer >= 1")
     fitness = search.get("fitness") or {}
     need(int(fitness.get("n_seqs", 0)) > 0, "search.fitness.n_seqs must be positive")
     need(int(fitness.get("n_seqs", 0)) <= int(cal.get("n_fitness", 0)),
