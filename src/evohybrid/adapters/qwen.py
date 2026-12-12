@@ -583,11 +583,19 @@ class Qwen2BlockCompressor:
 # =============================================================================
 
 class KLFitness:
-    """Mean per-token KL over fixed fitness sequences; dense log-probs cached."""
+    """Mean per-token KL over fixed fitness sequences; dense log-probs cached.
+
+    ``cache=False`` streams the dense reference in token chunks instead of
+    storing it: at 65,536 tokens the float16 cache is 19.9 GB, which does not
+    fit the machine, while one chunk of ``chunk_tokens`` tokens is a few GB.
+    The trade is one extra dense forward per evaluation (the reference is
+    recomputed for every candidate rather than reused).
+    """
 
     def __init__(self, model: nn.Module, compressor: Qwen2BlockCompressor, db,
                  ids: torch.Tensor, batch_size: int = 4, cache_device: str | None = None,
-                 cache_dtype: str = "float16"):
+                 cache_dtype: str = "float16", cache: bool = True,
+                 chunk_tokens: int = 8192, noise_floor: float | None = None):
         self.model, self.compressor, self.db = model, compressor, db
         self.device = next(model.parameters()).device
         self.ids = ids.long()
@@ -596,26 +604,71 @@ class KLFitness:
         self.n_calls = 0
         cache_device = cache_device or str(self.device)
         self.cache_dtype = getattr(torch, cache_dtype)
+        self.dense_cache = bool(cache)
+        self.cache_device = cache_device
+        self.chunk_tokens = max(int(chunk_tokens), int(self.ids.shape[1]))
         self.timings = []
         self.last_timings = {}
-        compressor.set_dense()
         self.ref: List[torch.Tensor] = []
-        with torch.no_grad():
-            for b in self._batches():
-                lp = F.log_softmax(self.model(input_ids=b, use_cache=False).logits.float(), dim=-1)
-                self.ref.append(lp.to(self.cache_dtype).to(cache_device))
-        self.noise_floor = self._kl()
+        if self.dense_cache:
+            compressor.set_dense()
+            with torch.no_grad():
+                for b in self._batches():
+                    lp = F.log_softmax(self.model(input_ids=b, use_cache=False).logits, dim=-1,
+                                       dtype=torch.float32)
+                    self.ref.append(lp.to(self.cache_dtype).to(cache_device))
+            self.noise_floor = self._kl()
+        else:
+            # Dense-vs-dense KL is 0 by construction; a streamed object cannot
+            # measure it without two extra forwards, so the caller passes the
+            # value from the cached object on the same model and token split.
+            self.noise_floor = float(noise_floor) if noise_floor is not None else float("nan")
+
+    def _batches_of(self, ids: torch.Tensor):
+        for i in range(0, ids.shape[0], self.bs):
+            yield ids[i:i + self.bs].to(self.device)
 
     def _batches(self):
-        for i in range(0, self.ids.shape[0], self.bs):
-            yield self.ids[i:i + self.bs].to(self.device)
+        yield from self._batches_of(self.ids)
 
     @torch.no_grad()
     def _kl(self) -> float:
         total = 0.0
         for b, ref in zip(self._batches(), self.ref):
-            lp = F.log_softmax(self.model(input_ids=b, use_cache=False).logits.float(), dim=-1)
+            # dtype= upcasts inside log_softmax; logits.float() materialises a
+            # second full-size buffer and cost 3.4x the time at this vocab size
+            lp = F.log_softmax(self.model(input_ids=b, use_cache=False).logits, dim=-1,
+                               dtype=torch.float32)
             total += F.kl_div(lp, ref.to(self.device).float(), reduction="sum", log_target=True).item()
+        kl = total / self.n_tokens
+        return kl if math.isfinite(kl) else float("inf")
+
+    @torch.no_grad()
+    def _kl_stream(self, entries: Sequence[BlockEntry]) -> float:
+        """Same estimator, dense reference rebuilt per chunk and discarded."""
+        total = 0.0
+        step = max(1, self.chunk_tokens // int(self.ids.shape[1]))
+        for c0 in range(0, self.ids.shape[0], step):
+            chunk = self.ids[c0:c0 + step]
+            ref: List[torch.Tensor] = []
+            self.compressor.set_dense()
+            for b in self._batches_of(chunk):
+                # keep the streamed reference on the cache device, like the full
+                # cache: on an 8 GB card a 16,384-token GPU reference plus the
+                # float32 logits of the compressed pass does not fit
+                ref.append(F.log_softmax(self.model(input_ids=b, use_cache=False).logits,
+                                         dim=-1, dtype=torch.float32)
+                           .to(self.cache_dtype).to(self.cache_device))
+            self.compressor.apply(entries, self.db)
+            for b, r in zip(self._batches_of(chunk), ref):
+                lp = F.log_softmax(self.model(input_ids=b, use_cache=False).logits, dim=-1,
+                                   dtype=torch.float32)
+                total += F.kl_div(lp, r.to(self.device).float(), reduction="sum",
+                                  log_target=True).item()
+            ref.clear()
+            # hand the transient buffers back: under WDDM a reserved pool that
+            # grows to the card limit makes the driver page, which costs 4-5x
+            torch.cuda.empty_cache()
         kl = total / self.n_tokens
         return kl if math.isfinite(kl) else float("inf")
 
@@ -623,10 +676,14 @@ class KLFitness:
         import time
         self.n_calls += 1
         t0 = time.perf_counter()
-        self.compressor.apply(entries, self.db)
-        t1 = time.perf_counter()
-        kl = self._kl()
-        t2 = time.perf_counter()
-        self.last_timings = {"apply_s": t1 - t0, "forward_kl_s": t2 - t1}
+        if self.dense_cache:
+            self.compressor.apply(entries, self.db)
+            t1 = time.perf_counter()
+            kl = self._kl()
+            t2 = time.perf_counter()
+            self.last_timings = {"apply_s": t1 - t0, "forward_kl_s": t2 - t1}
+        else:
+            kl = self._kl_stream(entries)
+            self.last_timings = {"stream_s": time.perf_counter() - t0}
         self.timings.append(self.last_timings)
         return kl

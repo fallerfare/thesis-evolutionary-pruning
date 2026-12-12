@@ -493,6 +493,111 @@ def evolve(problem: SearchProblem, fitness_fn: FitnessFn, *, generations: int = 
     return SearchResult(parent, parent_fit, history, len(cache), gen, eval_seconds)
 
 
+def evolve_staged(problem: SearchProblem, stages: Sequence[FitnessFn], survivors: Sequence[int],
+                  *, generations: int = 200, lam: int = 16, seed: int = 0,
+                  patience: Optional[int] = None, log_every: int = 0,
+                  callback: Optional[Callable] = None,
+                  initial: Optional[Chromosome] = None) -> dict:
+    """(1+lambda) search under a multi-fidelity fitness schedule.
+
+    ``stages`` is ordered by increasing fidelity; ``survivors[k]`` is how many
+    candidates are kept out of stage ``k`` (so ``len(survivors) ==
+    len(stages) - 1`` and the last stage only needs its winner).  The final
+    stage holds the parent-versus-finalist comparison.  Mutation, budget
+    feasibility and the accept rule (``kid <= parent``) are identical to
+    :func:`evolve`, so a one-stage schedule reproduces it exactly.
+
+    Every stage keeps its own cache keyed by chromosome, so a chromosome
+    re-evaluated at a higher fidelity does not lose its cheaper number and the
+    parent is not re-measured at the final stage until it changes.  The return
+    value is a dict: the :class:`SearchResult` plus the per-generation record of
+    stage-1 ranking, survivors, finalist and the accept decision.
+    """
+    if len(stages) < 1:
+        raise ValueError("a staged search needs at least one stage")
+    if len(survivors) != len(stages) - 1:
+        raise ValueError("survivors must have one entry per stage transition")
+    rng = np.random.default_rng(seed)
+    caches: List[Dict[bytes, float]] = [{} for _ in stages]
+    n_evals = [0] * len(stages)
+    eval_seconds: List[float] = []
+    last = len(stages) - 1
+
+    def fit(k: int, ch: Chromosome) -> float:
+        key = ch.key()
+        if key not in caches[k]:
+            t0 = time.perf_counter()
+            caches[k][key] = float(stages[k](problem.entries(ch)))
+            eval_seconds.append(time.perf_counter() - t0)
+            n_evals[k] += 1
+        return caches[k][key]
+
+    parent = initial.copy() if initial is not None else problem.init_chromosome()
+    parent_fit = fit(last, parent)
+    if last > 0:
+        # the screening number is needed every generation to say what the flat
+        # 8K search would have decided about this same pair
+        fit(0, parent)
+    history = [parent_fit]
+    stale = 0
+    records: List[dict] = []
+    t0 = time.time()
+    if log_every:
+        print(f"  gen   0  fitness {parent_fit:.5f}  (initial parent, stage {last + 1})")
+
+    gen = 0
+    for gen in range(1, generations + 1):
+        kids = []
+        for _ in range(lam):
+            child, _mc = problem.mutate(parent, rng)
+            kids.append(child)
+        cand = list(range(len(kids)))
+        cur = cand
+        stage_rows = []
+        for k in range(0, last + 1):
+            fk = {i: fit(k, kids[i]) for i in cur}
+            n_keep = survivors[k] if k < len(survivors) else 1
+            cur = sorted(cur, key=lambda i: (fk[i], i))[:n_keep]
+            stage_rows.append({"stage": k + 1, "n_candidates": len(fk),
+                               "best": fk[cur[0]], "kept": [int(i) for i in cur]})
+        finalist = cur[0]
+        fin_fit = caches[last][kids[finalist].key()]
+        # screening-fidelity numbers for the same pair, so the record shows what a
+        # flat 8K search would have decided at this generation
+        parent_screen = caches[0].get(parent.key())
+        finalist_screen = caches[0].get(kids[finalist].key())
+        accepted = fin_fit <= parent_fit
+        if accepted:
+            improved = fin_fit < parent_fit - 1e-12
+            parent, parent_fit = kids[finalist], fin_fit
+            stale = 0 if improved else stale + 1
+        else:
+            stale += 1
+        history.append(parent_fit)
+        records.append({"generation": gen, "stages": stage_rows,
+                        "finalist": int(finalist), "finalist_fitness": fin_fit,
+                        "parent_fitness": parent_fit, "accepted": bool(accepted),
+                        "improved": bool(accepted and improved), "stale": stale,
+                        "finalist_fitness_screen": finalist_screen,
+                        "parent_fitness_screen": parent_screen,
+                        "screen_would_accept": (None if parent_screen is None
+                                                or finalist_screen is None
+                                                else bool(finalist_screen <= parent_screen))})
+        if log_every and (gen == 1 or gen % log_every == 0):
+            print(f"  gen {gen:3d}  fitness {parent_fit:.5f}  "
+                  f"({sum(n_evals)} evals {n_evals}, {time.time() - t0:.0f}s)", flush=True)
+        if callback is not None:
+            callback(gen, parent, parent_fit, history)
+        if patience is not None and stale >= patience:
+            break
+
+    if not problem.feasible(parent):
+        raise AssertionError("best chromosome left the budget band")
+    res = SearchResult(parent, parent_fit, history, int(sum(n_evals)), gen, eval_seconds)
+    return {"result": res, "records": records, "n_evals_per_stage": n_evals,
+            "stages": len(stages), "survivors": list(survivors)}
+
+
 def random_search(problem: SearchProblem, fitness_fn: FitnessFn, *, generations: int = 200,
                   lam: int = 16, seed: int = 0, initial: Optional[Chromosome] = None,
                   log_every: int = 0) -> SearchResult:

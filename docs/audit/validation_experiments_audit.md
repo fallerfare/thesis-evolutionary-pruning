@@ -13,9 +13,9 @@ make a result look successful; `AGENTS.md` and `CONTRACT.md` are unchanged.
 stated in `CONTRACT.md` / `AGENTS.md` / the Chapter 3 draft · **[deduced]** inference from a stated
 mechanism · **[unverified]** not measured.
 
-**State of this document:** live. Updated after each experiment. Only 6.2 has been executed so far
-(it was run first on instruction); 6.1, 6.3, 6.4, 6.5 are scheduled and their sections carry the
-planned configuration only.
+**State of this document:** live. Updated after each experiment. 6.2 is complete; 6.1 is running
+(design and pre-run findings recorded, results pending); 6.3, 6.4 and 6.5 carry their planned
+configuration only.
 
 ---
 
@@ -23,7 +23,7 @@ planned configuration only.
 
 | # | Experiment | Status | One-line result |
 |---|---|---|---|
-| 6.1 | Staged evolutionary fitness evaluation | **Pending** | — |
+| 6.1 | Staged evolutionary fitness evaluation | **Running** (≈4.5 h) | Design and apparatus recorded; flat-8K and staged 200-generation runs in flight |
 | 6.2 | Calibration stability at 256 windows | **Complete** | The 1 % Frobenius rule is not met at 256 windows anywhere (1.4–7.7 %); the proposed <3 % reconstruction-error rule holds in 11 of 12 measured spaces at 128→256 but **fails for layer-23 `o_proj` whitening (7.0 %)**, which still fails at 512 windows (4.4 %) |
 | 6.3 | Test protocol and bias | **Pending** | — |
 | 6.4 | Paired bootstrap and statistical uncertainty | **Pending** | — |
@@ -94,15 +94,142 @@ of which need adviser sign-off.
 
 ### 6.1 — Staged evolutionary fitness evaluation
 
-**Status: pending.** Not run. Section written when executed.
+**Status: running** (flat-8K baseline, then staged; started 2026-12-12 18:33, expected ≈4.5 h total).
 
-Planned: one 200-generation hybrid run at λ = 16 on the staged schedule
-(8,192 → 32,768 → 65,536 tokens, survivors 16 → 4 → 1) at the same seed and the same
-`init_chromosome` as the existing flat-8K run, on the same database and budget; comparison of final
-chromosome, per-block operator/level allocation, realised MACs, held-out test KL, WikiText-2 PPL,
-history, evaluation count and runtime. Requires an implementation change to the generation loop
-(`[requires implementation change]`; the parent audit lists fitness staging in its §7.4 as
-requiring adviser approval).
+#### 1. Objective
+
+Determine whether a multi-fidelity fitness schedule (8,192 → 32,768 → 65,536 tokens, population
+16 → 4 → 1) changes the *result* of the 200-generation hybrid search — final allocation, realised
+MACs, held-out test KL and WikiText-2 perplexity — relative to the current single-fidelity search at
+8,192 tokens, at the same seed, initial chromosome, database, budget and mutation stream.
+
+#### 2. Hypothesis
+
+**H6.1a.** Staging changes which allocation the search ends on, because the near-tied decisions that
+dominate the endgame are resolved at higher fidelity (probe 18: sign accuracy 0.80 at 8 K vs 1.00 at
+64 K for a one-rung move).
+**H6.1b.** The staged finalist has no worse held-out test KL than the flat finalist at equal realised
+MACs.
+**H6.1c.** The quality gain, if any, is not free: staged costs more wall-clock per generation than
+flat-8K and less than a flat 64 K search.
+
+A better rank correlation on a fixed population would **not** be evidence for any of these; only a
+different final allocation or a better held-out number counts.
+
+#### 3. Experimental setup
+
+| Item | Flat arm | Staged arm |
+|---|---|---|
+| Search code | `algorithm.evolve` (unchanged, production path) | `algorithm.evolve_staged` (new, one entry per stage) |
+| Fitness | `KLFitness` cached, 32 windows × 256 = 8,192 tokens | stage 1 identical; stage 2 = 64 × 512 = 32,768; stage 3 = 128 × 512 = 65,536 |
+| Survivors | — (best kid of 16 replaces the parent) | 16 → 4 → 1; the finalist and the parent are compared at 65,536 tokens |
+| Database / config / target | `qwen05_probe_v2`, `configs/qwen05_probe.json`, whole-model 20 % | same |
+| Population / generations / seed | λ = 16, 200, seed 0 | same |
+| Init | `init_mode: random`, 3 restarts, `default_rng([0, 0x1F17])`, scored at 8,192 tokens | **identical** (same rng, same scoring stage) |
+| Mutation | `problem.mutate`, Poisson(2) level swaps + operator switch at p = 0.3 | same call, same rng stream |
+| Accept rule | `kid_fitness <= parent_fitness` | same rule, evaluated at the final stage |
+
+**Baseline validity — the original run cannot be reused.** `outputs/results/` holds two 200-generation
+0.5B hybrid runs, but neither is a valid comparison baseline for this experiment:
+
+| artefact | target | build_hash | why it cannot be the baseline |
+|---|---|---|---|
+| `hybrid_t010_s0.json` | 10 % | `9a4d0c9e…` | different budget, and the database recorded there is not the current `qwen05_probe_v2` (`5f62dc21…`) |
+| `hybrid_t030_s0.json` | 30 % | `9a4d0c9e…` | same two problems |
+| `probe20_20gen_hybrid.json` | 20 % | `5f62dc21…` | 20 generations, λ = 8, and it predates the randomised initialisation (`init`/`init_restarts` absent from its JSON) |
+
+There is **no** 200-generation, 20 %, seed-0 flat-8K run on the current database with the current
+initialisation. The flat arm is therefore run fresh through the unchanged `algorithm.evolve` path, in
+the same session, so the two arms differ only in the fitness schedule **[code + measured]**. This is
+cheaper and more honest than reusing a run that differs in database build, budget or init.
+
+**Data separation** (the point this experiment depends on):
+
+| Role | Windows | Tokens | Provenance |
+|---|---|---|---|
+| Covariance | `perm[0:128]` | 65,536 | database build (unchanged) |
+| `diag` (proxy errors, operator prior) | `perm[128:144]` | 8,192 | database build (unchanged) |
+| Fitness block A (screening) | `perm[144:208]` | 32,768 | the database's stored fitness split — verified tensor-equal before the run |
+| Fitness block A, stage 1 slice | first 32 windows × 256 tokens | 8,192 | the current production sample |
+| Fitness block B (finalist) | `perm[208:336]` | 65,536 | appended to the split for this experiment; verified disjoint from A, `cov`, `diag` |
+| Test | test stream, first 40 windows | 20,440 | untouched by the search (protocol 6.3 will replace it) |
+
+The runner rebuilds the split with `n_fitness = 192` (the project config keeps 64, so `build_hash`
+and the database manifest are untouched), asserts the first 64 fitness windows are tensor-equal to the
+stored ones, asserts the test split is unchanged, and refuses to run if block B overlaps `cov`,
+`diag` or block A. **The test split never enters the search.**
+
+#### 4. Configuration and parameters
+
+```
+--config configs/qwen05_probe.json      --db outputs/databases/qwen05_probe_v2
+--target 0.2 --seed 0                   --generations 200 --lam 16      (config defaults)
+--schedule 8192,32768,65536             --survivors 4,1                 (staged arm)
+--n-fitness 192                         --chunk-tokens 16384            (streamed reference chunk)
+group: budget_band_delta 0.005 · p_op_switch 0.3 · patience 40 · allocation_repair true
+       uniform_operator_rule proxy · init random, init_restarts 3
+```
+
+`PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` is set for both arms (allocator behaviour only; it
+does not change any number).
+
+#### 5. Procedure
+
+1. Load the checkpoint, database and splits; verify block A and the test split against the stored
+   calibration; build the three stage tensors.
+2. Draw the initial chromosome once (`default_rng([0, 0x1F17])`, 3 random restarts scored at
+   8,192 tokens) and record its key. Both arms use this exact chromosome.
+3. Flat arm: `algorithm.evolve(problem, f_8k, generations=200, lam=16, seed=0, initial=init)`.
+4. Staged arm: `algorithm.evolve_staged(problem, [f_8k, f_32k, f_64k], [4, 1], …)` — every offspring
+   is screened at 8,192 tokens, the best 4 are re-evaluated at 32,768, the best of those is
+   re-evaluated at 65,536 against the parent (whose 65,536 value is cached across generations), and
+   the parent is replaced only if the finalist's 65,536-token fitness is ≤ the parent's.
+5. Per generation, the staged arm records the stage-by-stage ranking (candidate sets, kept indices,
+   best value), the finalist, the accept decision, and the same pair's 8,192-token values — so the
+   record shows, generation by generation, whether a flat 8K search would have decided differently.
+6. Both arms are finally scored on **all three fidelities** (so the two histories, which are different
+   metrics, can be compared on common numbers) and on the existing 40 × 512 test protocol.
+7. Checkpoints every 10 generations (`status: running`) so a crash does not lose the run.
+
+**Implementation changes** (recorded here because they are the experiment's apparatus; nothing in the
+contract, the database or the configurations changed):
+
+| File | Change |
+|---|---|
+| `src/evohybrid/algorithm.py` | new `evolve_staged(problem, stages, survivors, …)`; `evolve` untouched. One-stage schedule is asserted bit-identical to `evolve` by a unit test |
+| `src/evohybrid/adapters/qwen.py` | `KLFitness(..., cache=False, chunk_tokens=…)`: streams the dense reference in chunks instead of caching it (19.9 GB at 65,536 tokens); `log_softmax(..., dtype=float32)` instead of `logits.float()` — mathematically the same, 3.4× faster at this vocab size |
+| `src/evohybrid/staged_run.py` | the experiment runner (one arm per invocation; verifies block separation; writes the full record) |
+| `tests/test_staged_search.py` | 4 tests: one-stage ≡ flat, survivor counts, monotone history/accept agreement, bad survivor list |
+
+#### 6. Raw results
+
+**In progress.** Cost model measured during the smoke runs (RTX 4060, this session, single arm on an
+otherwise idle card):
+
+| Stage | Tokens | Reference | Median s/eval | Notes |
+|---|---:|---|---:|---|
+| screen | 8,192 | cached (2.49 GB CPU fp16) | 1.0–1.25 | production path; 16 evals/generation |
+| mid | 32,768 | streamed, 16,384-token chunks | 7.4 | 4 evals/generation |
+| finalist | 65,536 | streamed, 16,384-token chunks | 15.0 | 1–2 evals/generation |
+
+Implied: flat 200 × 16 × ~1.0 s ≈ **0.9 h**; staged 200 × (16·1.0 + 4·7.4 + 1·15.0) ≈ **3.4 h**.
+The streamed stages are ~2.5× the cached cost per token (the reference forward is recomputed per
+candidate and `compressor.apply` costs ~0.37 s per chunk), which is the price of not needing the
+19.9 GB cache; the audit's 5.65 s/eval figure for a 64 K evaluation does not survive this machine's
+allocator behaviour.
+
+Diagnostic note: three earlier timing attempts were discarded because an orphaned python process from
+a killed probe held 12 GB RAM / ~7 GB VRAM and kept the card at 100 %; under WDDM that made every
+measurement 4–5× slow. All numbers above are from a verified-idle card (815 MB used before launch).
+
+#### 7–11. Analysis, comparison, conclusion, limitations, decision implications
+
+**Pending** — filled from `f61_flat8k_t020_s0.json`, `f61_staged_t020_s0.json` and the per-generation
+records when the runs finish. The comparison will report: final chromosome and per-block
+operator/level allocation (48 blocks), realised whole-model and target-block MACs, test KL and PPL
+at equal realised MACs, both arms' finalists scored on all three fidelities, history and convergence,
+unique evaluations per stage, wall-clock, peak VRAM/RAM, and the generation-level
+"would 8 K have decided differently" statistic from the staged records.
 
 ### 6.2 — Calibration stability at 256 windows
 

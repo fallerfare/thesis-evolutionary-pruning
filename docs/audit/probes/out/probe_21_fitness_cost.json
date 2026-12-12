@@ -1,0 +1,102 @@
+{
+  "config": "configs/qwen05_probe.json",
+  "db": "outputs/databases/qwen05_probe_v2",
+  "build_hash": "5f62dc2100d29b1f7728a4661d44456f3b02753f84501964209d64b9d2ef19fc",
+  "batch_size": 4,
+  "target": 0.2,
+  "n_candidates": 1,
+  "device": "cuda",
+  "entries": {
+    "operator_mix": {
+      "dense": 1,
+      "prune": 24,
+      "svd": 23
+    },
+    "whole_realized": 0.2025191548641746
+  },
+  "timings": {
+    "set_dense": {
+      "median_s": 0.0004348999973444734,
+      "runs": [
+        0.0006,
+        0.0004,
+        0.0004
+      ]
+    },
+    "apply_rebuild": {
+      "runs": [
+        0.324,
+        0.223,
+        0.061,
+        0.093
+      ],
+      "median_s": 0.0926712000000407
+    },
+    "dense_forward_8192": {
+      "median_s": 0.3480210000016086,
+      "runs": [
+        0.7806,
+        0.348,
+        0.3448
+      ]
+    },
+    "cached_8k_build": {
+      "median_s": 2.72334189999674
+    },
+    "cached_8k_eval": {
+      "median_s": 1.2281364999980724,
+      "runs": [
+        1.2682,
+        1.2281,
+        1.2072
+      ]
+    },
+    "stream_mid_chunk8192": {
+      "build_s": 0.00011319999975967221,
+      "eval_s": 32.63881819999733,
+      "kl": 0.5199482403695583,
+      "n_chunks": 4
+    },
+    "stream_finalist_chunk8192": {
+      "build_s": 0.00014930000179447234,
+      "eval_s": 64.30112150000059,
+      "kl": 0.519323724322021,
+      "n_chunks": 8
+    },
+    "stream_mid_chunk32768": {
+      "build_s": 0.00021180000112508424,
+      "eval_s": 37.278338000000076,
+      "kl": 0.5199482403695583,
+      "n_chunks": 1
+    },
+    "stream_finalist_chunk32768": {
+      "build_s": 0.00017560000196681358,
+      "eval_s": 65.88056880000295,
+      "kl": 0.519323724322021,
+      "n_chunks": 2
+    }
+  },
+  "implied": {
+    "chunk8192": {
+      "per_generation_s": 278.80769979995966,
+      "staged_200_gen_h": 15.489316655553315,
+      "flat_8k_200_gen_h": 1.0916768888871755
+    },
+    "chunk32768": {
+      "per_generation_s": 300.52467359997536,
+      "staged_200_gen_h": 16.69581519999863,
+      "flat_8k_200_gen_h": 1.0916768888871755
+    }
+  },
+  "peak_memory": {
+    "peak_working_set_gb": 0.0,
+    "peak_vram_alloc_gb": 18.77553081512451,
+    "peak_vram_reserved_gb": 20.41015625
+  },
+  "seq_len": 512,
+  "tokens": {
+    "screen": 8192,
+    "mid": 32768,
+    "finalist": 65536
+  }
+}
