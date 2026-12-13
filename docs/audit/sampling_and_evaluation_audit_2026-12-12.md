@@ -7,6 +7,13 @@ context, test context/coverage) and the statistical validity of the protocol bui
 contract was modified to produce this document. Every recommendation that would touch a frozen or
 adviser-gated item is listed in §7.4.
 
+**Correction (2026-12-13):** the grid is **45 runs, not 42** — the runner's default arm list has three
+static arms (`fixed_rule`, `uniform_prune`, `uniform_svd`), not two, so it is 4 searching × 3 targets ×
+3 seeds (36) + 3 static × 3 targets × 1 seed (9). Every "42" in this document has been restated as 45
+and every derived total rescaled; the totals also charge the static arms a full search, which they do
+not run (searching-only cost is given alongside). Recount: `seeds_and_reproducibility_audit_2026-12-13`
+§2 S2, §6.
+
 **Claim tags.** **[code]** read in the repository at `path:line` · **[measured]** produced by a probe
 executed this session on the real checkpoint (probes archived in `docs/audit/probes/`, outputs in
 `docs/audit/probes/out/`, commands in §8) · **[calc]** arithmetic on measured or documented numbers,
@@ -30,7 +37,7 @@ it claims to measure.
 | Search-fitness sample size | **Insufficient for the endgame** | a one-rung move changes KL by 0.0015 nats/token; at 8,192 tokens it is resolved 80 % of the time (paired SE 0.0012) **[measured]** |
 | Calibration context length | **Untested choice** | 512 tokens, where the field segments at the model's maximum (2,048 in every OBS-family paper here); never compared to a 2,048-token window at matched tokens |
 | Test context and coverage | **Mislabelled and biased low** | 40 × 512 = 20,440 tokens = **6.8 %** of the 299,078-token test stream; dense PPL 16.53 on that prefix vs 17.20 on the stream, compressed KL 0.479 on the prefix vs 0.510 on a 120-window spread sample **[measured]** |
-| Feasibility of "just use 64K" | **Affordable only multi-fidelity** | flat 64 K fitness costs 212 h for the 42-run grid, and the dense-logit cache alone is 19.9 GB; 4-stage halving at a 64 K final stage costs 66 h **[measured/calc]** |
+| Feasibility of "just use 64K" | **Affordable only multi-fidelity** | flat 64 K fitness costs 227 h for the 45-run grid, and the dense-logit cache alone is 19.9 GB; 4-stage halving at a 64 K final stage costs 71 h **[measured/calc]** |
 
 **The three findings that matter.**
 
@@ -68,7 +75,7 @@ population) is **[unverified]** and is the one blocking experiment in §6.1.
 | Test coverage | — | "whole test split" | **40 windows** = 20,440 tokens (6.8 %) | "40-window prefix" |
 | Test context | "Initially investigate 2,048" (Proposed) | 2,048 | **512** | 512 |
 | Fourth split (`diag`) | not mentioned | not mentioned | `n_diag 16` × 512 = 8,192, feeds `proxy_error_block` and the operator prior | not noticed |
-| Grid size | — | 55 configurations | **42 runs** (static arms use 1 seed) | "7 arms ⇒ ≈52 h" |
+| Grid size | — | 55 configurations | **45 runs** (4 searching arms × 3 seeds + 3 static arms × 1 seed) | "7 arms ⇒ ≈52 h" |
 
 ### 1.1 Discrepancies, ranked by consequence
 
@@ -79,7 +86,7 @@ population) is **[unverified]** and is the one blocking experiment in §6.1.
 | **S3** | Test context 512 is *structurally* capped by calibration `seq_len` | `config.py:355` (`evaluation.test.context_len ≤ build.calibration.seq_len`); same cap for fitness at `config.py:347` | The 2,048-token test the contract asks to investigate cannot be configured without rebuilding calibration at 2,048 windows — two independent parameters are welded |
 | **S4** | A fourth split exists and is undocumented | `qwen.py:107-108` (`idx_diag`), `database.py:638-700` (`measure_block_errors` on `diag`), 16 windows | Contract §III's "three separate datasets" is wrong; the operator prior (`uniform_operator_rule: proxy`) inherits an 8 K-token estimate |
 | **S5** | The two sample-size experiments of Chapter 3 were never implemented | `grep -rn "frobenius\|stability\|spearman" src/ tests/` → no hit; nothing in `tests/` covers calibration or fitness size | The chapter's justification for 128/32 has no artefact behind it; this audit supplies the first measurement |
-| **S6** | Grid arithmetic: 55 configs (Ch. 3) vs 42 runs (code) | `experiments.py:51,75` (`arm_seeds = seeds[:1] if arm in STATIC`) | Runtime estimates in the earlier audit assume 7 × 3 × 3 runs; the executable grid is smaller |
+| **S6** | Grid arithmetic: 55 configs (Ch. 3) vs **45 runs** (code) | `experiments.py:22-23,54,76` (`arm_seeds = seeds[:1] if arm in STATIC`) | Runtime estimates in the earlier audit assume 7 × 3 × 3 runs; the executable grid is smaller — and it is 45, not 42: the runner has three static arms, not two (`seeds_and_reproducibility_audit_2026-12-13` §2 S2) |
 | **S7** | The earlier audit's `sd = 0.0242` / `SE = 0.0043` has no committed artefact | `methodology_audit_2026-12-10.md:374-378` is the only source | Cannot be reproduced; this audit's per-window spread is 4–6× larger at the 20 % budget (§3.2), so the earlier SE understates the noise for candidates away from the dense end **[measured]** |
 
 **Not a discrepancy, worth stating:** `evaluate.py` does score test KL and test perplexity on the
@@ -322,8 +329,8 @@ Reading:
    7.1e-4 → 5.2e-4 **[measured]**. But the effect on the *estimate* is dominated by the systematic
    context effect, not by the variance reduction.
 4. **The test budget is not the binding constraint.** A whole-stream 2,048-token evaluation is ~1 min
-   per configuration at the measured 0.05 ms/token prefill (≈299 K tokens × 2 forwards). For 42 runs
-   that is under an hour, against 25 h of search **[calc]**. There is no feasibility reason to keep a
+   per configuration at the measured 0.05 ms/token prefill (≈299 K tokens × 2 forwards). For 45 runs
+   that is under an hour, against 21–26 h of search **[calc]**. There is no feasibility reason to keep a
    40-window test.
 5. **A test KL difference below ~0.01 nats/token is invisible to marginal CIs.** With per-window SD
    0.080, SE 0.001 needs 6,412 windows (3.3 M tokens) — more than the corpus has. Arm comparisons
@@ -363,9 +370,9 @@ are measured on this machine (RTX 4060 8 GB, 32 GB RAM).
 - **Literature.** EvoPress stages (<1 sample → 2,048 → 16,384 → 65,536); DarwinLM [1024, 2048, 4096,
   8192]; both halve the population as tokens grow **[paper]**.
 - **Cost (measured).** eval 0.64 s at 8 K, 2.72 s at 32 K, 5.65 s at 64 K; a 4-stage halving schedule
-  costs 3.2× less than a flat final-stage budget, i.e. **66 h** for the 42-run grid at a 64 K final
-  stage, or **32 h** at a 32 K final stage, versus **212 h** flat at 64 K and **25 h** at today's
-  flat 8 K. RAM: the dense-logprob cache is 9.96 GB at 32 K and **19.91 GB at 64 K** (fp16, CPU) —
+  costs 3.2× less than a flat final-stage budget, i.e. **71 h** for the 45-run grid at a 64 K final
+  stage, or **34 h** at a 32 K final stage, versus **227 h** flat at 64 K and **26 h** at today's
+  flat 8 K (21 h for the 36 searching runs alone). RAM: the dense-logprob cache is 9.96 GB at 32 K and **19.91 GB at 64 K** (fp16, CPU) —
   the 64 K stage must stream the dense reference per batch instead of caching it, or the process
   will sit at the 32 GB system limit.
 - **Config changes.** `build.calibration.n_fitness` 64 → 128 (the second block is disjoint); new
@@ -403,7 +410,7 @@ are measured on this machine (RTX 4060 8 GB, 32 GB RAM).
 - **Literature.** EvoPress: "perplexity is computed on the entire test dataset"; GPTQ: whole
   validation set in 2,048-wide segments; DarwinLM evaluates on 163,840 test tokens **[paper]**.
 - **Cost.** ~1 min/config (measured 0.05 ms/token × 2 forwards × 299 K tokens) + 2.4 GB transient
-  logits per window; 42 configs ≈ 45 min.
+  logits per window; 45 configs ≈ 48 min.
 - **Config changes.** Decouple the test window length from `build.calibration.seq_len`
   (`build.calibration.test_seq_len`, `n_test` 146) **[requires implementation change]**; today
   `config.py:355` forbids a 2,048 test context when calibration uses 512.
@@ -420,18 +427,20 @@ count goes from three to four]**.
 
 ## 5. Part V — Feasibility, measured
 
-| Fitness tokens | s/eval (measured) | Full 42-run grid | Dense-logprob cache (fp16) | Peak VRAM |
+| Fitness tokens | s/eval (measured) | Full 45-run grid | Dense-logprob cache (fp16) | Peak VRAM |
 |---|---|---|---|---|
-| 8,192 (current) | 0.66 | **24.7 h** | 2.49 GB | 4.59 GB |
-| 16,384 | 1.31 | 48.8 h | 4.98 GB | 4.59 GB |
-| 32,768 | 2.72 | 102.2 h | 9.96 GB | 4.59 GB |
-| 65,536 | 5.65 | **211.6 h (8.8 d)** | **19.91 GB** | 4.59 GB |
-| 131,072 | 10.77 | 403.1 h (16.8 d) | **39.83 GB — exceeds 32 GB RAM** | 4.59 GB |
-| 4-stage halving, 32 K final | — | **31.9 h** | 9.96 GB | 4.59 GB |
-| 4-stage halving, 64 K final | — | **66.1 h** | 19.91 GB (or stream) | 4.59 GB |
+| 8,192 (current) | 0.66 | **26.5 h** | 2.49 GB | 4.59 GB |
+| 16,384 | 1.31 | 52.3 h | 4.98 GB | 4.59 GB |
+| 32,768 | 2.72 | 109.5 h | 9.96 GB | 4.59 GB |
+| 65,536 | 5.65 | **226.7 h (9.4 d)** | **19.91 GB** | 4.59 GB |
+| 131,072 | 10.77 | 431.9 h (18.0 d) | **39.83 GB — exceeds 32 GB RAM** | 4.59 GB |
+| 4-stage halving, 32 K final | — | **34.2 h** | 9.96 GB | 4.59 GB |
+| 4-stage halving, 64 K final | — | **70.8 h** | 19.91 GB (or stream) | 4.59 GB |
 
-Grid = 42 runs × 3,201 evaluations (`experiments.py` defaults: 4 searching arms × 3 targets × 3 seeds +
-2 static arms × 3 targets × 1 seed). Peak VRAM is 4.59 GB for the forward-plus-KL timing and 5.73 GB
+Grid = **45 runs** (`experiments.py` defaults: 4 searching arms × 3 targets × 3 seeds + 3 static arms ×
+3 targets × 1 seed). These totals charge every run a full 3,201-evaluation search, which overstates the
+9 static arms; the 36 searching runs alone are **21.1 h** flat 8 K and **56.7 h** staged at a 64 K final
+stage. Peak VRAM is 4.59 GB for the forward-plus-KL timing and 5.73 GB
 inside the full search loop (profile), both under the 8 GB contract limit. Two caveats: the profile of
 a 10-generation run measured 0.97 s/eval rather than 0.66 s (it includes the compressor apply and runs
 inside the search loop), so treat 0.66 as a lower bound and 0.97 as the in-search number; and
@@ -471,7 +480,7 @@ Ranked; each is cheap relative to the run it protects.
 | Test coverage | 40 × 512 (6.8 %) | **whole stream (~146 × 2,048)** | probe 16: prefix bias −0.67 PPL / −0.03 KL | High | 6.3 | **Requires adviser approval** (contract §VII row "final test context length") |
 | Test context | 512 | **2,048** | probe 16: 13.08 vs 17.20 PPL on identical weights | High | 6.3 | Requires implementation change (`config.py:355`) |
 | `diag` split | 16 × 512, undocumented | 32 × 512, documented as a fourth split | code: prior depends on it | Medium | — | **Requires adviser approval** (splits go 3 → 4) |
-| Grid size | 42 runs (code) / 55 (Ch. 3) | state 42, or add the 9 uniform seeds | `experiments.py:75` | High | — | Documentation fix |
+| Grid size | 45 runs (code) / 55 (Ch. 3) | state 45, or equalise the 3 static arms to 3 seeds (63) | `experiments.py:76` | High | — | Documentation fix (applied 2026-12-13) |
 
 ### 7.2 What Chapter 3 must change after the freeze
 
@@ -490,8 +499,8 @@ Only these passages; the rest of the chapter stands.
 4. **§3.5 "Metrics" and "Runs and analysis"** — state the evaluation context with every number, the
    coverage (whole stream), and the paired bootstrap as the *only* interval reported (marginal CIs on
    20 K tokens are too wide to be informative: SE 0.0127 on the current protocol).
-5. **Table 3.6 and the run count** — reconcile 55 configurations with the 42 the runner executes
-   (static arms use one seed, not three), and state the fitness schedule rows.
+5. **Table 3.6 and the run count** — reconcile 55 configurations with the **45** the runner executes
+   (static arms use one seed, not three, and there are three of them), and state the fitness schedule rows.
 
 ### 7.3 Suggested wording (only after the freeze)
 
@@ -607,6 +616,6 @@ T=  16384  forward 0.742s  full eval 1.287s  cache  4.98 GB fp16
 T=  32768  forward 1.520s  full eval 2.717s  cache  9.96 GB fp16
 T=  65536  forward 3.287s  full eval 5.645s  cache 19.91 GB fp16
 T= 131072  forward 6.212s  full eval 10.773s cache 39.83 GB fp16   <- exceeds 32 GB RAM
-grid 42 runs x 3201 evals: 8K 24.7h | 16K 48.8h | 32K 102.2h | 64K 211.6h | 128K 403.1h
-4-stage halving: 32K final 31.9h | 64K final 66.1h (3.2x saving)
+grid 45 runs x 3201 evals: 8K 26.5h | 16K 52.3h | 32K 109.5h | 64K 226.7h | 128K 431.9h
+4-stage halving: 32K final 34.2h | 64K final 70.8h (3.2x saving)
 ```

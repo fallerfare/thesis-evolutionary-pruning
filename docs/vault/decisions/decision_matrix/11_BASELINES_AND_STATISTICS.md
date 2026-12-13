@@ -15,7 +15,7 @@ seeds. That is what makes the comparison controlled — and it is also why a bad
 | B07 | Dense reference | The uncompressed model, same tokenizer, same windows | Keep | **LIT-B** | Every KL is defined against it; the dense round-trip test guarantees the reference is the real model | Decided | — |
 | B08 | Realised-MAC equalisation | None. The 0.5 pp band is the only guarantee; existing arms landed within 2×10⁻⁵ of each other **by luck** (they sit at the ceiling) | **Equalise explicitly**: for each finalist, choose the nearest in-band allocation whose realised MACs are within ±0.05 pp of the others; or report KL-vs-realised-MAC curves and compare by interpolation | **OWN-E** | The band is 2.47 M MACs = 0.50 pp at every target, i.e. ±2.5 % relative compression at 10 %; KL is monotone in compression, so a 2.5 % relative difference can exceed the operator effect. Post-hoc test: regress KL on realised MACs; if slope × 0.5 pp > the arm gap, matching failed (`methodology_audit` §H5) | **Open** | Whether any arm comparison is safe, even after C1–C3 |
 | B09 | DP-over-local-errors baseline | Absent | Add: dynamic programming on summed local errors, exact under additivity | **LIT-B** | EvoPress's *central* point is that error is not additive, which is why a DP/error-monotone allocator is the theoretically matched baseline and its failure is informative. Cheap (no model in the loop) | Proposed | One row; converts a weakness into a contribution |
-| B10 | Seeds, grid size and analysis | 3 seeds for the four searching arms, 1 for the two static arms → **42 runs** (Ch. 3 says 55) | State 42 (or run the 9 extra static seeds); report paired bootstrap per arm pair and a Friedman test across arms/targets | **OWN-E** | `experiments.py:75`; `sampling audit` §1.1 S6. The 55-vs-42 mismatch is a pure documentation defect but it is in the chapter a panel checks | Proposed | Runtime estimate (24.7 h at flat 8 K; 66.1 h staged) |
+| B10 | Seeds, grid size and analysis | 3 seeds for the four searching arms, 1 for the three static arms → **45 runs** = 4×3×3 (36) + 3×3×1 (9) at three targets. The "42 runs" in this register until 2026-12-13 was the pre-B03 arm set, when the uniform arm was a single arm | State **45** (or equalise the static arms: +3×3×2 = 18 runs → **63**); report paired bootstrap per arm pair and a Friedman test across arms/targets | **OWN-E** | `experiments.py:22-23,54,76`; recount in `seeds_and_reproducibility_audit_2026-12-13` §2 S2–S3; the earlier 55-vs-42 mismatch is a pure documentation defect but it is in the chapter a panel checks | **Decided** (the count; the 63-run equalisation stays Proposed — `…audit` §5 O1) | Runtime estimate: 21.1 h for the 36 searching runs at flat 8 K (0.66 s/eval) or 26.4 h if the static arms are charged a full search; staged 56.7 h / 70.8 h |
 
 ## Arm table as it should be printed
 
@@ -30,6 +30,11 @@ seeds. That is what makes the comparison controlled — and it is also why a bad
 | SVD-only search | all SVD | searched | (1+λ) | 3 | single-family search (SVD-LLM-like) |
 | Hybrid search | searched | searched | (1+λ) | 3 | the thesis arm |
 | DP on local errors | fixed-rule operators | DP-optimal under additivity | DP | 1 | the additive-objective baseline (B09) |
+
+**Runs per target:** 4 searching arms × 3 seeds + 3 static arms × 1 seed = **15**; three targets ⇒ **45**
+for 0.5B. Equalising the static arms to 3 seeds gives 63. The 1.5B scale check at one seed is
+4×3 + 3×3 = **21**, i.e. 66 configurations across both models
+(`chapter3_methodology_audit_2026-12-13` E09 row; `seeds_and_reproducibility_audit_2026-12-13` §6).
 
 ## Statistics: what the design can and cannot support
 
@@ -50,3 +55,4 @@ seeds. That is what makes the comparison controlled — and it is also why a bad
 | 2026-12-10 | B03 (H4), B08 (H5) registered as high issues | `methodology_audit` §H4–H5 |
 | 2026-12-12 | B09 added (recommended extra in `CONTRACT` §III.B); B10's 42-vs-55 reconciled | `sampling audit` §1.1 S6 |
 | 2026-12-13 | B08's margin quantified: ±0.05 pp = 0.0012–0.0022 KL (12–31 % of the smallest claimable effect), reachable at 2.2 head steps; the 0.5 pp band is 1.2–3× that effect and cannot serve as a match. Literature: SNIPER CRAFT (adherence as a metric), Lakens 2017 (equivalence bounds from the smallest effect of interest) | `docs/audit/mac_tolerance_defense_2026-12-13.md`; `15_SOURCE_REGISTER` #39–#42 |
+| 2026-12-13 | **B10 corrected and closed on the count**: 42 → **45 runs** (three static arms, not two); remedy restated as the 63-run equalisation; cost restated (21.1 h / 56.7 h searching-only, 26.4 h / 70.8 h under the old convention). Seed count itself stays *Proposed* (E09, `CONTRACT`:912) | `seeds_and_reproducibility_audit_2026-12-13` §2 S2–S4, §6; `experiments.py:22-23,54,76` **[code]** |

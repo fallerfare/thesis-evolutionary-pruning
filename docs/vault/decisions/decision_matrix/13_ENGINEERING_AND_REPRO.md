@@ -31,14 +31,16 @@ the test evaluation streams, and why the database is 3.95 GB rather than 16.
 | Fitness eval, 65,536 tok | 5.65 s standalone; 15.0 s streamed in-loop | probe 17; 6.1 |
 | 200-generation run, flat 8 K | ≈0.9 h | 6.1 smoke |
 | 200-generation run, staged | ≈3.4 h | 6.1 smoke |
-| Full 42-run grid, flat 8 K | 24.7 h | probe 17 |
-| Full 42-run grid, staged (64 K final) | 66.1 h | probe 17 |
-| Full 42-run grid, flat 64 K | 211.6 h (8.8 d) — not affordable | probe 17 |
+| Full 45-run grid, flat 8 K | **21.1 h** for the 36 searching runs; 26.4 h if the 9 static arms are also charged a full search | probe 17; `seeds_and_reproducibility_audit_2026-12-13` §6 |
+| Full 45-run grid, staged (64 K final) | **56.7 h** searching-only; 70.8 h under the flat per-run convention | probe 17 |
+| Full 45-run grid, flat 64 K | 226.7 h (9.4 d) — not affordable | probe 17 |
 | Whole-stream 2,048-token test, per config | ≈1 min | `sampling audit` §5 |
 
 **The one number to re-derive before the grid:** the earlier "144–240 h" estimate appears in older documents and
-includes rebuilds and retries; the executable grid's search cost is 24.7–66.1 h depending on the schedule. A
-3× discrepancy in a feasibility claim is the kind of thing a panel notices (`methodology_audit` §F.2).
+includes rebuilds and retries; the executable grid's search cost is 21.1–56.7 h depending on the schedule for
+its 36 searching runs (26.4–70.8 h if the 9 static arms are charged a full search, which they are not — they
+run once). A 3× discrepancy in a feasibility claim is the kind of thing a panel notices (`methodology_audit`
+§F.2); so is a run count that disagrees with the runner (`seeds_and_reproducibility_audit_2026-12-13` S2).
 
 ## Decision log
 
@@ -46,3 +48,4 @@ includes rebuilds and retries; the executable grid's search cost is 24.7–66.1 
 |---|---|---|
 | 2026-12-10 | I09/I10 recorded after the geometry refactor | `multimodel_hardlock_audit` §6.3 |
 | 2026-12-12 | I13 added; cost model consolidated from probes 17 and the 6.1 smoke runs | `validation_experiments_audit` §6.1 |
+| 2026-12-13 | Grid restated 42 → **45 runs** and re-costed per arm: 21.1 h flat 8 K / 56.7 h staged for the 36 searching runs (the old table charged the 9 static arms a full 3,201-evaluation search, which they do not run) | `seeds_and_reproducibility_audit_2026-12-13` §6; `experiments.py:22-23,54,76` **[code]** |

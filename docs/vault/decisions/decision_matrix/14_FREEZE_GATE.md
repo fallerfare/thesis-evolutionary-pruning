@@ -99,7 +99,7 @@ Two honest qualifiers on that closure:
 | Strict `<` in the elitism comparison | E16 |
 | Wire or delete `ladder.svd.min_rank` | C57 |
 | One budget string in Ch. 1 / Ch. 3 / `CONTRACT` | M07 |
-| State 42 runs, not 55 | B10 |
+| State 45 runs, not 42 or 55 (three static arms, not two) | B10 |
 | Assert `q_heads·head_dim == hidden` for exact attention pairing | C68 |
 
 ## 5. Withdrawn claims and numbers (never quote these)
@@ -115,9 +115,9 @@ Two honest qualifiers on that closure:
 | "relative Frobenius change < 1 % on doubling" | Ch. 3 §3.3 | Unmet at 256 (1.39–7.66 %) and at 512 (0.79–5.91 %) | D11 |
 | "Spearman ≥ 0.90 against all 32 windows" | Ch. 3 §3.3 | Passed trivially by a heterogeneous population (ρ = 0.986 at 8 K) | D05: sign accuracy of one-rung moves |
 | "the whole WikiText-2 test split" | Ch. 3, `CONTRACT` | It is the first 40 windows = 6.8 % | V13 |
-| "144–240 h grid" | earlier documents | Includes rebuilds/retries; the executable grid is 24.7–66.1 h | I-cost table |
+| "144–240 h grid" | earlier documents | Includes rebuilds/retries; the executable grid is 21.1–56.7 h for its 36 searching runs (26.4–70.8 h if the static arms are charged a full search) | I-cost table |
+| "55 configurations" | Ch. 3 Table 3.6 | The runner executes **45** (4 searching arms × 3 targets × 3 seeds + 3 static arms × 3 targets × 1 seed) | B10, `seeds_and_reproducibility_audit_2026-12-13` |
 | "jointly selects operator identity and compression level across transformer blocks" | `CONTRACT` §VIII.B | It was dead while the mutation could not move budget between types (E11) | **Reinstated 2026-12-12** with E11's `_cross_type_swap`; quote it only together with the reported split (`per_type`, `attention_share_shift`), and scope it to "across attention and MLP blocks", not "across 48 blocks budget-neutrally" |
-| "55 configurations" | Ch. 3 Table 3.6 | The runner executes 42 (static arms use 1 seed) | B10 |
 | "the ladder envelope is 0.5433, so 40 % is reachable" — quoted as if the envelope were block-level | `methodology_audit` §F.2 | `max_whole_reduction` returns a **whole-model** fraction, so the sentence is arithmetically right; the trap is the reverse conversion (55.22 % block reduction is not comparable to it). The 40 % withdrawal rests on ladder-depth consumption, not on infeasibility | Quote the unit with every envelope figure; state that 40 % needs ~86 % of the 0.5B MLP ladder depth and attention at its floor |
 
 ## 6. What may be frozen **today**, without waiting

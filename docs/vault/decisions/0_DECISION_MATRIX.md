@@ -108,7 +108,7 @@ in its section file.
 | B03 | "Uniform" arm is all-SVD and repaired | **Open** | OWN-E | **yes** (table) |
 | B08 | Realised-MAC equalisation across arms | **Open** | OWN-E | **yes** |
 | B09 | DP-over-local-errors baseline | Proposed | LIT-B | no |
-| B10 | 42 runs, not 55; static arms 1 seed | Proposed | OWN-E | no |
+| B10 | 45 runs, not 42 or 55 (three static arms, not two); static arms 1 seed | **Decided** (count); 63-run equalisation Proposed | OWN-E | no |
 | A06 | Granularity ablation (5 % vs 10 % step) | Proposed | OWN-E | no |
 | A06b | Independent-rank SVD ablation | Proposed | OWN-E | no |
 | I08 | Slow suite mandatory before the grid | Decided | OWN-E | no |

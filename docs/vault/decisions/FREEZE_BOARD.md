@@ -14,13 +14,13 @@ updated: 2026-12-13 16:48
 - [ ] G5 granularity ablation: 5 % vs 10 % MLP step (A06)
 - [ ] G7 KL-backed confirmation of the cross-type split: 20 gens, λ=16, alone on the GPU (E11, R10)
 - [ ] Re-run 6.1 at seeds 0–2 on current (post-E11) code, both arms (E14, D05)
-- [ ] Grid run once the rebuild is done (42 runs, 24.7–66.1 h)
+- [ ] Grid run once the rebuild is done (45 runs: 36 searching × 3 seeds + 9 static × 1; 21.1–56.7 h searching-only)
 
 
 ## Ready
 
 - [ ] F7 uniform level × {fixed-rule, all-OBS} + ±0.05 pp equalisation (B03, B08)
-- [ ] Housekeeping bundle: KL token count, rename `noise_floor`, strict `<`, `min_rank`, "42 runs" (V12, V19, E16, C57, B10)
+- [ ] Housekeeping bundle: KL token count, rename `noise_floor`, strict `<`, `min_rank`, "45 runs" (V12, V19, E16, C57, B10)
 - [ ] Scrub the withdrawn claims from HANDOFF and Ch. 2–3 prose
 - [ ] Assert `q_heads·head_dim == hidden` so attention pairing stays exact (C68)
 
