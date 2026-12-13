@@ -25,7 +25,7 @@ decision, not a measurement.
 | --- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------- | ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------- |
 | F1  | **Cross-type budget mutation**  | ~~The chromosome claims to allocate across 48 blocks but cannot move a MAC between attention and MLP. Until it can, RQ2 is half-unanswerable and the contribution wording is false~~ **Closed 2026-12-12**           | E11, R10      | One mutation operator + band repair absorbing the remainder; a test that the per-type split is not constant              | ~1 session                               | student           | A run where attention's MAC share differs from its initialisation share, on the current database      |
 | F2  | **SVD operator completeness**  | ~~OBS is at full strength, SVD is SVD-LLM's ablation; "prune beats SVD" was a statement about operator strength~~ **Closed 2026-12-12.** Both named branches are dead: SVD-Surgeon's repair is identically zero under `G = I` (`H̃ = I`, `δσ_S = 0` at 6.7e-16 with a 4.1e-3 control), and the (W)+LoRA bound is excluded by `CONTRACT` §V | C53, C54      | None. Archival only: cite the identity, cite the KL sweep, declare C67's shared-rank rule, keep A06b listed as its non-blocking quantification (archived 2026-12-13 as *optional, not run*) | done                                     | student           | MLP rung-1 gap measured on the current hash (0.157 vs 0.621, ≈200 SE); the identity documented with its probe; C67's restriction stated as a contract rule; no prose calls SVD "full-strength" outside the training-free class |
-| F3  | **Staged vs flat fitness result** | The whole fitness recommendation rests on whether staging changes the *result*, not the rank order of a fixed population                                                                   | D05, E14      | Experiment 6.1 (running): one 200-generation pair, same seed and initial chromosome                                      | ≈4.5 h, in flight                        | student           | Allocation, realised MACs, test KL/PPL and history compared; the pre-registered decision rule applied |
+| F3  | **Staged vs flat fitness result** | The whole fitness recommendation rests on whether staging changes the *result*, not the rank order of a fixed population                                                                   | D05, E14      | ~~Experiment 6.1 (running)~~ **Closed 2026-12-13:** one 200-generation pair, same seed and initial chromosome (seeds 1–2 are the pre-grid confirmation) | done                                     | student           | Allocation, realised MACs, test KL/PPL and history compared; the decision rule applied (it was written after the measurement — recorded as such) |
 | F4  | **Calibration criterion wording** | The rule written into Chapter 3 (1 % Frobenius) cannot fire at any affordable size, and the replacement fails for one space                                                                | D11, D12      | Adviser decision: replace the quantity; decide whether < 3 % is per-space-reported or re-expressed with an absolute term | meeting                                  | adviser           | One sentence in Ch. 3 that the measured tables actually satisfy                                       |
 | F5  | **Test protocol**                 | "Whole test split" is a 6.8 % prefix biased low by 0.67 PPL; the context (512) is not comparable to published 2,048-token numbers, and the config welds the two together                   | V13, D07, D15 | Decouple the contexts; whole-stream 2,048 evaluation; adviser sign-off                                                   | ~1 h code + 45 min for the grid          | student + adviser | A table whose PPL a reader can compare to Qwen2.5-0.5B literature                                     |
 | F6  | **Ladder values land**            | ~~The recommended rule (10 % step, 30 % kept cap, no remainder rung, `min_kept_heads = kv_heads`) is decided in principle and *not applied*; the current 1.5B config contradicts `AGENTS.md`~~ **Closed 2026-12-13** — applied and validated; databases stale pending rebuild | C61–C66, C69  | ~~Apply, rebuild both databases, re-certify `build_hash`, re-run the 40 % band-repair check~~ Done: configs + validation; 40 % dropped so no band-repair check | ~~build 0.5B ≈16 min + 1.5B ≈27 min~~ rebuild still required before any quoted run | student           | Envelopes 50.57 % / 59.56 % and predicted payloads 3.79 / 13.47 GB confirmed from the configs; new `build_hash` arrives with the rebuild |
@@ -76,9 +76,9 @@ Two honest qualifiers on that closure:
 
 ## 3. Adviser approval list (each item names the document that changes)
 
-**The built pack:** [`../ADVISER_PACK.md`](../ADVISER_PACK.md) — these rows as **three decisions, five signatures
-and two commits**, after the 6.1–6.5 experiments closed F3–F5 and G6 and F6 was applied on 2026-12-13. Rows
-below are annotated where their status changed.
+**All rows below were accepted by the adviser on 2026-12-13.** The item-by-item resolution record is
+`../ADVISER_PACK.md` §7; this table remains as the account of what each signature authorised. The pack
+asked three decisions, five signatures and one commit; D10 was withdrawn before the meeting.
 
 | Item | Decision IDs | What the adviser is approving | Document to amend |
 |---|---|---|---|
@@ -88,11 +88,10 @@ below are annotated where their status changed.
 | Attention forward path (explicit query→KV map, not stock `forward`) | C44 | Whether the "real HF forward" rule is satisfied by the adapted path | `AGENTS.md` working rule 2 |
 | Calibration criterion + 256 windows | D02, D11, D12 | Methodology wording — **drafted** in audit §VIII (F4) | Ch. 3 §3.3 |
 | Test coverage and context (whole stream, 2,048) | V13, D07 | The primary PPL protocol — **drafted** in audit §VIII (F5) | `CONTRACT` §VII; Ch. 3 §3.5 |
-| Fourth split (`diag`) documented | D10 | "three datasets" → four | `CONTRACT` §III.F; Ch. 3 Table 3.5 |
 | Gap wording (LS-PRISM distinction) | R07, R08 | The novelty claim | Ch. 2 |
 | 1.5B in or out of the matrix | S02 | Scope | `CONTRACT` §E.5 |
 | Zero-shot subset | V05, V06 | Scope | `CONTRACT` §III.D.2 |
-| ~~Fitness staging (changes the cost model of "population/offspring")~~ **Closed 2026-12-12** — 6.1 resolved it (adopt staged provisionally; audit §VIII F3), so it is a Ch. 3 statement, not an approval | E14, D05 | — | Ch. 3 Table 3.6 |
+| ~~Fitness staging (changes the cost model of "population/offspring")~~ **Closed 2026-12-13** — 6.1 resolved it (adopt staged provisionally; audit §VIII F3), so it is a Ch. 3 statement, not an approval | E14, D05 | — | Ch. 3 Table 3.6 |
 
 ## 4. Housekeeping that costs minutes and buys credibility
 
@@ -130,7 +129,7 @@ These rows are supported by recomputation or by tests, and no open item changes 
 
 - MAC accounting M01–M06, M10–M12, M14, M15 (all locked or recomputed).
 - OBS operator C01, C02, C06, C07, C13, C41–C43, C45–C47, C49 (math verified to 1e-17; the forward path is
-  adviser-gated only in *wording*, not in behaviour).
+  accepted 2026-12-13 in wording, and never in behaviour).
 - Search skeleton E01–E05 **and the mutation set E03/E04/E11**, with the split reporting that follows from it:
   the cross-type move is tested, and its reachable range is measured on the current database. What is *not*
   frozen is the mutation intensity (E12) and the fitness staging (E14).
@@ -142,11 +141,10 @@ These rows are supported by recomputation or by tests, and no open item changes 
   no remainder rung — all enforced by `config.py` validation, not by convention.
 - **The budget string (M07/C69, 2026-12-13):** 10/20/30 % of whole-model counted MACs, no 40 % row.
 
-Also ready to freeze on the same terms, pending signature: the staged fitness schedule (F3), the
-error-drift calibration criterion with its named `L23.o_input` exception (F4), and the whole-stream
-2,048-token test protocol (F5). Their measurements are complete (§1.1); what remains is wording the
-adviser signs. F3's provisional status is the multi-seed caveat: the pre-grid re-run at seeds 0–2 is
-what removes it.
+Frozen on the same terms, signed 2026-12-13: the staged fitness schedule (F3 / E14 / D05), the
+error-drift calibration criterion with its named `L23.o_input` exception (F4 / D11 / D12), and the
+whole-stream 2,048-token test protocol (F5 / V13 / D07). F3's provisional status is the multi-seed caveat:
+the pre-grid re-run at seeds 0–2 is what removes it.
 
 Everything else moves with F7. The local-error diagnostic is now in-sample on `cov` and the fourth split is
 retired (C80); that is a code and wording change already applied, not a measurement.
@@ -155,14 +153,15 @@ retired (C80); that is a code and wording change already applied, not a measurem
 
 ## 7. The freeze statement (draft, to be signed)
 
-> The methodology is frozen at decision-matrix revision 3, excluding row F7 and the adviser items in §3
-> (F3–F6 closed 2026-12-13; F6's configs are applied and validated, its database rebuild is pending;
-> the wording of F3–F5 awaits signature).
+> The methodology is frozen at decision-matrix revision 3, excluding row F7 and the adviser items in §3,
+> **all of which were accepted on 2026-12-13** (`../ADVISER_PACK.md` §7). F3–F6 closed 2026-12-13: F6's
+> configs are applied and validated and its database rebuild is pending.
 > The frozen elements are: the counted-MAC convention and its arithmetic; the two operators and their
 > training-free form (both in their strongest training-free form; F2 closed 2026-12-12, no amendment needed); the block-level chromosome and the (1+λ) elitist search with
 > budget-neutral within-type level switches, a cross-type move whose remainder the band repair absorbs, and
 > same-rung operator flips (F1 closed 2026-12-12); the attention/MLP split as a reported searched quantity;
-> the offline MAC-matched candidate database; the four-way data separation; KL as the search objective and
+> the offline MAC-matched candidate database; the three-way data separation (calibration, fitness, test —
+> the fourth split retired 2026-12-13, C80); KL as the search objective and
 > KL + WikiText-2 perplexity as the primary metrics, evaluated on held-out windows with paired bootstrap
 > intervals. Any later change to these elements is a methodological change and will be proposed with the
 > evidence that motivates it.

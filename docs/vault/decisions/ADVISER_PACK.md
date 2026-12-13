@@ -20,14 +20,17 @@ carries the measurements that closed F3–F6 and G6; the decision rows are cited
 
 | Row | State |
 |---|---|
-| Fitness staging (E14, D05) | **Closed 2026-12-12** (6.1). The decision rule — declared after the measurement, stated as such — is met: 24/48 blocks differ, held-out +0.0137 nats/token [+0.0108, +0.0165] on 65,536 tokens, 3.77× wall clock. Staged schedule adopted provisionally; seeds 1–2 are a pre-grid confirmation, not an approval. |
+| Fitness staging (E14, D05) | **Closed 2026-12-13** (6.1). The decision rule — declared after the measurement, stated as such — is met: 24/48 blocks differ, held-out +0.0137 nats/token [+0.0108, +0.0165] on 65,536 tokens, 3.77× wall clock. Staged schedule adopted provisionally; seeds 1–2 are a pre-grid confirmation, not an approval. |
 | Calibration criterion (D11, D12) | Measurement complete (6.2); **wording drafted** in audit §VIII — signature only → §2.4 |
 | Test coverage and context (V13, D07) | Measurement, code and database complete (6.3); **protocol sentence drafted** — signature only → §2.5 |
 | Calibration context (D13) | Closed (6.5): keep 128 × 512; 32 × 2,048 reported as the matched-token sensitivity arm |
 | Ladder values (C61–C66) | **Applied 2026-12-13** and enforced by `validate_config`; the databases are stale pending the rebuild. Signature only → §2.1 |
 | Target string (M07) | **Decided 2026-12-13**: 10 / 20 / 30, 40 % dropped, one string in `CONTRACT`, `AGENTS.md`, Ch. 3 and both configs. Signature only → §2.1 |
 
-What remains: **3 decisions (§1), 5 signatures (§2), 2 commits (§3)**.
+What was asked: **3 decisions (§1), 5 signatures (§2), 1 commit (§3)**. **All nine surviving items were
+accepted on 2026-12-13** — the item-by-item record is §7. The seventh closed row, D10, was withdrawn
+before the meeting: the `diag` split was retired (C80), so there is no fourth split to document and no
+`n_diag` to resize.
 
 ---
 
@@ -174,8 +177,7 @@ KL 0.37150 / PPL 18.481 at 298,862 tokens.
 
 | ID | Change | Cost | Consequence |
 |---|---|---|---|
-| D02 | `build.calibration.n_cov` 128 → 256 | +4.5 s of collection | Halves the drift on 11 of 12 measured spaces. **`build_hash` changes**, so it must ride the F6 rebuild rather than trigger one. |
-| D10 | Document `diag` as the fourth split; `n_diag` 16 → 32 | ~5 s | `CONTRACT` §III.F currently says "three separate datasets"; there are four, and the proxy already reads `diag`. |
+| D02 | `build.calibration.n_cov` 128 → 256 | +4.5 s of collection | Halves the drift on 11 of 12 measured spaces. **`build_hash` changes**, so it rides the F6 rebuild rather than triggering one. The former D10 (`diag` as a fourth split, `n_diag` 16 → 32) is **retired, superseded by C80** and is no longer part of the rebuild. |
 
 ---
 
@@ -191,8 +193,11 @@ KL 0.37150 / PPL 18.481 at 298,862 tokens.
 
 ## 5. Rebuild ordering — why the pack should land before the grid
 
-One rebuild, not three: **v4 = F6 ladder + D02 (cov 256) + D10 (diag 32)**, ≈3.79 GB at 0.5B. Every database
-on disk predates the ladder change, so all of them are stale regardless; folding D02 and D10 in costs seconds.
+One rebuild, not three: **v4 = F6 ladder + D02 (cov 256)**, ≈3.79 GB at 0.5B. Every database
+on disk predates the ladder change, so all of them are stale regardless; folding D02 in costs seconds.
+**The fourth (`diag`) split is not part of v4** — C80 retired it on 2026-12-13 (three-way separation, and
+the executed block error is an in-sample diagnostic on `cov[:16]`). A database built to the plan in an
+earlier draft of this pack would carry a split the register has already deleted.
 A 1.5B rebuild happens only if S02 comes back "in". E10 is search-side only and costs nothing to declare.
 
 ---
@@ -209,4 +214,32 @@ A 1.5B rebuild happens only if S02 comes back "in". E10 is search-side only and 
 | 6 | C44 | amend AGENTS.md working rule 2 | | `AGENTS.md` |
 | 7 | D11/D12 | error-stability criterion + named exception | | Ch. 3 §3.3 |
 | 8 | V13/D07 | whole-stream 2,048 protocol | | `CONTRACT` §VII; Ch. 3 §3.5 |
-| 9 | D02, D10 | noted for the record; applied with the rebuild | | `CONTRACT` §III.F; configs |
+| 9 | D02 | noted for the record; applied with the rebuild | | configs |
+
+---
+
+## 7. Accepted — 2026-12-13 (resolution record)
+
+Every item below was accepted as recommended. Nothing was re-measured here: the acceptances record a
+decision, and each one is written into the file named beside it.
+
+| # | Item | Accepted as | Recorded in |
+|---|---|---|---|
+| 1 | R07/R08 gap statement + prior-art table | the narrowed claim (structural, per-block, discrete search variable, exact MAC budget, model KL); the prior-art table is the supporting artefact | `01_RESEARCH_FORMULATION` R07/R08 → Decided; Ch. 2 prose **owed** |
+| 2 | S02 1.5B | **out of the thesis matrix**; registered and buildable; a scaling claim only at one budget and one seed | `02_MODEL_SCOPE` S02 → Decided; `CONTRACT` §E.5; `AGENTS.md` |
+| 3 | V05/V06 zero-shot | five tasks approved, execution deferred to post-freeze | `10_EVALUATION` V05/V06 → Decided; `CONTRACT` §III.D.2 |
+| 4 | M07 + C61–C66 parameter set | targets 10/20/30, seven-step ladder, head floor `kv_heads`, envelopes 50.57 / 59.56 % — as applied in F6 | `03`, `06`, `CONTRACT` §VII, `AGENTS.md` |
+| 5 | E10 initial parent | random ×3, declared | `08_SEARCH` E10 → Decided; `CONTRACT` §IV.E |
+| 6 | C44 forward path | `AGENTS.md` rule 2 amended to the HF forward path with the query→KV identity restored | `04_OPERATOR_OBS` C44 → Decided; `AGENTS.md` |
+| 7 | D11/D12 calibration criterion | error stability < 3 % per space, `L23.o_proj` exception named, the 1 % Frobenius rule withdrawn | `09_DATA_SPLITS` D11/D12 → Decided; Ch. 3 §3.3 **owed** |
+| 8 | V13/D07 test protocol | whole-stream 2,048, 146 windows, 298,862 tokens | `10_EVALUATION` V13, `09` D07 → Decided; `CONTRACT` §III.D.1/§VII; Ch. 3 §3.5 **owed** |
+| 9 | D02 covariance 256 | applied in both probe configs; lands with the v4 rebuild | `09_DATA_SPLITS` D02 → Decided; `configs/*_probe.json` |
+| — | D10 fourth split | **withdrawn before the meeting**: retired by C80, no action | `09_DATA_SPLITS` D10 → Retired |
+
+**Still owed after this record (prose, not decisions).** Ch. 2: the narrowed gap paragraph and the prior-art
+table (R08). Ch. 3: §3.3 the calibration criterion sentence, §3.5 the test-protocol sentence, §3.4.5 the
+seven-step ladder, §search the random ×3 initial parent, and Table 3.5's three-way split table. The `.docx` is
+the source of record for the chapters; this repository's decision documents now all agree with the accepted set.
+
+**Ordering consequence.** D02 changes `build_hash` and format 3 refuses every existing database, so the
+rebuild F6 already required is now the only path to a usable one: one build, then the grid.

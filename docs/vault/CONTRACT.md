@@ -220,6 +220,13 @@ An independent evaluation is therefore necessary.
 
 Use the same held-out test windows and context length for test KL and perplexity.
 
+**Test protocol (approved 2026-12-13; V13, D07).** The whole WikiText-2 test stream is segmented into
+146 non-overlapping 2,048-token windows (298,862 tokens). KL to the dense teacher and perplexity are
+computed on the same tokens at that context, and the context is stated in every table. The former
+40-window × 512-token prefix (6.8 % of the stream) is retired: it understates perplexity by 4–8 % for
+every configuration, understates arm differences by 17–27 %, and its KL bias changes sign with the
+allocation, so no correction can be applied to it.
+
 Keep three separate datasets:
 
 1. **Covariance calibration data:** Used to estimate activation statistics for OBS and whitened SVD.
@@ -283,6 +290,11 @@ A model could retain relatively good perplexity while losing some of its reasoni
 - Verify that the selected model is suitable for the intended zero-shot evaluation protocol.
 
 The exact benchmark subset remains subject to feasibility and adviser approval. Any reduction of the benchmark requirements in the existing binding contract must be explicitly approved rather than silently removed.
+
+**Approved 2026-12-13 (V05, V06).** ARC-Easy, ARC-Challenge, PIQA, HellaSwag and WinoGrande (MMLU
+optional), run through `lm-evaluation-harness` under one prompt template for dense and compressed models.
+Execution is deferred to after the methodology freeze so it cannot delay the grid; the harness is not yet
+a project dependency, so the approval authorises work, not a result.
 
 #### D.3 Compression Effectiveness
 
@@ -607,6 +619,11 @@ For larger models, prioritize the main comparisons and resource measurements ove
 
 Adding Qwen2.5-1.5B and SmolLM-1.7B as formal thesis experiments constitutes a scope expansion. Obtain adviser approval before treating them as mandatory.
 
+**Decided 2026-12-13 (S02).** Qwen2.5-1.5B stays **out of the thesis matrix**: registered, buildable and
+geometry-complete, but no matrix runs. Any scaling claim is limited to one budget and one seed, and must
+state that the same whole-model percentage is a different block-level cut (20 % ⇒ 27.61 % of blocks at
+0.5B, 23.56 % at 1.5B). SmolLM-1.7B stays out of scope.
+
 
 ## IV. Methodological Constraints
 
@@ -749,6 +766,11 @@ The search must:
 - Support independent operator mutation.
 - Preserve feasibility with respect to the MAC budget.
 - Evaluate candidate allocations using the search-fitness dataset.
+
+**Initial parent (approved 2026-12-13; E10).** The search starts from a uniformly random feasible
+allocation, drawn three times and keeping the lowest-fitness draw (`init: random`, `init_restarts: 3`).
+The proxy-steered start is withdrawn: at the 10 % budget it began at KL 2.865 against 0.626 for the
+random ×3 start and 0.567 for a fixed-rule start, i.e. initialisation dominated the result.
 
 The split of counted MACs between attention and MLP is a **searched quantity**, not a constant: the
 cross-type move changes it, and every run reports it (`per_type`, `init_per_type`,
@@ -907,12 +929,12 @@ The following decisions should be finalized before the experimental methodology 
 | Candidate compression ladder       | Decided: architecture-aware, rule-derived (F6)         | Architecture-aware ladder with actual MAC costs recorded for every candidate; 10% step, seven steps, 30% retention floor, `min_kept_heads = kv_heads` | Decided (2026-12-13)        |
 | Number of evolutionary generations | To be determined experimentally                       | Determine through preliminary search experiments and convergence analysis                                         | Unresolved                  |
 | Population and offspring size      | To be determined experimentally                       | Determine through preliminary search experiments and computational feasibility                                    | Unresolved                  |
-| Search-fitness dataset size        | To be finalized                                       | Determine empirically through KL estimation stability and candidate-ranking consistency                           | Unresolved                  |
-| Covariance calibration sample size | To be finalized                                       | Determine empirically through covariance stability, numerical conditioning, and compression candidate consistency | Unresolved                  |
-| Final test context length          | To be finalized                                       | Initially investigate 2,048 tokens, subject to memory and evaluation feasibility                                  | Proposed                    |
-| Zero-shot benchmark subset         | Proposed five benchmarks; adviser confirmation        | Retain ARC-Easy, ARC-Challenge, PIQA, HellaSwag, and WinoGrande, subject to adviser confirmation                  | Adviser approval            |
+| Search-fitness dataset size | Decided: staged 8,192 → 32,768 → 65,536 tokens, 16 → 4 → 1 survivors, disjoint finalist block (D05, E14) | Flat 8,192 is the screening stage only: 6.1 measured 30.5 % of final-stage decisions differing and +0.0137 held-out KL for staging, at 3.77× wall clock | Decided (2026-12-13) |
+| Covariance calibration sample size | Decided: 256 × 512 = 131,072 tokens (D02) | 6.2: the 128→256 doubling halves the residual drift on 11 of 12 spaces at +4.5 s of collection; the 1 % Frobenius rule is withdrawn (D11) and the criterion is per-space error stability with the `L23.o_proj` exception named (D12) | Decided (2026-12-13) |
+| Final test context length | Decided: 2,048 tokens, whole test stream, 146 windows (V13, D07) | The 40 × 512 prefix was 6.8 % of the stream and understated PPL by 4–8 %; KL and PPL are computed on the same 298,862 tokens | Decided (2026-12-13) |
+| Zero-shot benchmark subset | Approved: ARC-Easy, ARC-Challenge, PIQA, HellaSwag, WinoGrande (MMLU optional) | Five tasks through `lm-evaluation-harness`, one prompt template for dense and compressed; execution deferred to after the freeze | Approved (2026-12-13) |
 | Number of random seeds             | At least three where applicable                       | Retain at least three independent seeds where computationally feasible                                            | Proposed                    |
-| Qwen2.5-1.5B inclusion             | Scaling extension                                     | Consider reduced comparative evaluation if hardware feasibility permits                                           | Adviser approval            |
+| Qwen2.5-1.5B inclusion | Decided: out of the thesis matrix (S02) | Registered, buildable and geometry-complete; a scaling claim only at one budget and one seed, stating that 20 % of the whole model is 27.61 % of blocks at 0.5B and 23.56 % at 1.5B | Decided (2026-12-13) |
 | SmolLM-1.7B inclusion              | Architecture generalization extension                 | Consider reduced evaluation to investigate cross-architecture applicability                                       | Adviser approval            |
 | Runtime evaluation protocol        | Prefill and decode measurements                       | Measure prefill latency, decode latency, and tokens per second under controlled conditions                        | Proposed (Adviser approval) |
 | Additional ablations               | Based on feasibility and experimental findings        | Prioritize essential methodological ablations; select supplementary ablations based on feasibility                | Unresolved                  |

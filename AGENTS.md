@@ -25,7 +25,8 @@ An honest negative result (pruning dominates everywhere) is an acceptable outcom
 
 ### Model and budget
 - **Primary model:** `Qwen/Qwen2.5-0.5B`. **Scale check:** `Qwen/Qwen2.5-1.5B` (same Qwen2
-  block layout, different geometry). Both are registered in `contract.KNOWN_DIMS`; the counted-MAC
+  block layout, different geometry), **out of the thesis matrix** (adviser, 2026-12-13): registered and
+  buildable, no matrix runs; a scaling claim only at one budget and one seed. Both are registered in `contract.KNOWN_DIMS`; the counted-MAC
   arithmetic is per-geometry and nothing defaults to one model. Load in bf16; do decompositions in
   float32 (float64 if Cholesky is unstable).
 - Geometry (hidden / MLP / layers / q heads / kv heads / head_dim): 0.5B 896 / 4864 / 24 / 14 / 2 /
@@ -135,8 +136,11 @@ An honest negative result (pruning dominates everywhere) is an acceptable outcom
    **in-sample**: report them as diagnostics only, never as validation and never as an objective.
    Never headline a KL measured on the set the search optimized; report test perplexity and
    test KL (same context length for both).
-2. **Evaluate attention through the real HF forward** (biases and RoPE included), not a
-   re-implementation. First reproduce the dense block output as a sanity check.
+2. **Evaluate attention through the HF forward path** (biases and RoPE included), restoring the
+   original query→KV identity explicitly for uneven retained head sets — HF's `repeat_kv` cannot express
+   a pruned head set such as `[3, 10]` under GQA (adviser-accepted, 2026-12-13). Reuse the HF primitives
+   (RoPE, eager attention, the cache API) rather than re-implementing them, and reproduce the dense block
+   output bitwise as the sanity check.
 3. **Same scope everywhere.** Baselines must not get a wider or narrower operator scope than
    the hybrid.
 4. **Test the math.** Keep unit tests for: whitened-SVD error equals the discarded singular

@@ -1,7 +1,7 @@
 # **Thesis Decision Matrix**
 
 **EvoHybrid-SLM — Methodological Decision Register**
-**Revision 3 · 2026-12-12 · supersedes revision 2 (2026-12-09)**
+**Revision 3 · 2026-12-12, amended 2026-12-13 · supersedes revision 2 (2026-12-09)**
 
 > **The register now lives in [`decision_matrix/`](decision_matrix/00_INDEX.md).** This file is the front door:
 > the status/class vocabulary, the freeze snapshot, every row that is not yet closed, and the ID map into the
@@ -50,13 +50,13 @@ plain reasoning, named as such. That is what a methodology freeze requires: no "
 |---|---|---|---|
 | Research formulation | [01](decision_matrix/01_RESEARCH_FORMULATION.md) | wording only | gap wording (R07), "jointly allocates" (R10), effect-size commitment (R04/R05) |
 | Model scope and geometry | [02](decision_matrix/02_MODEL_SCOPE_AND_GEOMETRY.md) | **yes** | 1.5B/SmolLM stay adviser-gated |
-| MAC accounting | [03](decision_matrix/03_MAC_ACCOUNTING.md) | **yes** | target string (M07), band ≠ matched (M09) |
+| MAC accounting | [03](decision_matrix/03_MAC_ACCOUNTING.md) | **yes** | M07 decided; adviser signature only |
 | OBS operator | [04](decision_matrix/04_OPERATOR_OBS.md) | **yes** | forward-path reading (C44, wording only) |
 | SVD operator | [05](decision_matrix/05_OPERATOR_SVD.md) | **yes** | C53 closed 2026-12-12: under `G = I` no training-free repair exists to add |
 | Candidate ladder | [06](decision_matrix/06_CANDIDATE_LADDER.md) | **yes** | values applied and validated 2026-12-13 (F6); databases stale pending rebuild |
 | Database and proxy | [07](decision_matrix/07_DATABASE_AND_PROXY.md) | **yes** | `min_rank` dead field (C57, trivial) |
-| Evolutionary search | [08](decision_matrix/08_SEARCH.md) | yes, modulo intensity and staging | λ/generations unvalidated (E06/E07); mutation intensity (E12) and staged fitness (E14) still open. E11 closed 2026-12-12 |
-| Data splits and sampling | [09](decision_matrix/09_DATA_SPLITS_AND_SAMPLING.md) | partly | 6.1 result, calibration criterion wording, test protocol |
+| Evolutionary search | [08](decision_matrix/08_SEARCH.md) | yes, modulo intensity | λ/generations unvalidated (E06/E07); mutation intensity (E12) declared but untuned; staged fitness (E14) Supported via F3, multi-seed confirmation pending |
+| Data splits and sampling | [09](decision_matrix/09_DATA_SPLITS_AND_SAMPLING.md) | partly | calibration-criterion wording and test protocol (signatures); `diag` retired by C80 |
 | Evaluation | [10](decision_matrix/10_EVALUATION.md) | **no** | test coverage/context (V13/D07) |
 | Baselines and statistics | [11](decision_matrix/11_BASELINES_AND_STATISTICS.md) | **no** | uniform arm (B03), realised-MAC equalisation (B08) |
 | Ablations | [12](decision_matrix/12_ABLATIONS_AND_EXTENSIONS.md) | **yes** | scope of optional ablations |
@@ -73,12 +73,12 @@ in its section file.
 
 | ID | Decision | Status | Class | Blocking? |
 |---|---|---|---|---|
-| R07 | Gap statement wording must exclude LS-PRISM explicitly | Proposed (adviser) | LIT-A + OWN | proposal |
+| R07 | Gap statement wording must exclude LS-PRISM explicitly | Decided (adviser 2026-12-13) | LIT-A + OWN | proposal |
 | R10 | "Jointly allocates across attention and MLP" now licensed by E11 (closed 2026-12-12); report the split per run | Decided | OWN | no |
 | R15 | "≈30 % practical SVD limit" | **Withdraw** | UNSUPPORTED | proposal |
-| M07 | One budget string: 10/20/30 (40 % dropped 2026-12-13, C69) | Proposed (adviser) | OWN | proposal |
+| M07 | One budget string: 10/20/30 (40 % dropped 2026-12-13, C69) | Decided (adviser-accepted 2026-12-13) | OWN | signature |
 | M09 | Matched budgets need realised-MAC equalisation, not just a 0.5 pp band | **Open** | OWN | **yes** (claims) |
-| C44 | Attention forward path is adapted, not stock HF | **Adviser-gated** | LIT-B + OWN | wording |
+| C44 | Attention forward path is adapted, not stock HF | Decided (adviser 2026-12-13) | LIT-B + OWN | wording |
 | C52 | Documented √Σ factor split vs code's `UΣ` | Proposed | OWN-E | no |
 | C53 | SVD is SVD-LLM's (W) ablation while OBS is full strength | **Decided** (2026-12-12) | no training-free step is missing: `H̃ = I` ⇒ `δσ_S = 0` | no |
 | C57 | `ladder.svd.min_rank` is a dead field | Open (trivial) | ENG | no |
@@ -86,23 +86,20 @@ in its section file.
 | E06 | 200 generations needs a convergence curve | **Needs experiment** | OWN (inherited) | grid cost |
 | E07 | λ = 16 needs evidence, not inheritance | **Needs experiment** | LIT-A (practice) | grid cost |
 | E08 | `patience=40` is a cost guard, not a convergence criterion | **Open** | OWN | claims |
-| E10 | Random initial parent ×3 restarts (in code; changes `search_hash`) | **Adviser-gated** | OWN-E | wording |
+| E10 | Random initial parent ×3 restarts (in code; changes `search_hash`) | Decided (adviser 2026-12-13) | OWN-E | wording |
 | E11 | Cross-type budget mutation | **Decided** (implemented 2026-12-12; KL-backed confirmation G7) | OWN | no |
-| E14 | Staged fitness 8,192 → 32,768 → 65,536 | **Needs experiment** (6.1) | LIT-A + OWN-E | **yes** |
 | E16 | Strict `<` in elitism | Proposed (trivial) | OWN | no |
-| D02 | Calibration 128 → 256 windows | Supported (config) | OWN-E | rebuild |
-| D05 | Staged fitness replaces flat 8,192 | Supported (impl. landed) | OWN-E | **yes** |
-| D07 | Test context 512 → 2,048 | Supported (adviser) | OWN-E | **yes** |
-| D10 | `diag` is a fourth split, undocumented | **Adviser-gated** | OWN-E | contract |
-| D11 | 1 % Frobenius rule → error-drift rule | **Adviser-gated** (current rule UNSUPPORTED) | OWN-E | **yes** |
-| D12 | "< 3 %" per space, with the `L23.o_input` exception visible | **Open** | OWN-E | **yes** |
-| D13 | Calibration context 512 vs 2,048 arm | **Needs experiment** (6.5) | ENG → exp. | no |
+| D02 | Calibration 128 → 256 windows | Decided (2026-12-13), lands with the rebuild | OWN-E | rebuild |
+| D07 | Test context 512 → 2,048 | Decided (adviser 2026-12-13) | OWN-E | **yes** |
+| D11 | 1 % Frobenius rule → error-drift rule | Decided (adviser 2026-12-13) | OWN-E | **yes** |
+| D12 | "< 3 %" per space, with the `L23.o_input` exception visible | Decided (2026-12-13) | OWN-E | **yes** |
+| D13 | Calibration context 512 vs 2,048 arm | **Closed** (6.5, 2026-12-13): keep 512; the 2,048 × 32 arm is the reported sensitivity check | ENG | no |
 | D14 | Fitness context 256 → 512 at the finalist stage | Proposed | OWN-E | no |
 | D15 | Decouple calibration/fitness/test contexts in the config | Proposed | ENG | **yes** (enables D07) |
-| V05/V06 | Zero-shot subset and its approval | **Adviser-gated** | LIT-B | scope |
+| V05/V06 | Zero-shot subset and its approval | Decided (adviser 2026-12-13) | LIT-B | scope |
 | V09 | Latency/throughput as supporting metrics | **Adviser-gated** | ENG | scope |
 | V12 | KL divided by the count it sums over | Proposed (trivial) | OWN-E | no |
-| V13 | Test coverage: 6.8 % prefix → whole stream | **Adviser-gated** | OWN-E | **yes** |
+| V13 | Test coverage: 6.8 % prefix → whole stream | Decided (adviser 2026-12-13) | OWN-E | **yes** |
 | V15 | State the detection floor (~0.01 KL invisible to marginal CIs) | Proposed | OWN-E | claims |
 | V16 | PPL protocol statement (context, window placement) | Proposed | OWN-E | claims |
 | B03 | "Uniform" arm is all-SVD and repaired | **Open** | OWN-E | **yes** (table) |
@@ -116,6 +113,16 @@ in its section file.
 C62 (seven steps, 30 % retention), C63 (no remainder rung), C64 (derived `min_kept_channels`),
 C66 (`min_kept_heads = kv_heads`), C69 (40 % dropped). The rebuild that gives them a `build_hash`
 is still outstanding, which is why no pre-2026-12-13 number can be quoted against them.
+
+**Closed by the validation experiments (rows removed from the table above):** E14 and D05 — F3 closed
+2026-12-13 by experiment 6.1, so the staged schedule is *Supported*, not *Needs experiment*; the
+qualifier is one seed and the pre-E11 mutation set, and seeds 1–2 are the pre-grid confirmation.
+D13 — G6 closed 2026-12-13: keep 512-token calibration, report the 2,048 × 32 arm as the sensitivity
+check. M07 was accepted by the adviser on 2026-12-13, so only its Ch. 1/Ch. 3 prose edit remains.
+
+**Retired 2026-12-13:** D10 (the `diag` split) — superseded by C80, which removed the fourth split and
+reduced the local error to an in-sample diagnostic on `cov[:16]`. D10 is no longer an adviser item, no
+longer a rebuild item, and `n_diag` is no longer a config key.
 
 **Archived 2026-12-13:** A06b (independent SVD ranks) is *optional, not run* — freeze-board card G4 moved
 to the Archive column and the row left this table. C67 keeps paired ranks as the primary rule and is
@@ -149,15 +156,18 @@ IDs are permanent. A retired row keeps its ID with status *Withdraw*; a replacem
 ## The three things a reader should take away
 
 1. **What is solid.** The counted-MAC accounting (recomputed to the digit), the OBS operator (verified to 1e-17
-   against least squares), the data separation (four disjoint splits, tested), and the reproducibility scaffolding
+   against least squares), the data separation (three disjoint splits, tested; the fourth was retired on
+   2026-12-13), the rule-derived ladder (applied and validated, F6), and the reproducibility scaffolding
    (three hashes, per-run JSON, deterministic builds).
-2. **What is not.** The SVD operator is the weak side of the comparison, the ladder's values are not yet a rule,
-   the test protocol is a biased prefix, and the "uniform" baseline is neither uniform nor neutral. (The search
-   *can* now move budget between attention and MLP — E11 closed 2026-12-12 — but its intensity and the staged
-   fitness schedule are still unvalidated.)
-3. **What must happen before the proposal.** The six blocking items in
-   [14_FREEZE_GATE.md](decision_matrix/14_FREEZE_GATE.md) §1 — F2 (SVD completeness) now decides what the
-   thesis is actually claiming.
+2. **What is not.** The SVD operator is the weak side of the comparison; the "uniform" baseline is still
+   neither uniform nor neutral (F7 open, with the realised-MAC equaliser unimplemented); the databases are
+   all ladder-stale pending the v4 rebuild; and C52, E16 and V12 are decided-but-unimplemented in the code.
+   (The search *can* move budget between attention and MLP — E11 closed 2026-12-12 — and its staged fitness
+   is adopted; what remains unvalidated is the mutation intensity and the multi-seed confirmation of 6.1.)
+3. **What must happen before the proposal.** One blocking item in
+   [14_FREEZE_GATE.md](decision_matrix/14_FREEZE_GATE.md) §1 — F7 — plus the v4 rebuild; the adviser's
+   signatures were given on 2026-12-13 ([`ADVISER_PACK.md`](ADVISER_PACK.md) §7), leaving the chapter prose
+   edits listed there.
 
 ## Change log
 
@@ -166,4 +176,6 @@ IDs are permanent. A retired row keeps its ID with status *Withdraw*; a replacem
 | 2026-12-07 | 1 | MAC convention locked (`MAC_ACCOUNTING_AND_ARCHITECTURE_AWARE_LADDER.md` §11) |
 | 2026-12-09 | 2 | First full decision matrix; alignment-v2 status appended |
 | 2026-12-12 | **3** | Split into `decision_matrix/` (16 files); every row classified and sourced; audit findings C1–C3/H1–H6, ladder and sampling recommendations folded in; freeze gate and withdrawn-claims register added |
+| 2026-12-13 | 3 (amended) | **Adviser pack accepted**: R07/R08, S02, V05/V06, M07+C61–C66, E10, C44, D11/D12, V13/D07, D02. D10 withdrawn (the `diag` split was retired by C80). Item-by-item record: `ADVISER_PACK.md` §7 |
 | 2026-12-12 | 3 (amended) | E11 implemented and closed, R10 closed, F1 closed: cross-type budget mutation + attention/MLP split reporting; `search.p_cross_type` added, so `search_hash` changed. G7 (KL-backed confirmation) added to the freeze gate |
+| 2026-12-13 | 3 (amended 2) | F6 applied (ladder values + validation), M07/C69 decided, C68 applied; 42 → 45 runs; B09 withdrawn; A06b archived; **C80 retired the `diag` split** (D10 retired). Open-row table reconciled: E14/D05/D13 moved to *closed*, M07 to *decided — signature only*, D08/D10 rewritten for three splits |
