@@ -13,8 +13,8 @@ JSON now records the split as a searched quantity (`per_type`, `init_per_type`, 
 | E03 | Level-switch mutation | Raise one block's rung, lower another's; sampler draws a block type first, then within it | Keep; the within-type restriction is lifted by the *separate* cross-type mutation (E11), not by widening this one | **LIT-A** | EvoPress §3: "a second unit is sampled until one with a matching level step size is found … ensures the compression constraint is preserved" (verified in the local PDF). DarwinLM uses the same construction ("increasing and decreasing an equal number of levels") | Decided | — |
 | E04 | Operator-switch mutation | At a fixed rung, flip prune↔SVD, gated by `pairing_ok` for that rung | Keep | **OWN** | No published search treats operator identity as a gene. This is the thesis's mechanical core and must be described as new (search-variable), not as a new operator | Decided | The research question itself |
 | E05 | Feasibility handling | Every accepted child satisfies `B_lo ≤ cost ≤ B_hi`; rejected draws are retried, then the mutation is skipped | Keep | **OWN-E** | 10,000-mutation fuzz test; `algorithm.feasible` | Decided | — |
-| E06 | Generations | 200 configured; `patience: 40` early stop | Keep 200, and **publish a convergence curve per arm**; if the curve plateaus before 200, say where | **OWN (inherited practice) → Needs experiment** | λ=16/200 are inherited from DarwinLM/EvoPress practice with no convergence analysis for this setting. The 20-generation probe still showed large gains available (`HANDOFF`) | **Needs experiment** | Grid cost (the single biggest lever: 0.9 h vs 3.4 h per run depending on schedule) |
-| E07 | Population / offspring λ | 16 | Keep 16 | **LIT-A (practice) → Needs experiment** | EvoPress and DarwinLM both use λ=16; EvoPress notes the choice interacts with fitness noise (a noisier metric needs more tokens or fewer candidates) | **Needs experiment** | Search cost and selection noise |
+| E06 | Generations | 200 configured; `patience: 40` early stop | Keep 200 as a **configured cost cap** and publish the curve each run already records; never call it convergence | **OWN (inherited practice) → Decided 2026-12-14** | Five 200-generation runs are already on disk (0.5B at 10 / 20 / 30 %, 1.5B at 20 %; `hybrid_t010_s0`, `hybrid_t030_s0`, `f61_flat8k_t020_s0`, `f61_staged_t020_s0`, `hybrid15_t020_s0`) and they agree: best fitness is still falling when the cap is hit, relative gain 0.085–1.51 % over the last 50 generations against 11–43 % over generations 25–50, and the 40-generation stagnation rule never fires. So 200 **binds**; it is not a converged value, and the write-up says so. No study commissioned — G2's curve is an output of the grid, not an experiment | **Decided (2026-12-14)** — the claim is downgraded to "configured cap", and the per-run curve is reported | Grid cost only; per-arm curves come free with the grid |
+| E07 | Population / offspring λ | 16 | Keep 16 as **inherited practice, declared untuned** in Ch. 3 — not as a tuned value | **LIT-A (practice) → Decided 2026-12-14** | EvoPress Algorithm 1 (16 parents / 64 offspring) and DarwinLM both use λ = 16, and EvoPress notes the choice trades against fitness noise. No run here varies λ at a fixed budget and none is commissioned: every 200-generation curve above was produced at λ = 16, so the evidence is inheritance plus the absence of a sensitivity claim, and the thesis claims no more than that | **Decided (2026-12-14)** — no sweep commissioned | Search cost and selection noise; a λ change is a `search_hash` event |
 | E08 | Stopping criterion | `patience=40` generations without improvement, capped at 200 | Keep as a **cost** guard, and report it as such — not as a convergence proof | **OWN** | Nothing establishes that 40 stagnant generations means convergence here. A plateau in KL under a fixed fitness sample is partly a plateau in the *metric*, not the search (probe 18: 8 K fitness resolves a one-rung move 80 % of the time) | Open | What "200 generations" means in the write-up |
 | E09 | Seeds | 3 (`seeds: [0,1,2]`); static arms run 1 seed | Keep 3 for searching arms; state the static-arm exception explicitly | **Proposed** | `experiments.py:76` (`arm_seeds = seeds[:1] if arm in STATIC`); the grid is **45 runs** = 4 searching × 3 targets × 3 seeds (36) + 3 static × 3 targets × 1 seed (9), not 42 — "42" is the pre-B03 arm set, when the uniform arm was still one arm (`sampling audit` §1.1 S6; recount in `seeds_and_reproducibility_audit_2026-12-13` §2 S2) | **Proposed** — freeze gate is adviser sign-off (O1 there); R05's falsification condition is built on this number, `CONTRACT`:912 carries the same *Proposed* | Reported spread; the "≥3 seeds" claim; and any change to the list is a `search_hash` event (E18) |
 | E10 | Initial parent | `init ∈ {uniform, proxy, fixed, random}`, `init_restarts: 3`; configs now set **random, 3 restarts**, keeping the lowest-fitness draw | Keep random ×3 restarts; declared in Ch. 3 and approved 2026-12-13 | **OWN-E** | Measured on the rebuilt database: `random x3 → 0.62568` starting KL at 10 % (2-generation wiring check). The old proxy start was 2.865 and a fixed-rule start 0.567, i.e. **initialisation dominated the result** (`methodology_audit` §H3, §K.1). Random starts are also what EvoPress samples | **Decided (adviser-accepted 2026-12-13)** (changes `search_hash`) | Every arm's starting point and the meaning of "hybrid beats fixed rule" |
@@ -35,9 +35,17 @@ JSON now records the split as a searched quantity (`per_type`, `init_per_type`, 
 > the remainder, and a same-rung operator flip. The best child replaces the parent if it is no worse on a KL
 > objective against the dense model, and every accepted allocation lies inside a two-sided counted-MAC band.
 > Search is training-free: no gradient, no fine-tuning, and the fitness sample is disjoint from the
-> calibration and test data. λ = 16, 200 generations, 3 seeds; the operator bit is the gene no published
-> search exposes, and the split between the two block types is reported as a searched quantity rather than
+> calibration and test data. λ = 16 and 200 generations are the configured caps, both inherited from
+> practice rather than tuned here; 3 seeds; the operator bit is the gene no published search exposes,
+> and the split between the two block types is reported as a searched quantity rather than
 > fixed by a hand rule."
+
+**E06/E07 provenance (2026-12-14).** The five 200-generation curves are on the pre-E11 mutation set
+(no `p_cross_type` key; `search_hash 1060c0e1…` / `34ee2324…` / `52ba2167…`) and predate E16's strict
+elitism, so they characterise the generation schedule of this mutation family, not the current
+`search_hash`. That is why they decide E06 (a cap that binds at 200 generations under either schedule)
+and cannot decide E07 (no λ variation exists at all). Neither run set is quoted as a result; the
+per-arm curves owed by G2 come from the grid.
 
 What each sentence is licensed by:
 
@@ -54,6 +62,10 @@ What each sentence is licensed by:
   time and the per-type totals are what the cross-type move changes), and any claim that the search
   *finds* the best split — nothing yet compares the split it reaches against a re-run from a different
   start.
+- **"λ = 16, 200 generations"** — E06/E07: both are configured caps, said so in the same breath. The
+  200-generation curves show the cap binds (≤1.51 % gain over the last 50 generations, stagnation rule
+  never fires), and no run varies λ, so neither number may be presented as tuned, converged, or
+  sufficient.
 
 ## Decision log
 
@@ -67,3 +79,5 @@ What each sentence is licensed by:
 | 2026-12-13 | **E10 accepted by the adviser**: random ×3 initial parent declared | `ADVISER_PACK` §7 |
 | 2026-12-14 | **E16 applied**: strict elitism with the 1e-12 margin in both `evolve` and `evolve_staged`, matching Chapter 3 Algorithm 3.5; a tie or a sub-margin gain leaves the parent in place. Trajectories recorded before this commit were produced with `<=` | `tests/test_housekeeping.py`; `14_FREEZE_GATE` §4 |
 | 2026-12-13 | **E13 decided**: unsearched arms name their operator rule in the label; `alternate` retired as a reportable arm; configs set `fixed_rule` for the level controls and the uniform arms select `prune` / `svd` explicitly (B03's trio). Hash-visible, so it lands before the rebuild | `audit/f7_uniform_and_matching_2026-12-13` §6; `src/evohybrid/algorithm.py` OPERATOR_RULES **[code]** |
+| 2026-12-14 | **E06 decided, no experiment**: 200 generations is a configured cost cap, not a converged value — the five 200-generation runs on disk are still improving at the cap (last-50-generation gain 0.085–1.51 %) and the 40-generation stagnation rule never fires. The per-run curve is reported; G2's per-arm curve comes from the grid | `outputs/results/hybrid_t010_s0.json`, `hybrid_t030_s0.json`, `f61_flat8k_t020_s0.json`, `f61_staged_t020_s0.json`, `hybrid15_t020_s0.json` (`history` / `generations_run`) **[artefact]** |
+| 2026-12-14 | **E07 decided, no sweep**: λ = 16 kept as inherited EvoPress/DarwinLM practice and declared untuned; no run varies λ at a fixed budget, so no sensitivity claim is made anywhere | EvoPress Alg. 1; `15_SOURCE_REGISTER` row 20 **[lit]**; absence of a λ arm in `experiments.py` **[code]** |

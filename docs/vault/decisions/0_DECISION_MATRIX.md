@@ -55,7 +55,7 @@ plain reasoning, named as such. That is what a methodology freeze requires: no "
 | SVD operator | [05](decision_matrix/05_OPERATOR_SVD.md) | **yes** | C53 closed 2026-12-12: under `G = I` no training-free repair exists to add |
 | Candidate ladder | [06](decision_matrix/06_CANDIDATE_LADDER.md) | **yes** | values applied and validated 2026-12-13 (F6); databases stale pending rebuild |
 | Database and proxy | [07](decision_matrix/07_DATABASE_AND_PROXY.md) | **yes** | — (`min_rank` wired, C57, 2026-12-14) |
-| Evolutionary search | [08](decision_matrix/08_SEARCH.md) | yes, modulo intensity | λ/generations unvalidated (E06/E07); mutation intensity (E12) declared but untuned; staged fitness (E14) Supported via F3, multi-seed confirmation pending |
+| Evolutionary search | [08](decision_matrix/08_SEARCH.md) | yes, modulo intensity | λ/generations **decided 2026-12-14** as inherited caps (200 binds, it is not convergence; λ = 16 untuned); mutation intensity (E12) declared but untuned; staged fitness (E14) Supported via F3, multi-seed confirmation pending |
 | Data splits and sampling | [09](decision_matrix/09_DATA_SPLITS_AND_SAMPLING.md) | partly | calibration-criterion wording and test protocol (signatures); `diag` retired by C80 |
 | Evaluation | [10](decision_matrix/10_EVALUATION.md) | **no** | test coverage/context (V13/D07) |
 | Baselines and statistics | [11](decision_matrix/11_BASELINES_AND_STATISTICS.md) | **yes** | B03/B08 decided 2026-12-13 (`audit/f7_uniform_and_matching_2026-12-13`); implementation pending |
@@ -83,8 +83,6 @@ in its section file.
 | C53 | SVD is SVD-LLM's (W) ablation while OBS is full strength | **Decided** (2026-12-12) | no training-free step is missing: `H̃ = I` ⇒ `δσ_S = 0` | no |
 | C57 | `ladder.svd.min_rank` is a dead field | **Applied 2026-12-14** — wired as a rank floor in `Config.svd_ranks`; no rebuild | ENG | no |
 | C68 | Assert `q_heads·head_dim == hidden` for exact pairing | **Applied 2026-12-13** — build start (`require_exact_attention_pairing`) | OWN-E + ENG | no |
-| E06 | 200 generations needs a convergence curve | **Needs experiment** | OWN (inherited) | grid cost |
-| E07 | λ = 16 needs evidence, not inheritance | **Needs experiment** | LIT-A (practice) | grid cost |
 | E08 | `patience=40` is a cost guard, not a convergence criterion | **Open** | OWN | claims |
 | E10 | Random initial parent ×3 restarts (in code; changes `search_hash`) | Decided (adviser 2026-12-13) | OWN-E | wording |
 | E11 | Cross-type budget mutation | **Decided** (implemented 2026-12-12; KL-backed confirmation G7) | OWN | no |
@@ -109,6 +107,17 @@ in its section file.
 | B10 | 45 runs, not 42 or 55 (three static arms, not two); static arms 1 seed | **Decided** (count); 63-run equalisation Proposed | OWN-E | no |
 | A06 | Granularity ablation (5 % vs 10 % step) | Proposed | OWN-E | no |
 | I08 | Slow suite mandatory before the grid | Decided | OWN-E | no |
+
+**Closed 2026-12-14, no experiment commissioned:** E06 and E07. The decision in both cases is about
+what the thesis *claims*, not about what is optimal, so it is made from evidence already on disk:
+five 200-generation runs (`hybrid_t010_s0`, `hybrid_t030_s0`, `f61_flat8k_t020_s0`,
+`f61_staged_t020_s0`, `hybrid15_t020_s0`) are all still improving at the cap — 0.085–1.51 % relative
+gain over the last 50 generations against 11–43 % over generations 25–50 — and no run triggers the
+40-generation stagnation rule, so **200 generations is a cap that binds, not a converged value**, and
+the write-up says exactly that. λ = 16 is **inherited** (EvoPress Alg. 1, DarwinLM) and declared
+untuned: no run varies λ at a fixed budget, and none is commissioned. G2's per-arm curves remain a
+reporting artifact of the grid, not a study. Both curves predate E11's cross-type mutation and E16's
+strict elitism, so they are cited for the schedule, never as results.
 
 **Closed 2026-12-13 by F6 (ladder values applied and validated):** C61 (step 480 / 896),
 C62 (seven steps, 30 % retention), C63 (no remainder rung), C64 (derived `min_kept_channels`),

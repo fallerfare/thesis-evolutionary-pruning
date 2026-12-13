@@ -49,7 +49,7 @@ and §VIII. Each closure names what it does *not* establish.
 | # | Item | Decision IDs | Cost |
 |---|---|---|---|
 | G1 | ~~DP-over-local-errors baseline~~ **withdrawn 2026-12-13** — outside the research question and it would need its own local-error ranking validation; the comparator set stays at six (B09, C80) | B09 | done (no work) |
-| G2 | Convergence curve per arm (λ, generations, patience) | E06–E08, E12 | one 200-generation run per arm already produces it |
+| G2 | Convergence curves (λ, generations, patience) | E06–E08, E12 | **E06/E07 closed 2026-12-14 — no study**: 200 generations is a cap that binds (five 200-generation runs still improving at the cap; stagnation rule never fires) and λ = 16 is inherited and untuned, both declared as such in Ch. 3. The per-run curve is an output of each grid run. E08 (`patience` as a cost guard) and E12 (mutation intensity declared) stay open | reporting only, free with the grid |
 | G3 | ~~40 % go/no-go on the recomputed envelope~~ **closed 2026-12-13** — 40 % not adopted (C69/M13); no experiment needed | C69, M13 | done |
 | G4 | ~~Independent-rank SVD ablation~~ **archived 2026-12-13** — A06b is *optional, not run*; C67 already keeps paired ranks as the primary rule, so this was never a decision to make | A06b, C67 | none (card moved to `FREEZE_BOARD.md` Archive) |
 | G5 | Granularity ablation (5 % vs 10 % step) | A06, C61 | ≈2 h |

@@ -1,13 +1,13 @@
 ---
 
 kanban-plugin: board
-updated: 2026-12-14 10:05
+updated: 2026-12-14 00:35
 
 ---
 
 ## Optional
 
-- [ ] G2 convergence curve per arm: λ, 200 generations, patience (E06–E08)
+- [ ] G2 convergence curves: **no experiment** — E06/E07 closed 2026-12-14 (200 gens and λ = 16 are inherited caps: 200 binds, λ untuned); publish the per-run curve the grid already records (E08 `patience` as a cost guard and E12 mutation intensity stay open)
 - [ ] G7 KL-backed confirmation of the cross-type split: 20 gens, λ=16, alone on the GPU (E11, R10)
 - [ ] _nothing in flight_
 
@@ -42,6 +42,7 @@ updated: 2026-12-14 10:05
 
 - [x] Adviser pack resolved — all items accepted 2026-12-13 (3 decisions, 5 signatures, 1 commit; D10 withdrawn as retired by C80), record in `ADVISER_PACK` §7
 - [x] One budget string everywhere: 10/20/30, 40 % dropped — applied 2026-12-13 (M07, C69)
+- [x] E06/E07 closed 2026-12-14 — no experiments: 200 generations and λ = 16 are inherited caps (200 binds, λ untuned), declared as such; the per-run convergence curve is a grid reporting artifact (G2)
 - [x] Housekeeping bundle: KL token count, rename `noise_floor` → `dense_roundoff`, strict elitism at 1e-12, wire `min_rank`, "45 runs" (V12, V19, E16, C57, B10) — applied 2026-12-14; tests in `tests/test_housekeeping.py`, chapter run count 12 → 9 allocations / 48 → 45
 - [x] Assert `q_heads·head_dim == hidden` so attention pairing stays exact (C68) — applied 2026-12-13 at build start
 - [x] F1 cross-type budget mutation; attention/MLP split reported as searched (E11, R10) — 2026-12-12, `probe_20_cross_type_split`
