@@ -14,8 +14,8 @@ stated in `CONTRACT.md` / `AGENTS.md` / the Chapter 3 draft · **[deduced]** inf
 mechanism · **[unverified]** not measured.
 
 **State of this document:** live. 6.1, 6.2, 6.3 and 6.5 are complete and §VIII carries the
-freeze-gate resolutions they support; 6.4 (paired bootstrap on the pilot grid) is the one experiment
-still unrun.
+freeze-gate resolutions they support. 6.4 (paired bootstrap) is deferred with a regeneration spec:
+its data does not exist and it feeds no gate.
 
 ---
 
@@ -26,7 +26,7 @@ still unrun.
 | 6.1 | Staged evolutionary fitness evaluation | **Complete** | 30.5 % of final-stage decisions differ from the 8 K rule; the staged finalist is better on a held-out 65,536-token block by +0.0137 nats/token (95 % CI +0.0108…+0.0165) at 3.77× the wall clock |
 | 6.2 | Calibration stability at 256 windows | **Complete** | The 1 % Frobenius rule is not met at 256 windows anywhere (1.4–7.7 %); the proposed <3 % reconstruction-error rule holds in 11 of 12 measured spaces at 128→256 but **fails for layer-23 `o_proj` whitening (7.0 %)**, which still fails at 512 windows (4.4 %) |
 | 6.3 | Test protocol and bias | **Complete** | The 40×512 prefix is 6.8 % of the stream: PPL understated by 4–8 % for every configuration, but the KL bias changes sign with the allocation (+6.4 % fixed-rule, −0.8 % searched) so no constant correction exists; the stream also widens the arm gap by 17–27 % |
-| 6.4 | Paired bootstrap and statistical uncertainty | **Pending** | — |
+| 6.4 | Paired bootstrap and statistical uncertainty | **Deferred** | Not run: no per-window vectors and no 3-seed pilot exist, and two of the five baseline arms have no stored run. It answers a Chapter 4 reporting question, not an open gate; it becomes a post-grid analysis once the grid persists per-window KL |
 | 6.5 | Calibration window-length comparison | **Complete** | Window length is not immaterial (residuals 2.8–15.5 % apart, 18–29 % of MLP groups change) but not more stable either; keep 128 × 512, report 32 × 2,048 as the sensitivity arm |
 
 **Findings from 6.1.**
@@ -120,10 +120,12 @@ sample to 256 × 512 tokens; replace the 1 % Frobenius stopping rule with a reco
 **stop describing MLP OBS group selection as converged**, since it is not; and replace the flat 8,192-token
 selection budget with the staged schedule, whose disjoint finalist block measured a 0.0137 nats/token
 held-out gain at 3.8× the wall clock. Outstanding before freeze: a ≥3-seed confirmation of 6.1 (the
-single-seed effect is significant over windows but not over search seeds), 6.3 (the test protocol
-cannot resolve an 0.011 KL difference at 20,440 tokens), 6.4 and 6.5, plus resolution of the
-`L23.o_input` exception — either report it as a per-space exception or widen the criterion's
-tolerance/units, both of which need adviser sign-off.
+single-seed effect is significant over windows but not over search seeds), and resolution of the
+`L23.o_input` exception — either report it as a per-space exception (recommended, §VIII) or widen the
+criterion's tolerance/units, which needs adviser sign-off. 6.3 and 6.5 are complete: 6.3 retired the
+prefix protocol and 6.5 kept 512-token calibration. 6.4 is **deferred** — its per-window data was never
+persisted, two of the five baseline arms have no stored run, and a bootstrap over test windows cannot
+substitute for the seed spread the grid will produce.
 
 ---
 
@@ -1004,11 +1006,45 @@ F5 is complete; what remains is the config decoupling and the adviser's sign-off
 
 ### 6.4 — Paired bootstrap and statistical uncertainty
 
-**Status: pending.** Planned: recover per-window KL vectors for the pilot-grid arms, verify the
-windows are paired across arms, form paired differences, bootstrap a 95 % interval, and report where
-the interval includes zero. If the per-window vectors were not persisted by the pilot runs, this
-experiment becomes "specify what must be regenerated" rather than an analysis — to be established
-from `outputs/results/` when it starts.
+**Status: deferred — not required for the freeze** (surveyed 2026-12-13). This section is a status
+record and a regeneration spec, not an eleven-part experiment report: nothing was measured, so there is
+nothing to report in that form.
+
+**The data it needs does not exist.**
+
+- `evaluate_test` returns sums only (`src/evohybrid/evaluate.py:40-56`); no result JSON under
+  `outputs/results/` stores per-window KL or NLL, so per-window observations cannot be recovered from
+  the arms' aggregates — and they must not be invented from them.
+- There is no pilot *grid*: only seed 0 exists (`hybrid_t010_s0.json`, `hybrid_t030_s0.json`).
+- Two of the five baseline arms — **prune-only and SVD-only search** — have no stored run at either
+  budget. `baselines.json` is a 682-byte smoke-era aggregate with no allocations.
+- The four arms that do exist at seed 0 (dense, fixed-rule, uniform, hybrid) would support a paired
+  window bootstrap of **test noise**, for one search draw.
+
+**Why it is deferred rather than run.**
+
+1. It answers a reporting question, not a gate question. The open blockers are F6 (ladder values) and
+   F7 (baseline equalisation); neither depends on an arm-level interval. F3's one-seed caveat is closed
+   by the pre-grid re-run at seeds 0–2, not by a bootstrap: three seeds cannot yield a seed-level
+   interval, only a spread.
+2. Run on seed-0 data it would measure the wrong variance component. A window-paired interval on one
+   search draw quantifies test-set noise, while the claim it would be attached to — "hybrid beats
+   prune-only" — is a claim about the search. Reporting the first as the second would overstate
+   confidence.
+3. The regenerate-and-run step is a by-product of the grid. What is required: an optional
+   `keep_windows` on `evaluate_test` returning per-window KL and NLL (instrumentation only —
+   `eval_hash` hashes `raw["evaluation"]`, `src/evohybrid/config.py:97`, so aggregates, hashes and
+   every reported number are unchanged), persisted in each result JSON; then the 42-run grid supplies
+   arms × 3 seeds × per-window vectors.
+
+**Regeneration spec, if it is ever run.** Per-window KL and NLL for every arm at every budget and seed on
+the primary 146 × 2,048 test split; pairing verified by identical window indices; paired differences
+per window pair; 10,000-resample paired bootstrap per arm pair; report mean difference, 95 % interval,
+and whether the interval includes zero. The machinery already exists — `analyze_63.py` performs exactly
+this on two configurations (`paired_searched`, `bootstrap_resamples` in `f63_comparison.json`).
+
+**What it would change:** the wording of arm comparisons in Chapter 4 (effect size versus significance
+claim), and nothing in the methodology. Deferred to the post-grid analysis.
 
 ### 6.5 — Calibration window-length comparison
 
@@ -1216,7 +1252,7 @@ being written down; the status column says what each one needs.
 | Search cost model | 8,192 tokens, ~0.9 s/eval | 6.1: 0.915 / 6.757 / 13.488 s per eval at 8 K / 32 K / 64 K; 55.2 s per generation | re-cost the grid at the staged schedule (≈3.1 h per 200-generation run on this machine) | **Supported** (documentation) |
 | Test coverage and context | 40 × 512 prefix (6.8 % of the stream) | 6.3: PPL understated 4–8 % for every configuration; KL bias is allocation-dependent (+6.4 % fixed-rule, −0.8 % searched); the arm gap grows 17–27 % on the stream; the paired interval narrows 3.7× | whole 2,048-token stream for KL and PPL on the same windows, context stated in every table | **Supported**; **requires adviser approval** (`CONTRACT` §VII, Ch. 3 §3.5) |
 | Test/calibration context weld | `evaluation.test.context_len ≤ build.calibration.seq_len` | 6.3: the two knobs are independent; a 2,048-token test splits the same stream into 146 windows | `build.calibration.test_seq_len` (default `seq_len`) drives the test windows and the cap; `build_hash` changes only when it is set | **Implemented** with a config test; **one rebuild needed** — fold into F6's |
-| Arm-level statistical claims at 3 seeds | paired bootstrap planned | none yet | — | **Pending** (6.4) |
+| Arm-level statistical claims at 3 seeds | paired bootstrap planned | 6.4 deferred: no per-window vectors, no 3-seed pilot, prune-only/SVD-only arms unrun | Report spread over seeds; if an interval is wanted, persist per-window KL and bootstrap post-grid | **Deferred** — no gate impact |
 
 ---
 
@@ -1227,7 +1263,7 @@ being written down; the status column says what each one needs.
 | Multi-seed confirmation of 6.1 | The held-out gain is one seed and the decision rule was written post hoc; the methodology claim needs a sign and a spread over seeds | The staged schedule at seeds 1 and 2 (≈3.1 h each) against flat-8K at the same seeds on current code (both arms post-E11), scored on a held-out block | **Pre-grid, not freeze-blocking** |
 | `L23.o_input` exception | A per-space criterion failure in the SVD path, if left unstated, is the kind of finding a reviewer finds first | Either a 512-window build (verified here: 4.36 %, still fails) or an agreed re-expression of the tolerance | Blocking for freeze wording |
 | F5 close-out | Measurement, code decoupling, config and the v3 rebuild are all done (probe 27 runs the production path at 2,048); only the signature is missing | Adviser decision on `CONTRACT` §VII + Ch. 3 §3.5 (wording drafted in §VIII) | **Adviser-gated only** |
-| 6.4 paired bootstrap | Decides whether arm claims are significance claims or effect sizes | Per-window KL vectors for the pilot arms | Needed before Chapter 5 |
+| 6.4 paired bootstrap | Decides whether arm claims are significance claims or effect sizes | 6.4 deferred: no per-window vectors were persisted, no 3-seed pilot exists, prune-only/SVD-only arms unrun | Report the seed spread from the grid; persist per-window KL (`keep_windows`) if an interval is wanted | **Deferred** — no gate impact, optional post-grid |
 | 6.5 window length | Closed — keep 512, sensitivity arm measured; determines the finalist block size (128 windows) | — | **Done** |
 | Store the finalist block in the build | 6.1 derived block B at run time; the grid runner reads the stored split | `n_fitness` 64 → 192 + database rebuild | Operational |
 | Adviser approval items | Fitness staging; Frobenius-rule wording; whole-stream test; the `diag` split; any new tolerance | This document, §V | Procedural |
@@ -1457,7 +1493,7 @@ as untested.** Details in §III 6.5.
 | F4 | blocker, adviser | **closed — wording ready** | adviser signature; Ch. 3 §3.3 edit |
 | F5 | blocker | **closed — protocol live, code decoupled** | adviser signature; `CONTRACT` §VII / Ch. 3 §3.5 edit |
 | G6 | pre-grid item | **closed — keep 512** | none |
-| 6.4 | — | still open | the pilot-grid per-window vectors |
+| 6.4 | — | **deferred**: no per-window vectors, no 3-seed pilot, two arms unrun; feeds no gate | post-grid, only if an arm-level interval is wanted |
 
 **What is deliberately not claimed:** none of the three closures is a methodological approval. F3 is a
 one-seed result with a post-hoc rule; F4 and F5 need the adviser's signature on wording this document
