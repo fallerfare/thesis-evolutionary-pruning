@@ -14,9 +14,12 @@ Freeze scope = everything in files 01–13 with status *Locked*, *Decided*, *Sup
 ## 1. Blocking items (nothing else starts until these land)
 
 F1 closed on 2026-12-12 — evidence and qualifiers in §2 — and F2 closed on the same day (§1 row; C53).
-**F3, F4 and F5 closed on 2026-12-13** by validation experiments 6.1–6.3 (§1.1), and G6 with them — so
-**two blockers remain: F6 and F7**. F4 and F5 still need the adviser's signature on drafted wording;
-that is a decision, not a measurement.
+**F3, F4 and F5 closed on 2026-12-13** by validation experiments 6.1–6.3 (§1.1), and G6 with them.
+**F6 closed on 2026-12-13** (§1.1): the ladder values, the derived floors, the C66 attention floor and
+the withdrawal of the 40 % target are applied in `configs/*.json` and enforced by configuration
+validation, so only the database rebuild remains — it is a rebuild, not a decision. That leaves
+**one blocker: F7**. F4 and F5 still need the adviser's signature on drafted wording; that is a
+decision, not a measurement.
 
 | #   | Blocker                           | Why it blocks                                                                                                                                                                              | Decision IDs  | Work                                                                                                                     | Cost                                     | Owner             | Done when                                                                                             |
 | --- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------- | ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------- |
@@ -25,7 +28,7 @@ that is a decision, not a measurement.
 | F3  | **Staged vs flat fitness result** | The whole fitness recommendation rests on whether staging changes the *result*, not the rank order of a fixed population                                                                   | D05, E14      | Experiment 6.1 (running): one 200-generation pair, same seed and initial chromosome                                      | ≈4.5 h, in flight                        | student           | Allocation, realised MACs, test KL/PPL and history compared; the pre-registered decision rule applied |
 | F4  | **Calibration criterion wording** | The rule written into Chapter 3 (1 % Frobenius) cannot fire at any affordable size, and the replacement fails for one space                                                                | D11, D12      | Adviser decision: replace the quantity; decide whether < 3 % is per-space-reported or re-expressed with an absolute term | meeting                                  | adviser           | One sentence in Ch. 3 that the measured tables actually satisfy                                       |
 | F5  | **Test protocol**                 | "Whole test split" is a 6.8 % prefix biased low by 0.67 PPL; the context (512) is not comparable to published 2,048-token numbers, and the config welds the two together                   | V13, D07, D15 | Decouple the contexts; whole-stream 2,048 evaluation; adviser sign-off                                                   | ~1 h code + 45 min for the grid          | student + adviser | A table whose PPL a reader can compare to Qwen2.5-0.5B literature                                     |
-| F6  | **Ladder values land**            | The recommended rule (10 % step, 30 % kept cap, no remainder rung, `min_kept_heads = kv_heads`) is decided in principle and *not applied*; the current 1.5B config contradicts `AGENTS.md` | C61–C66, C69  | Apply, rebuild both databases, re-certify `build_hash`, re-run the 40 % band-repair check                                | build 0.5B ≈16 min + 1.5B ≈27 min        | student           | New `build_hash`; envelope and payload match the predicted 50.57 % / 3.79 GB                          |
+| F6  | **Ladder values land**            | ~~The recommended rule (10 % step, 30 % kept cap, no remainder rung, `min_kept_heads = kv_heads`) is decided in principle and *not applied*; the current 1.5B config contradicts `AGENTS.md`~~ **Closed 2026-12-13** — applied and validated; databases stale pending rebuild | C61–C66, C69  | ~~Apply, rebuild both databases, re-certify `build_hash`, re-run the 40 % band-repair check~~ Done: configs + validation; 40 % dropped so no band-repair check | ~~build 0.5B ≈16 min + 1.5B ≈27 min~~ rebuild still required before any quoted run | student           | Envelopes 50.57 % / 59.56 % and predicted payloads 3.79 / 13.47 GB confirmed from the configs; new `build_hash` arrives with the rebuild |
 | F7  | **Uniform arm and equalisation**  | The comparator is neither uniform nor operator-neutral, and arms are matched only by a 0.5 pp band that can exceed the effect                                                              | B03, B08, M09 | Redefine the arm; add the ±0.05 pp equalisation or KL-vs-MAC interpolation                                               | minutes of code; re-run of 2 static arms | student           | A baseline table that survives "is this arm uniform?" and "are these arms at the same cost?"          |
 
 ### 1.1 Closed by the validation experiments (2026-12-13)
@@ -39,6 +42,7 @@ and §VIII. Each closure names what it does *not* establish.
 | F4 | 6.2, 256 and 512 windows, twelve module/space pairs, 96/96 Cholesky successes | the 1 % Frobenius rule is unmet at 256 (1.4–7.7 %) and 512 (0.8–5.9 %); the < 3 % error-drift rule holds for 11/12 spaces (0.19–2.33 %) and fails for `L23.o_input` (7.03 %, 4.36 % at 512) | the adviser's signature; the alternative "3 % **or** 5e-3 absolute" rule was **not** adopted (invented after seeing the failure) |
 | F5 | 6.3, four configurations × three protocols, plus a production-path check | prefix is 6.8 % of the stream; PPL understated 4–8 %; KL bias flips sign with the allocation; arm gap understated 17–27 %; paired interval 3.7× wider. Code decoupled (`test_seq_len`), database v3 stores the 146 × 2,048 split, production `evaluate_test` verified (dense 13.076, staged 0.37150 / 18.481) | the adviser's signature on the protocol sentence |
 | G6 | 6.5, 128 × 512 vs 32 × 2,048 at matched 65,536 tokens | residuals 2.8–15.5 % apart (always lower at 2,048), MLP group sets 18–29 % apart; doubling drift mixed (0.29–9.45 % vs 1.20–7.52 %), worse for the one failing space | whether the difference is length or text — the arms sample different windows, and holding both fixed would need fake 2,048-token sequences |
+| F6 | applied 2026-12-13 — configs, validation and docs; no model run | seven-step ladder (480 / 896, deepest 3360 / 6272, kept 1504 / 2688), derived `min_kept_channels`, `min_kept_heads = kv_heads = 2`, 40 % dropped; envelopes 50.57 % / 59.56 %; predicted payloads 3.79 / 13.47 GB; 82 tests pass, 16 skipped | **no rebuild was run**, so no database yet carries the new `build_hash` and every pre-2026-12-13 measurement stays ladder-stale; nothing here measures quality at any rung; C68's `q_heads·head_dim == hidden` assertion is still not in code |
 
 ## 2. Not blocking the freeze, but required before the grid
 
@@ -46,7 +50,7 @@ and §VIII. Each closure names what it does *not* establish.
 |---|---|---|---|
 | G1 | DP-over-local-errors baseline | B09 | ~1 h, no model in the loop |
 | G2 | Convergence curve per arm (λ, generations, patience) | E06–E08, E12 | one 200-generation run per arm already produces it |
-| G3 | 40 % go/no-go on the recomputed envelope | C69, M13 | feasibility run ≈ minutes |
+| G3 | ~~40 % go/no-go on the recomputed envelope~~ **closed 2026-12-13** — 40 % not adopted (C69/M13); no experiment needed | C69, M13 | done |
 | G4 | Independent-rank SVD ablation | A06b, C67 | one SVD-only search |
 | G5 | Granularity ablation (5 % vs 10 % step) | A06, C61 | ≈2 h |
 | G6 | ~~2,048 × 32 calibration arm~~ **closed 2026-12-13** — measured at matched tokens; keep 512, report the arm as the sensitivity check (`probe_26`) | D13 | done |
@@ -74,7 +78,8 @@ Two honest qualifiers on that closure:
 
 | Item | Decision IDs | What the adviser is approving | Document to amend |
 |---|---|---|---|
-| Budget string: 10/20/30 (+40 conditional) — **one string everywhere** | M07 | The final target set | `CONTRACT` §VII, Ch. 1, Ch. 3 |
+| Budget string: 10/20/30 — **one string everywhere**; 40 % dropped (C69, 2026-12-13) | M07 | The final target set | `CONTRACT` §VII, Ch. 1, Ch. 3 |
+| Ladder values: 10 % step, seven steps, 30 % retention floor, `min_kept_heads = kv_heads` | C61–C66 | The ladder Chapter 3 describes, now the one the code builds and validates | `AGENTS.md`, `CONTRACT` §III.A/§VII, Ch. 3 §3.4.5 |
 | Random initial parent, 3 restarts | E10 | Removal of the proxy-steered start (already in code) | Ch. 3 §search; `CONTRACT` §IV.E |
 | Attention forward path (explicit query→KV map, not stock `forward`) | C44 | Whether the "real HF forward" rule is satisfied by the adapted path | `AGENTS.md` working rule 2 |
 | Calibration criterion + 256 windows | D02, D11, D12 | Methodology wording — **drafted** in audit §VIII (F4) | Ch. 3 §3.3 |
@@ -113,6 +118,7 @@ Two honest qualifiers on that closure:
 | "144–240 h grid" | earlier documents | Includes rebuilds/retries; the executable grid is 24.7–66.1 h | I-cost table |
 | "jointly selects operator identity and compression level across transformer blocks" | `CONTRACT` §VIII.B | It was dead while the mutation could not move budget between types (E11) | **Reinstated 2026-12-12** with E11's `_cross_type_swap`; quote it only together with the reported split (`per_type`, `attention_share_shift`), and scope it to "across attention and MLP blocks", not "across 48 blocks budget-neutrally" |
 | "55 configurations" | Ch. 3 Table 3.6 | The runner executes 42 (static arms use 1 seed) | B10 |
+| "the ladder envelope is 0.5433, so 40 % is reachable" — quoted as if the envelope were block-level | `methodology_audit` §F.2 | `max_whole_reduction` returns a **whole-model** fraction, so the sentence is arithmetically right; the trap is the reverse conversion (55.22 % block reduction is not comparable to it). The 40 % withdrawal rests on ladder-depth consumption, not on infeasibility | Quote the unit with every envelope figure; state that 40 % needs ~86 % of the 0.5B MLP ladder depth and attention at its floor |
 
 ## 6. What may be frozen **today**, without waiting
 
@@ -127,6 +133,10 @@ These rows are supported by recomputation or by tests, and no open item changes 
 - Data separation D01, D03, D04, D06, D08, D16.
 - Reproducibility I01–I12.
 - Evaluation roles V01–V04, V07, V08, V10, V11, V17.
+- **The ladder and its floors (C61–C66, 2026-12-13):** step `round32(0.10·I)`, seven steps,
+  30 % MLP retention, derived `min_kept_channels`, `min_kept_heads = kv_heads`, one head per rung,
+  no remainder rung — all enforced by `config.py` validation, not by convention.
+- **The budget string (M07/C69, 2026-12-13):** 10/20/30 % of whole-model counted MACs, no 40 % row.
 
 Also ready to freeze on the same terms, pending signature: the staged fitness schedule (F3), the
 error-drift calibration criterion with its named `L23.o_input` exception (F4), and the whole-stream
@@ -134,14 +144,15 @@ error-drift calibration criterion with its named `L23.o_input` exception (F4), a
 adviser signs. F3's provisional status is the multi-seed caveat: the pre-grid re-run at seeds 0–2 is
 what removes it.
 
-Everything else moves with F6–F7.
+Everything else moves with F7.
 
 ---
 
 ## 7. The freeze statement (draft, to be signed)
 
-> The methodology is frozen at decision-matrix revision 3, excluding rows F6–F7 and the adviser items in §3
-> (F3–F5 closed 2026-12-13 with measurements complete; their wording awaits signature).
+> The methodology is frozen at decision-matrix revision 3, excluding row F7 and the adviser items in §3
+> (F3–F6 closed 2026-12-13; F6's configs are applied and validated, its database rebuild is pending;
+> the wording of F3–F5 awaits signature).
 > The frozen elements are: the counted-MAC convention and its arithmetic; the two operators and their
 > training-free form (both in their strongest training-free form; F2 closed 2026-12-12, no amendment needed); the block-level chromosome and the (1+λ) elitist search with
 > budget-neutral within-type level switches, a cross-type move whose remainder the band repair absorbs, and

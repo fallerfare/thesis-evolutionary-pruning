@@ -50,7 +50,9 @@ ATTENTION = {
 FEED_FORWARD = {"gate": (HIDDEN, MLP), "up": (HIDDEN, MLP), "down": (MLP, HIDDEN)}
 DENSE = LAYERS * sum(i * o for i, o in (*ATTENTION.values(), *FEED_FORWARD.values()))
 WHOLE = DENSE + LM_HEAD
-TARGETS = (10, 20, 30, 40)
+# C69 (2026-12-13): the 40 % whole-model target was dropped from the experimental plan; the
+# 30 % MLP retention floor (C62) and the seven-step ladder are the adopted configuration.
+TARGETS = (10, 20, 30)
 METHODS = {
     "OBS-only": ({"dense", "obs"}, {"dense", "obs"}),
     "SVD-only": ({"dense", "svd"}, {"dense", "svd"}),

@@ -338,7 +338,13 @@ def block_macs(block_type: str, operator: str, param: int, dims: ModelDims) -> i
 
 def max_whole_reduction(attention_rung_reduction: float, mlp_rung_reduction: float,
                         dims: ModelDims) -> float:
-    """Maximum whole-model reduction for a uniform deepest-rung allocation."""
+    """Whole-model reduction of the deepest-rung allocation (a fraction of `whole_model`).
+
+    This is an accounting ceiling — every target block at its deepest rung — not a
+    quality claim.  It is *whole-model*, so it is directly comparable to a budget
+    target (0.10/0.20/0.30) and **not** comparable to `target_block_reduction`,
+    which is the smaller block-level requirement implied by such a target.
+    """
     saved = (dims.layers * dims.attention_block * attention_rung_reduction
              + dims.layers * dims.mlp_block * mlp_rung_reduction)
     return saved / dims.whole_model

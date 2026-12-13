@@ -25,6 +25,12 @@ Not done: the 144–240 h experiment grid, the 3-seed finalists, zero-shot metri
 the compensation ablation, sequential prune-then-SVD, and deployed latency measurement. These are
 §13 deferrals in the plan, not hidden omissions.
 
+> **Update 2026-12-13 (F6):** the ladder in both probe configs changed (seven steps, 480 / 896, deepest
+> 3360 / 6272, derived `min_kept_channels` 1504 / 2688, `min_kept_heads = kv_heads = 2`, 40 % target
+> dropped). The 3.951 GB probe database described above was built on the *old* ladder and is therefore
+> stale — predicted payload is now 3.79 GB (0.5B) / 13.47 GB (1.5B), envelopes 50.57 % / 59.56 %.
+> Nothing in this file measured after 2026-12-13 should be read without that rebuild.
+
 ## Audit C1 fix (2026-12-10)
 
 `gate`/`up` were whitened and scored with the attention-input covariance (`q_proj` input) instead
@@ -255,7 +261,7 @@ adviser sign-off.
    architecture audit.
 2. **Uniform/fixed-rule band repair (methodology interpretation).** One rung on every block of a
    type moves the whole model by 0.42 pp (MLP) / 0.56 pp (attention). A strictly uniform ρ
-   therefore cannot hit a 0.5 pp band at 10/20/30/40%. `SearchProblem._repair` implements the
+   therefore cannot hit a 0.5 pp band at 10/20/30%. `SearchProblem._repair` implements the
    plan's “repair toward the band” as the fewest single-block rung moves, preserving the operator
    rule. This makes the static arms matched but no longer strictly uniform; `result_to_dict`
    records `allocation_repairs` and `uniform_rho`. Set `search.allocation_repair=false` to make

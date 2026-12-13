@@ -53,18 +53,15 @@
         "rung_unit": "channels_removed",
         "rungs": [
           0,
-          640,
-          1280,
-          1920,
-          2560,
-          3200,
-          3840,
+          896,
+          1792,
+          2688,
+          3584,
           4480,
-          5120,
-          5760,
-          6400
+          5376,
+          6272
         ],
-        "min_kept_channels": 2048
+        "min_kept_channels": 2688
       },
       "attention_prune": {
         "rung_unit": "query_heads_removed",
@@ -77,9 +74,11 @@
           5,
           6,
           7,
-          8
+          8,
+          9,
+          10
         ],
-        "min_kept_heads": 4,
+        "min_kept_heads": 2,
         "head_step": 1,
         "granularity": "one_query_head",
         "mapping": "explicit_original_query_to_kv",
@@ -113,9 +112,6 @@
       0.1,
       0.2,
       0.3
-    ],
-    "conditional_targets": [
-      0.4
     ],
     "budget_band_delta": 0.005,
     "strategy": "hybrid",

@@ -24,27 +24,29 @@ speed-up" guard).
 
 Four classes of defect block a freeze:
 
-1. **The chapter is ahead of the artefacts.** Every ladder number in §3.4.5/Table 3.5 (480/896 steps,
-   7 rungs, no 3648 rung, `min_kept_heads = kv_heads`, envelopes 50.57/59.56 %) is the *post-F6*
-   ladder. `configs/qwen05_probe.json` still carries the 3648 remainder rung and `min_kept_channels: 1216`;
-   `configs/qwen15_probe.json` still carries 640-channel steps to 6400 and keeps 4 heads. The
-   calibration split is 128 windows, not 256; `n_diag` is 16, not 32; the elitism comparison in
-   `algorithm.py:609,707` is `<=`, not `<`; the stored SVD factors are `A = UΣ`, not `A = UΣ^{½}`.
-   A reader who runs the repository cannot reproduce the chapter.
+1. **The chapter is ahead of the artefacts — partly fixed.** The ladder is now consistent: as of
+   2026-12-13 both probe configs carry §3.4.5's numbers (480/896 steps, 7 rungs, no 3648 rung,
+   `min_kept_heads = kv_heads`, envelopes 50.57/59.56 %), enforced by validation (F6). What remains
+   ahead of the code: the calibration split is 128 windows, not 256; `n_diag` is 16, not 32; the
+   elitism comparison in `algorithm.py:609,707` is `<=`, not `<`; the stored SVD factors are
+   `A = UΣ`, not `A = UΣ^{½}`. A reader who runs the repository still cannot reproduce those four.
 2. **Adviser-gated decisions are stated as settled.** 1.5B enters the plan as 21 committed
    configurations; the random ×3 initial parent, the adapted attention forward path, the calibration
    criterion and the 2,048-token test protocol are written as facts, not as proposals awaiting signature.
-3. **Two scope reductions are silent.** Latency/throughput is dropped ("latency is not measured in this
-   study") although `CONTRACT` §III.D.4 rates inference latency *High*; and the 40 % budget disappears
-   without the sentence that says why (it is arithmetically infeasible on the chosen ladder — see
-   C69 below).
+3. **Two scope reductions are silent — one is now recorded.** Latency/throughput is dropped
+   ("latency is not measured in this study") although `CONTRACT` §III.D.4 rates inference latency
+   *High*; and the 40 % budget disappears without the sentence that says why. C69 now supplies that
+   sentence: 40 % is reachable but consumes ~86 % of the 0.5B MLP ladder depth with attention at its
+   floor, so it was dropped as a design decision (2026-12-13) — **not** because it is arithmetically
+   impossible.
 4. **The ablation programme is missing entirely.** `CONTRACT` §III.B marks two ablations *High*; Chapter 3
    has no ablation section. One of them (A01, compensation vs uncompensated) is the strongest measured
    result in the project (4.1× KL).
 
-**Ready for adviser review?** Not yet. Ready for *internal* review after the F6 rebuild and the eleven
-textual corrections in §VI. Three items need the adviser (1.5B scope, latency, 40 %/budget string) and two
-need an experiment (λ/generations, uniform-arm equalisation).
+**Ready for adviser review?** Not yet. Ready for *internal* review after the database rebuild and the
+textual corrections in §VI. Three items need the adviser (1.5B scope, latency, the budget string's
+40 % withdrawal) and two need an experiment (λ/generations, uniform-arm equalisation). The ladder
+itself is no longer one of the blockers: it was applied and validated on 2026-12-13 (F6).
 
 ---
 
@@ -93,13 +95,13 @@ Status vocabulary as required. "Ch. 3" cites section numbers; the docx has no st
 | M03 | Embedding lookup excluded, with a reason | §3.2.2 "indexed read, not a matrix multiplication" | COMPLIANT | — |
 | M04 | `QK^T` and the value product excluded, with a reason | §3.2.2 gives the length-dependence reason | COMPLIANT | — |
 | M05/M06 | Per token; never "computational cost" or "speed-up" | §3.2.2 "accounting metric … no speed-up will be claimed" | COMPLIANT | — |
-| M07 | One budget string: 10/20/30 (+40 conditional) | 10 %, 20 %, 30 %; 40 % not mentioned | **CONTRADICTORY** (with `CONTRACT` §III.A = 20/30/40) | Adopt 10/20/30 everywhere; amend `CONTRACT` §III.A; state why 40 % is dropped (C69 arithmetic) |
+| M07 | One budget string: 10/20/30 (40 % dropped) | 10 %, 20 %, 30 %; 40 % not mentioned | **COMPLIANT after 2026-12-13** (CONTRACT §III.A amended to 10/20/30; C69 records the reason) | — |
 | M08 | Target-block reduction table per geometry | Eq. 3.2, Table 3.3 (13.80/27.61/41.41; 11.78/23.56/35.34 — recomputed, exact) | COMPLIANT | — |
 | M09 | Realised-MAC equalisation, not a 0.5 pp band | §3.6.3 writes ±0.05 pp, an interpolation fallback and a post-hoc regression | PARTIALLY COMPLIANT | Protocol is right; implementation is F7. Keep M09 Open until the equaliser exists |
 | M10 | Target→block conversion reported side by side | Table 3.3 | COMPLIANT | — |
 | M11 | Two-sided band δ = 0.5 pp | Eq. 3.3, §3.2.3 | COMPLIANT | — |
 | M12 | Enforce on actual MACs, not nominal levels | §3.2.3 last sentence | COMPLIANT | — |
-| M13 | Envelope: 50.57 % / 59.56 % after F6 | Table 3.5 last row (recomputed: exact) | PARTIALLY COMPLIANT | True only after F6; configs still 54.33 / 59.20 |
+| M13 | Envelope: 50.57 % / 59.56 % (whole-model) | Table 3.5 last row (recomputed: exact) | **COMPLIANT after 2026-12-13** (configs now report 0.5057 / 0.5956) | — |
 | M14 | ΔMACs = Δparams stated once with its limit | §3.2.2 | COMPLIANT (limit clause partial, see S10) | — |
 | M15 | Report target and realised, both levels | Table 3.8 | COMPLIANT | — |
 
@@ -140,14 +142,14 @@ Status vocabulary as required. "Ch. 3" cites section numbers; the docx has no st
 |---|---|---|---|---|
 | C11 | Architecture-aware ladder = a shared percentage rule realised per geometry | §3.4.5 states the rule form | COMPLIANT | — |
 | C12 | Every entry stores realised MACs | §3.4.6 | COMPLIANT | — |
-| C61 | Δ = `round32(0.10·I)` = 480 / 896 (Proposed) | §3.4.5, Table 3.5 | **INCORRECTLY FINALIZED** (config still 480+3648 / 640) | Apply F6, then the statement is true; until then it is a description of a future build |
-| C62 | Cap = largest multiple of Δ keeping ≥30 % — **Needs experiment** | §3.4.5 "a rule of this study that keeps every budget well inside the ladder" | **INCORRECTLY FINALIZED** | C62's blocking dependency is the 40 % decision (C69). Resolve C69 by arithmetic (below) and C62 becomes Decided |
-| C63 | Delete the 3648 remainder rung (Proposed) | Deleted in §3.4.5 | INCORRECTLY FINALIZED (still in `qwen05_probe.json`) | Apply with F6 |
+| C61 | Δ = `round32(0.10·I)` = 480 / 896 | §3.4.5, Table 3.5 | **COMPLIANT after 2026-12-13** (applied and validated in both configs) | — |
+| C62 | Cap = largest multiple of Δ keeping ≥30 % — seven steps, no 8th | §3.4.5 "a rule of this study that keeps every budget well inside the ladder" | **COMPLIANT after 2026-12-13** (C69 closed: 7 steps) | — |
+| C63 | Delete the 3648 remainder rung | Deleted in §3.4.5 | **COMPLIANT after 2026-12-13** (removed; uniform-step rule now validated) | — |
 | C65 | One query head per rung | §3.4.5 | COMPLIANT | — |
-| C66 | `min_kept_heads = kv_heads` (Proposed) | §3.4.5 (2 kept at both models) | INCORRECTLY FINALIZED (1.5B config keeps 4) | Apply with F6 |
+| C66 | `min_kept_heads = kv_heads` | §3.4.5 (2 kept at both models) | **COMPLIANT after 2026-12-13** (1.5B now 10 removable heads; validated) | — |
 | C67 | Paired SVD ranks primary | §3.4.5 | COMPLIANT | — |
 | C68 | 0.1 % pairing gate; assert `q_heads·head_dim == hidden` | §3.4.5 gate stated; assertion absent | PARTIALLY COMPLIANT | Assertion is implementation (housekeeping) |
-| C69 | 40 % go/no-go on the recomputed envelope — **Needs experiment** | 40 % absent; chapter says "the largest reachable reduction exceeds the 30 % budget" | **INCORRECTLY FINALIZED** by omission | **Resolvable now by arithmetic:** 40 % needs 55.22 % block reduction at 0.5B against a 50.57 % envelope ⇒ infeasible on the 7-step ladder. Write that sentence and close C69 as "40 % not run (arithmetically infeasible on the 7-step ladder)" |
+| C69 | 40 % dropped (C69) | 40 % absent; chapter says "the largest reachable reduction exceeds the 30 % budget" | **COMPLIANT, reason now recorded** | The sentence to write is *not* "arithmetically infeasible": the seven-step ceiling is 50.57 % whole-model and 40 % needs 55.22 % *block* reduction, which the maxed ladder does reach (43.88 % whole-model with attention untouched). Write: "40 % was considered and not adopted; reaching it consumes ~86 % of the MLP ladder depth at 0.5B and pins attention at its floor, leaving no allocation freedom." |
 
 ### 07 · Database and proxy
 
@@ -315,9 +317,11 @@ stated. Missing the environment caveat (I14) and the slow-suite gate (I08).
 
 **CRITICAL**
 
-1. **The chapter describes an unbuilt artefact (F6).** Ladder values, calibration size, `diag` size,
-   envelopes and the 3648 rung all differ from `configs/*.json`. Either F6 lands and the databases are
-   rebuilt, or §3.4.5/Table 3.4/Table 3.5 are false statements about the repository.
+1. **The chapter described an unbuilt artefact (F6) — the ladder half is now built.** Ladder values,
+   the 3648 rung, `min_kept_heads` and the envelopes now match `configs/*.json` (applied and validated
+   2026-12-13). Calibration size (128 vs 256), `n_diag` (16 vs 32) and the `diag` documentation still
+   differ, and the databases must be rebuilt before any of the ladder's numbers can be *measured* rather
+   than predicted.
 2. **Latency is silently deleted (V09/V10/V11 vs §III.D.4, §VII).** A *High*-priority contract metric
    cannot be dropped by a chapter sentence. Either add a controlled prefill/decode table or record the
    adviser's approval to drop it, and say so in Table 3.9.
@@ -439,10 +443,10 @@ Each item is a edit, not a rewrite.
    except latency, where Chapter 3 chose the reduction.
 2. **Ready for adviser review?** Not as written. After corrections 1–3, 5 and 9 it is ready for review
    with the adviser pack; corrections 6, 10 and 16 are needed before the methodology can be called frozen.
-3. **Before freeze:** F6 must land and both databases be rebuilt to a new `build_hash` (otherwise the
-   ladder, calibration and `diag` numbers are fiction); F7's equaliser must exist (otherwise §3.6.3
-   describes a procedure the runner does not perform); C52 and E16 must be resolved in one direction each;
-   and the ablation subsection must exist.
+3. **Before freeze:** both databases must be rebuilt to the new `build_hash` (F6's configs are applied,
+   so the ladder is consistent, but the stored candidates are not); F7's equaliser must exist (otherwise
+   §3.6.3 describes a procedure the runner does not perform); C52 and E16 must be resolved in one
+   direction each; and the ablation subsection must exist.
 4. **Still needs experiment:** G2 (λ, generations, patience), G1 (DP baseline), G7 (KL-backed split
    confirmation), the multi-seed re-run of 6.1, and the re-measured grid cost.
 5. **Still needs the adviser:** the ten items in `14_FREEZE_GATE.md` §3, minus those already signed — plus,
@@ -450,6 +454,7 @@ Each item is a edit, not a rewrite.
    run.
 
 **What can be resolved today, without an experiment and without the adviser:** the 40 % exclusion (it is
-arithmetic, not a measurement); the run count (45 + 21, recounted); the eight stale register statuses; the
+a design decision with an arithmetic cost, not a measurement) — **closed 2026-12-13**; the run count
+(45 + 21, recounted); the eight stale register statuses; the
 A01 priority conflict (the measurement decides it); the Algorithm-2/prose mismatch; and the four trivial
 housekeeping rows. Everything else in this audit is either a rebuild, a signature, or a measurement.

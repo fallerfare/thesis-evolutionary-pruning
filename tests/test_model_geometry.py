@@ -54,26 +54,29 @@ def test_structural_invariants():
 def test_1p5b_config_loads_with_its_own_ladder():
     cfg = load_config("configs/qwen15_probe.json")
     assert cfg.dims == contract.QWEN25_15B
-    assert cfg.svd_ranks("mlp")[1] == 1218
+    assert cfg.svd_ranks("mlp")[1] == 1180          # 896 channels removed (10 % step, C61)
     assert cfg.svd_ranks("attention")[1] == 704
-    assert cfg.max_whole_reduction() == pytest.approx(0.5920, abs=1e-4)
+    assert cfg.max_whole_reduction() == pytest.approx(0.5955929180996051, abs=1e-9)
 
 
 def test_a_0p5b_ladder_cannot_be_reused_on_the_1p5b_geometry():
     """A ladder spaced for 4864 channels is not a 1.5B ladder.
 
-    It is structurally legal on 8960 channels, so nothing catches it there --
-    but it covers far less of the MLP block, the envelope collapses to ~18% of
-    the whole model, and the configuration's own targets become unreachable.
+    It is structurally legal on 8960 channels, so nothing catches it at the rung
+    level -- but it covers far less of the MLP block and the configuration's own
+    targets become unreachable.
     """
     raw = copy.deepcopy(load_config("configs/qwen15_probe.json").raw)
     raw["build"]["ladder"]["mlp_prune"]["rungs"] = [0, 480, 960, 1440]
+    raw["build"]["ladder"]["mlp_prune"]["min_kept_channels"] = 8960 - 1440
     with pytest.raises(ConfigError, match="exceeds the ladder envelope"):
         validate_config(Config(raw, dims=contract.QWEN25_15B))
 
-    # A ladder that reaches the cap is rejected on its own terms.
-    raw["build"]["ladder"]["mlp_prune"]["rungs"] = [0, 4800, 8800]
-    with pytest.raises(ConfigError, match="min_kept_channels"):
+    # A uniform ladder that descends below the 30 % retention floor is refused on its
+    # own terms (C62), even when its declared floor agrees with it (C64).
+    raw["build"]["ladder"]["mlp_prune"]["rungs"] = [2048 * i for i in range(5)]   # keeps 768
+    raw["build"]["ladder"]["mlp_prune"]["min_kept_channels"] = 8960 - 8192
+    with pytest.raises(ConfigError, match="retention floor"):
         validate_config(Config(raw, dims=contract.QWEN25_15B))
 
 

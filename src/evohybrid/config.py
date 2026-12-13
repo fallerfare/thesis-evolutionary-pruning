@@ -256,14 +256,30 @@ def validate_config(cfg: Config, dims: contract.ModelDims | None = None) -> None
          f"every ladder.mlp_prune rung must be a multiple of {contract.MLP_GROUP} channels")
     need(all(0 <= int(r) < dims.intermediate for r in mlp_rungs),
          f"ladder.mlp_prune rungs must be below the intermediate size ({dims.intermediate})")
+    # C63: one step size per block type.  A remainder rung (288 after 480) makes the
+    # level-swap mutation cost MACs instead of being budget-neutral, which is the whole
+    # reason the equal-step construction exists.
+    mlp_steps = [int(b) - int(a) for a, b in zip(mlp_rungs, mlp_rungs[1:])]
+    if mlp_steps:
+        need(len(set(mlp_steps)) == 1,
+             "ladder.mlp_prune.rungs must use one step size (C63: no remainder rung); "
+             f"steps found: {sorted(set(mlp_steps))}")
+    # C62: the 30 % retention floor is a methodological constraint on the search space,
+    # not a measured quality threshold.  The ladder may not descend below it.
+    kept_channels = dims.intermediate - int(mlp_rungs[-1])
+    need(kept_channels * 10 >= dims.intermediate * 3,
+         f"ladder.mlp_prune deepest rung keeps {kept_channels} of {dims.intermediate} "
+         f"channels ({kept_channels / dims.intermediate:.2%}), below the 30 % retention "
+         "floor (C62)")
+    # C64: the declared floor is derived from the ladder, so the two cannot disagree.
     min_kept = mlp_prune.get("min_kept_channels")
     need(isinstance(min_kept, int) and min_kept % contract.MLP_GROUP == 0
          and min_kept >= contract.MLP_GROUP,
          f"ladder.mlp_prune.min_kept_channels must be a multiple of {contract.MLP_GROUP} "
          f"and >= {contract.MLP_GROUP}")
-    if mlp_rungs and isinstance(min_kept, int):
-        need(dims.intermediate - int(mlp_rungs[-1]) >= min_kept,
-             "ladder.mlp_prune deepest rung keeps fewer channels than min_kept_channels")
+    need(min_kept == kept_channels,
+         "ladder.mlp_prune.min_kept_channels must equal intermediate minus the deepest "
+         f"rung ({dims.intermediate} - {int(mlp_rungs[-1])} = {kept_channels}) (C64)")
 
     attn_rungs = attn_prune.get("rungs") or []
     need(len(attn_rungs) >= 1 and attn_rungs[0] == 0, "ladder.attention_prune.rungs must start at 0")
@@ -281,6 +297,10 @@ def validate_config(cfg: Config, dims: contract.ModelDims | None = None) -> None
     min_heads = attn_prune.get("min_kept_heads")
     need(isinstance(min_heads, int) and min_heads >= 1,
          "ladder.attention_prune.min_kept_heads must be >= 1")
+    # C66: the floor is the architecture rule (one query head per KV group), not a
+    # per-model judgement; declaring 4 at 1.5B and 2 at 0.5B is the asymmetry C66 removes.
+    need(min_heads == dims.kv_heads,
+         f"ladder.attention_prune.min_kept_heads must equal kv_heads ({dims.kv_heads}) (C66)")
     if attn_rungs and isinstance(min_heads, int):
         need(dims.q_heads - int(attn_rungs[-1]) >= min_heads,
              "ladder.attention_prune deepest rung keeps fewer heads than min_kept_heads")

@@ -53,7 +53,7 @@ plain reasoning, named as such. That is what a methodology freeze requires: no "
 | MAC accounting | [03](decision_matrix/03_MAC_ACCOUNTING.md) | **yes** | target string (M07), band ≠ matched (M09) |
 | OBS operator | [04](decision_matrix/04_OPERATOR_OBS.md) | **yes** | forward-path reading (C44, wording only) |
 | SVD operator | [05](decision_matrix/05_OPERATOR_SVD.md) | **yes** | C53 closed 2026-12-12: under `G = I` no training-free repair exists to add |
-| Candidate ladder | [06](decision_matrix/06_CANDIDATE_LADDER.md) | **no** | rule decided, values not applied (C61–C66, C69) |
+| Candidate ladder | [06](decision_matrix/06_CANDIDATE_LADDER.md) | **yes** | values applied and validated 2026-12-13 (F6); databases stale pending rebuild |
 | Database and proxy | [07](decision_matrix/07_DATABASE_AND_PROXY.md) | **yes** | `min_rank` dead field (C57, trivial) |
 | Evolutionary search | [08](decision_matrix/08_SEARCH.md) | yes, modulo intensity and staging | λ/generations unvalidated (E06/E07); mutation intensity (E12) and staged fitness (E14) still open. E11 closed 2026-12-12 |
 | Data splits and sampling | [09](decision_matrix/09_DATA_SPLITS_AND_SAMPLING.md) | partly | 6.1 result, calibration criterion wording, test protocol |
@@ -61,7 +61,7 @@ plain reasoning, named as such. That is what a methodology freeze requires: no "
 | Baselines and statistics | [11](decision_matrix/11_BASELINES_AND_STATISTICS.md) | **no** | uniform arm (B03), realised-MAC equalisation (B08) |
 | Ablations | [12](decision_matrix/12_ABLATIONS_AND_EXTENSIONS.md) | **yes** | scope of optional ablations |
 | Engineering and reproducibility | [13](decision_matrix/13_ENGINEERING_AND_REPRO.md) | **yes** | — |
-| Freeze gate | [14](decision_matrix/14_FREEZE_GATE.md) | — | F1–F7 blocking items |
+| Freeze gate | [14](decision_matrix/14_FREEZE_GATE.md) | — | F7 is the only blocking item (F1–F6 closed) |
 | Source register | [15](decision_matrix/15_SOURCE_REGISTER.md) | — | — |
 
 ---
@@ -76,18 +76,13 @@ in its section file.
 | R07 | Gap statement wording must exclude LS-PRISM explicitly | Proposed (adviser) | LIT-A + OWN | proposal |
 | R10 | "Jointly allocates across attention and MLP" now licensed by E11 (closed 2026-12-12); report the split per run | Decided | OWN | no |
 | R15 | "≈30 % practical SVD limit" | **Withdraw** | UNSUPPORTED | proposal |
-| M07 | One budget string: 10/20/30 (+40 conditional) | Proposed (adviser) | OWN | proposal |
+| M07 | One budget string: 10/20/30 (40 % dropped 2026-12-13, C69) | Proposed (adviser) | OWN | proposal |
 | M09 | Matched budgets need realised-MAC equalisation, not just a 0.5 pp band | **Open** | OWN | **yes** (claims) |
 | C44 | Attention forward path is adapted, not stock HF | **Adviser-gated** | LIT-B + OWN | wording |
 | C52 | Documented √Σ factor split vs code's `UΣ` | Proposed | OWN-E | no |
 | C53 | SVD is SVD-LLM's (W) ablation while OBS is full strength | **Decided** (2026-12-12) | no training-free step is missing: `H̃ = I` ⇒ `δσ_S = 0` | no |
 | C57 | `ladder.svd.min_rank` is a dead field | Open (trivial) | ENG | no |
-| C61 | MLP step 480/640 → `round32(0.10·I)` = 480/896 | Proposed | OWN-E | **yes** (rebuild) |
-| C62 | Cap = largest multiple of Δ keeping ≥30 % (7 steps; 8 if 40 % stays) | **Needs experiment** | OWN + ENG | **yes** |
-| C63 | Delete the 3648 remainder rung | Proposed | OWN-E | **yes** (rebuild) |
-| C66 | `min_kept_heads = kv_heads` at both geometries | Proposed | OWN-E | yes (rebuild) |
 | C68 | Assert `q_heads·head_dim == hidden` for exact pairing | Proposed | OWN-E + ENG | no |
-| C69 | Envelope after the ladder change; 40 % go/no-go | **Needs experiment** | OWN-E | yes |
 | E06 | 200 generations needs a convergence curve | **Needs experiment** | OWN (inherited) | grid cost |
 | E07 | λ = 16 needs evidence, not inheritance | **Needs experiment** | LIT-A (practice) | grid cost |
 | E08 | `patience=40` is a cost guard, not a convergence criterion | **Open** | OWN | claims |
@@ -117,6 +112,11 @@ in its section file.
 | A06 | Granularity ablation (5 % vs 10 % step) | Proposed | OWN-E | no |
 | A06b | Independent-rank SVD ablation | Proposed | OWN-E | no |
 | I08 | Slow suite mandatory before the grid | Decided | OWN-E | no |
+
+**Closed 2026-12-13 by F6 (ladder values applied and validated):** C61 (step 480 / 896),
+C62 (seven steps, 30 % retention), C63 (no remainder rung), C64 (derived `min_kept_channels`),
+C66 (`min_kept_heads = kv_heads`), C69 (40 % dropped). The rebuild that gives them a `build_hash`
+is still outstanding, which is why no pre-2026-12-13 number can be quoted against them.
 
 ---
 

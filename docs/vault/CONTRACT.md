@@ -94,18 +94,18 @@ Otherwise, if hybrid search performs better, you won't know whether that improve
 
 All comparisons must use identical MAC targets and evaluation protocols.
 
-An initial set of proposed targets is:
+The adopted target set is:
 
-$$R \in \{20\%, 30\%, 40\%\}$$
+$$R \in \{10\%, 20\%, 30\%\}$$
 
 where $R$ represents the realized reduction in total model MACs.
 
-These are proposed experimental targets, not finalized contract values.
-
-**Open decision (flagged 2026-12-07):** `AGENTS.md` and `0_DECISION_MATRIX.md` carry 10%, 20%, and 30%
-of whole-model counted MACs with 40% conditional, while this section lists 20%, 30%, and 40%. Chapter 3 is
-drafted on 10%, 20%, and 30%. One set has to be adopted before the adviser reads the chapter; see
-`docs/misc/CHAPTER3_DECISION_GUIDE.md`, P0 item 3.
+A 40% whole-model target was considered and **dropped on 2026-12-13** (decision C69). Reaching it at
+0.5B consumes roughly 86% of the MLP ladder depth and pins every attention block at its floor, which
+leaves the search almost no allocation freedom; the 30% MLP-retention floor that defines the ladder
+(C62) is incompatible with the eighth step an 8-step ladder would need. The feasibility arithmetic is
+recorded in `docs/audit/methodology_audit_2026-12-10.md` §F.2 and the decision register
+(`docs/vault/decisions/decision_matrix/06_CANDIDATE_LADDER.md`, C69).
 
 | **Experiment**         | **Description**                                  | **Answers** |
 | ---                    | ---                                              | --- |
@@ -698,14 +698,22 @@ counted total is 493,961,216 per token, of which the target attention and MLP bl
 
 The candidate database must provide a common basis for comparing compression configurations.
 
-Two possible ladder strategies remain under consideration:
+Two ladder strategies were considered:
 
 1. **Shared percentage ladder:** A common set of compression percentages, such as 5% increments.
 2. **Architecture-aware ladder:** Candidate levels determined by the structural characteristics and feasible dimensions of each module.
 
-The selected ladder must allow fair comparisons between OBS and SVD and must account for their actual MAC costs.
+**Resolved (F6, 2026-12-13):** an architecture-aware ladder whose *rule* is a shared percentage,
+realised on each geometry's 32-divisible width. MLP step `Δ = round32(0.10·I)` = 480 (0.5B) / 896
+(1.5B), seven steps, deepest rung = the largest multiple of Δ that keeps ≥ 30% of `intermediate`
+(3360 / 6272). Attention removes one query head per rung down to `min_kept_heads = kv_heads` (2 at
+both models). No remainder rung: every step is Δ, so a budget-neutral level swap stays neutral.
+`min_kept_channels` is derived as `I − deepest rung` (1504 / 2688), never declared independently.
+The 30% retention floor is a constraint on the search space, not a measured quality threshold.
+Both invariants are enforced by configuration validation (`src/evohybrid/config.py`).
 
-**TODO:** Finalize whether the shared 5% ladder is sufficiently granular or whether an architecture-aware ladder is necessary.
+The selected ladder allows fair comparisons between OBS and SVD because both operators are placed on
+the same rung indices with actual MAC costs recorded for every candidate.
 
 Regardless of the selected ladder, the total MAC budget must be based on actual model-level computational cost rather than nominal compression percentages.
 
@@ -892,9 +900,9 @@ The following decisions should be finalized before the experimental methodology 
 
 | **Decision**                       | **Current Position**                                  | **Proposed Direction**                                                                                            | **Updated Status**          |
 | ---------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| Final MAC reduction targets        | Proposed 20%, 30%, 40%                                | Retain 20%, 30%, 40% as initial targets; verify feasibility using whole-model MAC accounting                      | Proposed                    |
+| Final MAC reduction targets        | Decided: 10%, 20%, 30% of whole-model counted MACs; 40% dropped (C69) | Keep 10%, 20%, 30%; feasibility verified with whole-model MAC accounting (envelopes 50.57% / 59.56%) | Decided (2026-12-13)        |
 | MAC accounting convention          | Locked: counted linear-projection MACs per token; `lm_head` included, attention score/value products and embedding lookup excluded | Whole-model counted MACs, 493,961,216 per token for Qwen2.5-0.5B; target blocks 72.44% of the total                          | Locked (2026-12-07)         |
-| Candidate compression ladder       | Shared 5% vs. architecture-aware                      | Architecture-aware ladder with actual MAC costs recorded for every candidate                                      | Direction selected          |
+| Candidate compression ladder       | Decided: architecture-aware, rule-derived (F6)         | Architecture-aware ladder with actual MAC costs recorded for every candidate; 10% step, seven steps, 30% retention floor, `min_kept_heads = kv_heads` | Decided (2026-12-13)        |
 | Number of evolutionary generations | To be determined experimentally                       | Determine through preliminary search experiments and convergence analysis                                         | Unresolved                  |
 | Population and offspring size      | To be determined experimentally                       | Determine through preliminary search experiments and computational feasibility                                    | Unresolved                  |
 | Search-fitness dataset size        | To be finalized                                       | Determine empirically through KL estimation stability and candidate-ranking consistency                           | Unresolved                  |

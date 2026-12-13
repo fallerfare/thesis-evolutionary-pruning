@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from evohybrid import contract                                    # noqa: E402
 from evohybrid.adapters.base import BlockSpec                    # noqa: E402
-from evohybrid.config import load_config                         # noqa: E402
+from evohybrid.config import ConfigError, load_config            # noqa: E402
 from evohybrid.database import predict_storage                   # noqa: E402
 
 CONFIGS = {
@@ -72,7 +72,16 @@ def main():
                                                     / contract.MLP_GROUP + 0.5))
         for n in (7, 8):
             rungs = [delta * i for i in range(n + 1)]
-            c = with_ladder(cfg, rungs)
+            try:
+                c = with_ladder(cfg, rungs)
+            except ConfigError as exc:
+                # Since F6 (2026-12-13) the 30 % retention floor is a validation rule, so the
+                # 8-step variant can no longer be constructed.  Record the rejection as the result.
+                print(f"{model:5s} {n:5d} {delta:5d} {rungs[-1]:7d} "
+                      f"{100 * rungs[-1] / dims.intermediate:6.2f}% "
+                      f"{dims.intermediate - rungs[-1]:5d} {len(rungs):6d}    "
+                      f"REJECTED (C62): {str(exc).splitlines()[-1].strip('- ')}")
+                continue
             pred = predict_storage(blocks(dims), c, dims)
             d40 = contract.target_block_reduction(0.40, dims) / (rungs[-1] / dims.intermediate)
             d30 = contract.target_block_reduction(0.30, dims) / (rungs[-1] / dims.intermediate)

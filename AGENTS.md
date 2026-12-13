@@ -44,7 +44,9 @@ An honest negative result (pruning dominates everywhere) is an acceptable outcom
 - Constraint: total actual counted MACs <= target. Enforce on **actual** MACs (round toward more
   compression or repair), never on nominal levels. Report reduction both for the searched
   modules and for the whole model; `lm_head` **is** included in the whole-model count.
-- Budgets: 10%, 20%, 30% of whole-model counted MACs (40% only if realistic without recovery).
+- Budgets: 10%, 20%, 30% of whole-model counted MACs. There is no 40% budget: it was dropped on
+  2026-12-13 (C69) because reaching it at 0.5B consumes ~86% of the MLP ladder depth and pins
+  attention at its floor, i.e. it leaves almost no allocation freedom for the search.
   `lm_head` is fixed, so a whole-model target implies a larger target-block reduction, and the
   conversion depends on the geometry (`lm_head` is 27.56% of 0.5B, 15.12% of 1.5B):
 
@@ -53,10 +55,18 @@ An honest negative result (pruning dominates everywhere) is an acceptable outcom
   | 10% | 13.80% | 11.78% |
   | 20% | 27.61% | 23.56% |
   | 30% | 41.41% | 35.34% |
-  | 40% | 55.22% | 47.12% |
 
   A "same 20% budget" comparison across the two models is therefore **not** the same block-level
   compression; state the model when quoting a budget.
+- The ladder is rule-derived, not hand-tuned (F6, 2026-12-13; C61–C66): MLP step
+  `Δ = round32(0.10·I)` = 480 / 896, seven steps, deepest rung = the largest multiple of Δ that
+  keeps ≥ 30% of `intermediate` (3360 / 6272, keeping 1504 / 2688). No remainder rung, and
+  `min_kept_channels` is *derived* (`I − deepest rung`), never a second opinion. The 30% floor is
+  a constraint on the search space, not a measured quality threshold. Attention removes one query
+  head per rung down to `min_kept_heads = kv_heads` (2 at both models, i.e. one head per KV group;
+  12 removable at 0.5B, 10 at 1.5B). Both rules are enforced in `config.py` validation, so a
+  non-uniform step or a floor that disagrees with its ladder is a config error rather than a
+  convention.
 - A new model needs, in this order: its geometry registered in `contract.KNOWN_DIMS`, its own
   ladder in a config (MLP rungs spaced for its `intermediate`, attention rungs for its head
   count), and for a different architecture family an adapter (SmolLM-1.7B is not implemented).
@@ -171,3 +181,15 @@ The per-linear prototype deviations listed in earlier revisions are closed in co
   0.567 and reaches 0.493; `search.uniform_operator_rule` isolates this choice.
 - Deferred by the plan: zero-shot benchmarks, LoRA recovery, compensation ablation, sequential
   prune-then-SVD, deployed inference latency, and other architectures.
+
+### F6 applied 2026-12-13 (ladder values now match the methodology)
+- `configs/*_probe.json` and the smoke configs carry the seven-step ladder (`Δ` 480 / 896,
+  deepest 3360 / 6272), the derived `min_kept_channels` (1504 / 2688), and
+  `min_kept_heads = kv_heads = 2`. `search.targets` is 10/20/30 %; `conditional_targets` is gone
+  (C69, 40 % dropped). Predicted payloads: 0.5B 3.79 GB, 1.5B 13.47 GB.
+- Envelopes recomputed from the built ladders: **50.57 % (0.5B)** and **59.56 % (1.5B)**
+  whole-model — `max_whole_reduction` is a *whole-model* fraction, not a block-level one.
+- Every database built before this point is stale (the ladder is inside `build_hash`): rebuild
+  0.5B (~16 min) and 1.5B (~27 min) before any run whose numbers are quoted.
+- C65 (one head per rung) and C67 (SVD ranks solved from the prune rungs) are unchanged; C68
+  (pairing tolerance) still has no assertion of `q_heads·head_dim == hidden` in code.

@@ -367,6 +367,15 @@ zeroing the corresponding `o` columns. The 13 real-checkpoint tests (skipped by 
 - 40% budget: the ladder envelope is `max_whole_reduction = 0.5433` (*measured* from the manifest), so 40% is
   reachable — but only with attention ≥ 6 heads removed *and* MLP ≥ 1920 channels on average. The band repair
   must be checked at 40% explicitly.
+  **Correction (2026-12-13, F6):** `max_whole_reduction` is a fraction of the **whole model** (saved /
+  `whole_model`), not of the target blocks — do not compare it with `target_block_reduction`, which is the
+  larger block-level requirement implied by a whole-model target. In consistent units: the old ladder's
+  ceiling was 54.33 % whole-model and the seven-step ladder's is 50.57 % (0.5B) / 59.56 % (1.5B); a 40 %
+  whole-model target needs 55.22 % block reduction at 0.5B, and the maxed seven-step ladder already yields
+  43.88 % whole-model with attention untouched. **40 % is therefore reachable, not infeasible** — the reason
+  it was dropped (C69) is that at 0.5B it consumes ~86 % of the MLP ladder depth and pins attention at its
+  floor, leaving the allocation space the thesis measures almost no freedom. The band-repair check at 55.22 %
+  is consequently not run.
 - Raising the fitness sample to 64K tokens multiplies eval time by ~3.6–8× (prefill-dominated), i.e.
   ~3–7 s/eval and ~3–7 h per 200-generation run, ~100–180 h for the grid. **That is the real feasibility
   question, and it is answerable now**: measure one 64K-token eval before committing.

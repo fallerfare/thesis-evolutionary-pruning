@@ -61,10 +61,9 @@
           1920,
           2400,
           2880,
-          3360,
-          3648
+          3360
         ],
-        "min_kept_channels": 1216
+        "min_kept_channels": 1504
       },
       "attention_prune": {
         "rung_unit": "query_heads_removed",
@@ -117,9 +116,6 @@
       0.1,
       0.2,
       0.3
-    ],
-    "conditional_targets": [
-      0.4
     ],
     "budget_band_delta": 0.005,
     "strategy": "hybrid",

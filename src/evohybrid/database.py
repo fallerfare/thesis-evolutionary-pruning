@@ -868,7 +868,7 @@ class HybridDatabase:
                      f"{self.manifest['written_bytes'] / 1e9:.3f} GB")
         lines.append("  target conversion: whole-model R -> budget_whole / budget_blocks / required R_block")
         max_r = self.max_whole_reduction
-        for R in (0.10, 0.20, 0.30, 0.40):
+        for R in (0.10, 0.20, 0.30):        # C69: 40 % is not an adopted target
             if R <= max_r + 1e-12:
                 lines.append(f"    {R:5.0%}  {contract.budget_whole(R, self.dims):>12,}  "
                              f"{contract.budget_blocks(R, self.dims):>12,}  "

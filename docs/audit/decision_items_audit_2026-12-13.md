@@ -106,9 +106,9 @@ implementation · **D** optional or scope extension · **E** already settled.
 
 | ID | Decision | Current status | Class | Why it matters | Recommended action |
 |---|---|---|---|---|---|
-| M07 | One target string everywhere: 10/20/30 (+40 conditional) vs 20/30/40 | Proposed (adviser) | **A** | Direct contract conflict (`CONTRACT` §III.A and §VII say 20/30/40; `AGENTS.md`, Ch. 3, M07 and both configs say 10/20/30 + 40 conditional). Every table, the ladder cap and the grid cost depend on it | Adopt 10/20/30 with 40 conditional; correct `CONTRACT` §III.A and §VII in the same edit that the adviser signs. Resolves C69's necessity at the same time |
+| M07 | One target string everywhere: 10/20/30 (40 % dropped) | **Decided 2026-12-13** | **A** | Direct contract conflict resolved: `CONTRACT` §III.A and §VII now say 10/20/30; `AGENTS.md`, Ch. 3, M07 and both configs agree; `conditional_targets` removed | — |
 | M09 | Budget matching on realised MACs, not the 0.5 pp band | **Open** | **A** | The band is ±2.5 % relative compression at 10 %, which is larger than the operator effect; without equalisation no arm claim is safe even after C1–C3 | Adopt B08's protocol (±0.05 pp of each other, or KL-vs-realised-MAC interpolation). Equalisation is small code; it must precede the grid, not the freeze |
-| M13 | Maximum achievable reduction after the ladder rule lands | Needs experiment | **B** | It is what makes 40 % a decision instead of an assertion (50.57 % with 7 steps, 56.84 % with 8) | Recompute after F6; run the 40 % envelope check only if M07 keeps 40 % |
+| M13 | Maximum achievable reduction after the ladder rule lands | **Computed 2026-12-13** | **B** | Settles the 40 % question: envelopes 50.57 % (0.5B) / 59.56 % (1.5B) *whole-model*; 40 % stays reachable in principle (maxed MLP alone = 43.88 %) but costs ~86 % of ladder depth | No experiment needed; the number is arithmetic from the config. Record it with its unit |
 | M14 | ΔMACs = Δparams stated once, with its limit | Proposed | **C** | Without it, comparison to ASVD/SVD-LLM *parameter* ratios is unjustified; it holds only because biases and embeddings are excluded | One sentence in Ch. 3 |
 
 #### OBS operator (04)
@@ -130,13 +130,13 @@ implementation · **D** optional or scope extension · **E** already settled.
 
 | ID | Decision | Current status | Class | Why it matters | Recommended action |
 |---|---|---|---|---|---|
-| C61 | MLP step = `round₃₂(0.10·I)` = 480 / 896 channels | Proposed | **C** | The rule is decided; the 1.5B config (640 = 7.14 %) still contradicts `AGENTS.md`'s "roughly 10 %". This is a config edit, not an open question | Apply at the F6 rebuild; 1.5B payload falls 17.76 → 13.36 GB |
-| C62 | Cap = largest multiple of Δ keeping ≥ 30 % (7 steps; 8 if 40 % is primary) | Needs experiment | **B** | Sets the envelope, the 40 % feasibility and the map's resolution. 7 vs 8 steps is +0.14/+0.46 GB and 79.9 % vs 69.9 % of ladder depth consumed at 40 % | Decide 7 or 8 with M07: if 40 % is dropped, take 7 steps and close C62 without an experiment |
-| C63 | Delete the 3648 remainder rung | Proposed | **C** | It is the only non-uniform step in either ladder and it makes one class of level swap cost 0.105 pp instead of 0 — i.e. the mutation stops being budget-neutral for those moves | Delete at the F6 rebuild; envelope 54.33 → 50.57 % |
-| C64 | Express the cap as a kept fraction, derive `min_kept_channels` | Proposed | **C** | Removes the 2048-vs-2560 self-contradiction in the 1.5B config by construction | Config edit with C62 |
-| C66 | `min_kept_heads = kv_heads` at both geometries | Proposed | **C** | The 2-vs-4 pair is not forced by geometry; "rung 8 of 8" currently means 85.7 % vs 66.7 % of heads | Apply at the rebuild (12 removable at 0.5B, 10 at 1.5B) |
-| C68 | Assert `q_heads·head_dim == hidden` for exact attention pairing | Proposed | **C** | Exactness holds *by coincidence* of both registered geometries; a future model would silently degrade to approximate pairing and lose operator switches | Add the assertion to `ModelDims.validate_structural`; 3-line change |
-| C69 | Envelope after F6; 40 % go/no-go | Needs experiment | **B** | One whole budget row of every table | Decide jointly with M07: if 40 % is conditional and not run, close it as "not adopted" and delete the row from the grid |
+| C61 | MLP step = `round₃₂(0.10·I)` = 480 / 896 channels | **Applied 2026-12-13** | **C** | Both configs now carry 480 / 896; validation rejects anything else | — |
+| C62 | Cap = largest multiple of Δ keeping ≥ 30 % (seven steps) | **Decided 2026-12-13** | **B** | 7 steps fixed by C69; the 8-step variant would keep 21.1 % / 20.0 % and is now a validation error | — |
+| C63 | Delete the 3648 remainder rung | **Applied 2026-12-13** | **C** | Removed; the uniform-step rule is enforced, so a remainder rung cannot return | — |
+| C64 | Express the cap as a kept fraction, derive `min_kept_channels` | **Applied 2026-12-13** | **C** | 1504 / 2688 in the configs; validation asserts equality with `I − deepest rung` | — |
+| C66 | `min_kept_heads = kv_heads` at both geometries | **Applied 2026-12-13** | **C** | 1.5B now has 10 removable heads (was 8); validation asserts the floor | — |
+| C68 | Assert `q_heads·head_dim == hidden` for exact attention pairing | Proposed | **C** | Exactness holds *by coincidence* of both registered geometries; a future model would silently degrade to approximate pairing and lose operator switches | Add the assertion to `ModelDims.validate_structural`; 3-line change. Still open after F6 |
+| C69 | Envelope after F6; 40 % go/no-go | **Decided 2026-12-13 — not adopted** | **B** | Dropped as a design decision (depth consumption), not as an infeasibility; the row leaves every table and the band-repair check is not run | — |
 
 #### Evolutionary search (08)
 
@@ -163,7 +163,7 @@ implementation · **D** optional or scope extension · **E** already settled.
 | D12 | "< 3 %" per-space with the `L23.o_input` exception visible | **Open** | **A** | 11/12 spaces pass (0.19–2.33 %), `L23.o_input` fails at 7.03 %. A universal gate cannot be written; a per-space table can. Silently averaging the exception away is what a reviewer hunts for | One sentence + one table: per-space reported, exception named. Do **not** invent a second criterion after seeing the failure (the gate already records that the "3 % or 5e-3" variant was invented post hoc) |
 | D13 | Calibration context 512 vs a 2,048 arm | Needs experiment (6.5) | **E** (closed by G6) | G6 measured at matched tokens: residuals 2.8–15.5 % apart, always lower at 2,048; not more stable | Keep 512, report G6 as the sensitivity check, update the row |
 | D14 | Finalist fitness context 256 → 512 | Proposed | **B** | The search never sees long-context degradation while the claim is about 512/2,048-token behaviour | Implement with the staging schedule (E14); one config key |
-| D15 | Decouple calibration / fitness / test contexts | Proposed | **C** | It is *why* a 2,048 test could not be configured; landed for 0.5B (`test_seq_len`), **not** for 1.5B (still 40 × 512) | Finish the decoupling in both configs when F6 is applied |
+| D15 | Decouple calibration / fitness / test contexts | Partly applied | **C** | It is *why* a 2,048 test could not be configured; landed for 0.5B (`test_seq_len`), **not** for 1.5B (still 40 × 512) | Finish the 1.5B decoupling (add `test_seq_len`, choose `n_test`) with the rebuild — F6 did not touch it |
 | D16 | Leakage guard in the production runner, not only in experiment 6.1 | Proposed | **C** | One silent-overlap class of error, in the path that will actually produce the grid | Copy `staged_run.py`'s assertion into `experiments.py` |
 
 #### Evaluation (10)
@@ -375,7 +375,7 @@ by a preliminary experiment that is cheap or already partly run.
 | ID | What is settled now | What is provisional | How and when it closes |
 |---|---|---|---|
 | C62 | The cap is a rule (largest multiple of Δ keeping ≥ 30 %), not a judgement | 7 vs 8 steps, i.e. the envelope (50.57 % vs 56.84 %) and the 40 % feasibility | Decide **with M07**: if 40 % is dropped, take 7 steps and close without an experiment. If 40 % stays, the 30/40 % KL-vs-rung sweep decides |
-| C69 / M13 | The envelope is computed from the built ladder | Its value after F6 and whether 40 % clears it | One `info` run after the rebuild; minutes |
+| C69 / M13 | The envelope is computed from the built ladder — 50.57 % / 59.56 % whole-model (2026-12-13) | Nothing; 40 % was not adopted | Closed |
 | E06 / E07 | (1+λ) with λ = 16 as inherited practice; 200 generations as a configured cap | Whether 200 is enough, whether 16 is the right λ | Convergence curve per arm (G2), free with the grid. Do not run a separate study |
 | E14 / D05 / D14 | Staged 8,192 → 32,768 → 65,536 with a disjoint finalist block; screening at 256 tokens, finalist at 512 | Whether staging changes the *result*, not just the cost | Seeds 0–2 re-run on post-E11 code, with the decision rule written down first. This is the one experiment worth ~4.5 h |
 | E12 | The mutation set (within-type switch, cross-type move, operator flip) | The intensities (Poisson(2), 0.3/0.3) | Declare in Ch. 3; tune only if A05 is ever run |
@@ -413,7 +413,8 @@ The search's mutation algebra (E03/E04/E11/E12/E15) is already summarised in one
 auditable (pairing deltas, switch table).
 
 **Deferred until implementation.**
-Nothing methodological is left in this bucket — it is all C-level config work tied to the F6 rebuild.
+F6 (ladder values, C61–C66, C69) landed on 2026-12-13; what is left in this bucket is C-level config
+work (D15's 1.5B decoupling) plus the database rebuild that the applied ladder requires.
 
 ---
 
@@ -455,10 +456,10 @@ C44 (adapted forward label), D10 (fourth split). Do not split this into five con
 evidence is complete for all of them.
 
 ### Stage 3 — code before the grid (hours, no adviser)
-**A4** realised-MAC equalisation (with B08's regression check); **F6** ladder values applied
-(C61–C66, C69) + both databases rebuilt + `build_hash` re-certified; **F5/D15** finished for the 1.5B
-config if 1.5B stays; the housekeeping bundle (V12, D09, V19, E16, C57, C68, B10); the D16 guard in
-`experiments.py`.
+**A4** realised-MAC equalisation (with B08's regression check); **F6** ladder values — **applied
+2026-12-13** (C61–C66, C69) — plus both databases rebuilt + `build_hash` re-certified; **F5/D15**
+finished for the 1.5B config if 1.5B stays; the housekeeping bundle (V12, D09, V19, E16, C57, C68, B10);
+the D16 guard in `experiments.py`.
 
 ### Stage 4 — the one experiment worth running (≈5 h)
 **E14/D05**: seeds 0–2 staged-vs-flat re-run on post-E11 code, **decision rule pre-registered**.
@@ -477,10 +478,10 @@ A07 as an open item; "shared 5 % vs architecture-aware" as a live choice; `unifo
 
 ## VIII. Overall recommendation
 
-**Work on first.** M07 (target string), then the adviser pack (A1, A2, A3, A6, A9), then
-equalisation + the F6 rebuild (A4), then the one staged-fitness re-run with its rule pre-registered.
-That sequence is what stands between the current repository and a frozen design. Everything in it is
-either a signature, a one-line edit, or a run the grid would pay for anyway.
+**Work on first.** M07 (target string — decided 2026-12-13), then the adviser pack (A1, A2, A3, A6, A9),
+then equalisation + the database rebuild (A4), then the one staged-fitness re-run with its rule
+pre-registered. That sequence is what stands between the current repository and a frozen design.
+Everything in it is either a signature, a one-line edit, or a run the grid would pay for anyway.
 
 **Do not spend attention on yet.** λ/generations tuning, the granularity ablation, independent SVD
 ranks, metric-vs-local-error studies, and any restatement of why SVD is not SOTA. Each has an
