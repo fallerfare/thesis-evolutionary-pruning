@@ -51,6 +51,48 @@ def test_structural_invariants():
                            kv_heads=4, head_dim=16).validate_structural()
 
 
+def test_attention_pairing_requires_a_square_q_o_projection():
+    """C68: exact attention ranks need q_heads * head_dim == hidden.
+
+    Both registered geometries are square, so the condition holds by
+    construction there; the check exists for the next geometry.
+    """
+    for dims in contract.KNOWN_DIMS.values():
+        contract.require_exact_attention_pairing(dims)
+
+    # Gemma-2-2B-shaped: 8 * 256 = 2048 against a hidden width of 2304.
+    non_square = contract.ModelDims(hidden=2304, intermediate=9216, vocab=256000,
+                                    layers=26, q_heads=8, kv_heads=4, head_dim=256)
+    non_square.validate_structural()          # a legal decoder, but not buildable here
+    with pytest.raises(ValueError, match=r"q_heads \* head_dim == hidden"):
+        contract.require_exact_attention_pairing(non_square)
+
+
+def test_build_refuses_a_non_square_geometry_before_any_block_work(tmp_path, monkeypatch):
+    """The refusal must land at build start, before blocks or storage work."""
+    from evohybrid import database
+
+    non_square = contract.ModelDims(hidden=2304, intermediate=9216, vocab=256000,
+                                    layers=26, q_heads=8, kv_heads=4, head_dim=256)
+
+    class FakeAdapter:
+        def __init__(self, model, cfg):
+            self.dims = non_square
+
+        def validate(self):
+            raise AssertionError("adapter validation ran before the pairing check")
+
+        @property
+        def blocks(self):
+            raise AssertionError("blocks were discovered before the pairing check")
+
+    monkeypatch.setattr(database, "Qwen2Adapter", FakeAdapter)
+    cfg = load_config("configs/qwen15_probe.json")
+    with pytest.raises(ValueError, match=r"q_heads \* head_dim == hidden"):
+        database.build_database(cfg, str(tmp_path / "db"), model=object(), tokenizer=object(),
+                                device="cpu", log=lambda *_: None)
+
+
 def test_1p5b_config_loads_with_its_own_ladder():
     cfg = load_config("configs/qwen15_probe.json")
     assert cfg.dims == contract.QWEN25_15B

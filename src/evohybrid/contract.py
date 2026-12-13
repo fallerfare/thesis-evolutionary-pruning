@@ -363,3 +363,30 @@ def rank_for_macs(block_type: str, target_macs: int, dims: ModelDims) -> int:
     width = dims.intermediate + dims.hidden
     max_rank = (dims.intermediate * dims.hidden) // width
     return max(1, min(round(target_macs / (3 * width)), max_rank))
+
+
+def require_exact_attention_pairing(dims: ModelDims) -> None:
+    """Refuse a geometry whose attention operator switch would not be free (C68).
+
+    ``rank_for_macs`` solves the attention SVD rank from the prune rung's block
+    MACs.  With ``q_heads * head_dim == hidden`` that solution is exactly
+    ``r_k = (q_heads - k) * head_dim / 2`` — 448 - 32k at 0.5B, 768 - 64k at
+    1.5B — so the SVD entry at rung k costs exactly the prune entry and the
+    operator switch spends no budget.  A non-square q/o projection leaves a
+    rounding residual that can exceed the 0.1 % pairing gate and would silently
+    suppress operator switches at those rungs, so the build refuses instead.
+
+    Checked at build start (Chapter 3, Algorithm 3.3 step 2), not in
+    ``validate_structural``: a non-square geometry is a legal decoder and the
+    constraint belongs to this study's paired ladder, not to the architecture.
+    """
+    q_width = dims.q_heads * dims.head_dim
+    if q_width != dims.hidden:
+        raise ValueError(
+            f"attention pairing is exact only when q_heads * head_dim == hidden (C68); "
+            f"this geometry has {dims.q_heads} * {dims.head_dim} = {q_width} != "
+            f"hidden {dims.hidden}. The SVD rank is solved from the prune rung, so the "
+            f"operator switch would be approximate and could fall outside the 0.1 % "
+            f"pairing gate; a dedicated approximate-pairing build mode would be needed "
+            f"first.")
+

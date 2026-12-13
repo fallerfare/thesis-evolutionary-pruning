@@ -191,5 +191,8 @@ The per-linear prototype deviations listed in earlier revisions are closed in co
   whole-model — `max_whole_reduction` is a *whole-model* fraction, not a block-level one.
 - Every database built before this point is stale (the ladder is inside `build_hash`): rebuild
   0.5B (~16 min) and 1.5B (~27 min) before any run whose numbers are quoted.
-- C65 (one head per rung) and C67 (SVD ranks solved from the prune rungs) are unchanged; C68
-  (pairing tolerance) still has no assertion of `q_heads·head_dim == hidden` in code.
+- C65 (one head per rung) and C67 (SVD ranks solved from the prune rungs) are unchanged. C68 is
+  applied: `contract.require_exact_attention_pairing` is called at the start of
+  `database.build_database`, so a geometry with `q_heads·head_dim != hidden` is refused before any
+  block is built instead of silently degrading to approximate pairing. Both registered geometries
+  remain exact (delta 0 at every attention rung); no rebuild or hash change follows from the check.

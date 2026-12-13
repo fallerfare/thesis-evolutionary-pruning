@@ -135,7 +135,7 @@ implementation · **D** optional or scope extension · **E** already settled.
 | C63 | Delete the 3648 remainder rung | **Applied 2026-12-13** | **C** | Removed; the uniform-step rule is enforced, so a remainder rung cannot return | — |
 | C64 | Express the cap as a kept fraction, derive `min_kept_channels` | **Applied 2026-12-13** | **C** | 1504 / 2688 in the configs; validation asserts equality with `I − deepest rung` | — |
 | C66 | `min_kept_heads = kv_heads` at both geometries | **Applied 2026-12-13** | **C** | 1.5B now has 10 removable heads (was 8); validation asserts the floor | — |
-| C68 | Assert `q_heads·head_dim == hidden` for exact attention pairing | Proposed | **C** | Exactness holds *by coincidence* of both registered geometries; a future model would silently degrade to approximate pairing and lose operator switches | Add the assertion to `ModelDims.validate_structural`; 3-line change. Still open after F6 |
+| C68 | Assert `q_heads·head_dim == hidden` for exact attention pairing | **Applied 2026-12-13** | **C** | Exactness holds *by coincidence* of both registered geometries; a future model would silently degrade to approximate pairing and lose operator switches | `contract.require_exact_attention_pairing`, called at the start of `database.build_database` (Chapter 3, Algorithm 3.3 step 2). Build-time, not `validate_structural`, so a non-square decoder stays a legal `ModelDims` |
 | C69 | Envelope after F6; 40 % go/no-go | **Decided 2026-12-13 — not adopted** | **B** | Dropped as a design decision (depth consumption), not as an infeasibility; the row leaves every table and the band-repair check is not run | — |
 
 #### Evolutionary search (08)

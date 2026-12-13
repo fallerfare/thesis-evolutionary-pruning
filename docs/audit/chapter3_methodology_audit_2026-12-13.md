@@ -148,7 +148,7 @@ Status vocabulary as required. "Ch. 3" cites section numbers; the docx has no st
 | C65 | One query head per rung | §3.4.5 | COMPLIANT | — |
 | C66 | `min_kept_heads = kv_heads` | §3.4.5 (2 kept at both models) | **COMPLIANT after 2026-12-13** (1.5B now 10 removable heads; validated) | — |
 | C67 | Paired SVD ranks primary | §3.4.5 | COMPLIANT | — |
-| C68 | 0.1 % pairing gate; assert `q_heads·head_dim == hidden` | §3.4.5 gate stated; assertion absent | PARTIALLY COMPLIANT | Assertion is implementation (housekeeping) |
+| C68 | 0.1 % pairing gate; assert `q_heads·head_dim == hidden` | §3.4.5 gate stated; Algorithm 3.3 step 2 asserts it | **COMPLIANT after 2026-12-13** | — (`contract.require_exact_attention_pairing`, called at build start; no rebuild or hash change) |
 | C69 | 40 % dropped (C69) | 40 % absent; chapter says "the largest reachable reduction exceeds the 30 % budget" | **COMPLIANT, reason now recorded** | The sentence to write is *not* "arithmetically infeasible": the seven-step ceiling is 50.57 % whole-model and 40 % needs 55.22 % *block* reduction, which the maxed ladder does reach (43.88 % whole-model with attention untouched). Write: "40 % was considered and not adopted; reaching it consumes ~86 % of the MLP ladder depth at 0.5B and pins attention at its floor, leaving no allocation freedom." |
 
 ### 07 · Database and proxy
@@ -361,7 +361,7 @@ stated. Missing the environment caveat (I14) and the slow-suite gate (I08).
 **LOW**
 
 21. V16's strided-window warning absent; V19's `dense_roundoff` absent; S10's caveat partial; I08/I14
-    absent; C57 dead field; C68 assertion; "32 × 256" wording; R11's 8-class statement.
+    absent; C57 dead field; "32 × 256" wording; R11's 8-class statement.
 
 ---
 

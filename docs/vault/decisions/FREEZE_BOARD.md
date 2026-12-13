@@ -22,7 +22,6 @@ updated: 2026-12-13 16:48
 - [ ] F7 uniform level × {fixed-rule, all-OBS} + ±0.05 pp equalisation (B03, B08)
 - [ ] Housekeeping bundle: KL token count, rename `noise_floor`, strict `<`, `min_rank`, "45 runs" (V12, V19, E16, C57, B10)
 - [ ] Scrub the withdrawn claims from HANDOFF and Ch. 2–3 prose
-- [ ] Assert `q_heads·head_dim == hidden` so attention pairing stays exact (C68)
 
 
 ## In progress
@@ -38,6 +37,7 @@ updated: 2026-12-13 16:48
 
 ## Done
 
+- [x] Assert `q_heads·head_dim == hidden` so attention pairing stays exact (C68) — applied 2026-12-13 at build start
 - [x] F1 cross-type budget mutation; attention/MLP split reported as searched (E11, R10) — 2026-12-12, `probe_20_cross_type_split`
 - [ ] F2 SVD completeness: SVD-Surgeon repair, or bound the (W) gap (C53, C54)
 - [x] F3 staged vs flat fitness, experiment 6.1: 24/48 blocks differ, held-out +0.0137 [0.0108, 0.0165], 3.77× cost — adopted provisionally, rule in audit §VIII (E14, D05)

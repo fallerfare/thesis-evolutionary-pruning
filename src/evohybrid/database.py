@@ -405,9 +405,12 @@ def build_database(cfg: Config, out_dir: str, *, model=None, tokenizer=None,
         model = model or load_model(cfg.model["id"], device, cfg.model["dtype"],
                                     cfg.model.get("revision"))
     adapter = Qwen2Adapter(model, cfg)
+    dims = adapter.dims
+    # C68: the attention rank is solved from the prune rung, which is exact only
+    # for a square q/o projection.  Refuse before any block is built.
+    contract.require_exact_attention_pairing(dims)
     log(adapter.validate())
     blocks = adapter.blocks
-    dims = adapter.dims
 
     store_dtype = STORE_DTYPES[cfg.build["storage"]["dtype"]]
     pred = _storage_guard(blocks, cfg, log, dims)

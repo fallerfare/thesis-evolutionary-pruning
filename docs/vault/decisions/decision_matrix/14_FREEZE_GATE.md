@@ -42,7 +42,7 @@ and §VIII. Each closure names what it does *not* establish.
 | F4 | 6.2, 256 and 512 windows, twelve module/space pairs, 96/96 Cholesky successes | the 1 % Frobenius rule is unmet at 256 (1.4–7.7 %) and 512 (0.8–5.9 %); the < 3 % error-drift rule holds for 11/12 spaces (0.19–2.33 %) and fails for `L23.o_input` (7.03 %, 4.36 % at 512) | the adviser's signature; the alternative "3 % **or** 5e-3 absolute" rule was **not** adopted (invented after seeing the failure) |
 | F5 | 6.3, four configurations × three protocols, plus a production-path check | prefix is 6.8 % of the stream; PPL understated 4–8 %; KL bias flips sign with the allocation; arm gap understated 17–27 %; paired interval 3.7× wider. Code decoupled (`test_seq_len`), database v3 stores the 146 × 2,048 split, production `evaluate_test` verified (dense 13.076, staged 0.37150 / 18.481) | the adviser's signature on the protocol sentence |
 | G6 | 6.5, 128 × 512 vs 32 × 2,048 at matched 65,536 tokens | residuals 2.8–15.5 % apart (always lower at 2,048), MLP group sets 18–29 % apart; doubling drift mixed (0.29–9.45 % vs 1.20–7.52 %), worse for the one failing space | whether the difference is length or text — the arms sample different windows, and holding both fixed would need fake 2,048-token sequences |
-| F6 | applied 2026-12-13 — configs, validation and docs; no model run | seven-step ladder (480 / 896, deepest 3360 / 6272, kept 1504 / 2688), derived `min_kept_channels`, `min_kept_heads = kv_heads = 2`, 40 % dropped; envelopes 50.57 % / 59.56 %; predicted payloads 3.79 / 13.47 GB; 82 tests pass, 16 skipped | **no rebuild was run**, so no database yet carries the new `build_hash` and every pre-2026-12-13 measurement stays ladder-stale; nothing here measures quality at any rung; C68's `q_heads·head_dim == hidden` assertion is still not in code |
+| F6 | applied 2026-12-13 — configs, validation and docs; no model run | seven-step ladder (480 / 896, deepest 3360 / 6272, kept 1504 / 2688), derived `min_kept_channels`, `min_kept_heads = kv_heads = 2`, 40 % dropped; envelopes 50.57 % / 59.56 %; predicted payloads 3.79 / 13.47 GB; 82 tests passed at F6, 16 skipped | **no rebuild was run**, so no database yet carries the new `build_hash` and every pre-2026-12-13 measurement stays ladder-stale; nothing here measures quality at any rung; C68's `q_heads·head_dim == hidden` assertion landed separately at build start (2026-12-13, `require_exact_attention_pairing`; no rebuild needed) |
 
 ## 2. Not blocking the freeze, but required before the grid
 
@@ -100,7 +100,7 @@ Two honest qualifiers on that closure:
 | Wire or delete `ladder.svd.min_rank` | C57 |
 | One budget string in Ch. 1 / Ch. 3 / `CONTRACT` | M07 |
 | State 45 runs, not 42 or 55 (three static arms, not two) | B10 |
-| Assert `q_heads·head_dim == hidden` for exact attention pairing | C68 |
+| Assert `q_heads·head_dim == hidden` for exact attention pairing — **applied 2026-12-13 at build start** | C68 |
 
 ## 5. Withdrawn claims and numbers (never quote these)
 

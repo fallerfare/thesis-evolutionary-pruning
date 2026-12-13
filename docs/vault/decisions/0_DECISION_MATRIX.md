@@ -82,7 +82,7 @@ in its section file.
 | C52 | Documented √Σ factor split vs code's `UΣ` | Proposed | OWN-E | no |
 | C53 | SVD is SVD-LLM's (W) ablation while OBS is full strength | **Decided** (2026-12-12) | no training-free step is missing: `H̃ = I` ⇒ `δσ_S = 0` | no |
 | C57 | `ladder.svd.min_rank` is a dead field | Open (trivial) | ENG | no |
-| C68 | Assert `q_heads·head_dim == hidden` for exact pairing | Proposed | OWN-E + ENG | no |
+| C68 | Assert `q_heads·head_dim == hidden` for exact pairing | **Applied 2026-12-13** — build start (`require_exact_attention_pairing`) | OWN-E + ENG | no |
 | E06 | 200 generations needs a convergence curve | **Needs experiment** | OWN (inherited) | grid cost |
 | E07 | λ = 16 needs evidence, not inheritance | **Needs experiment** | LIT-A (practice) | grid cost |
 | E08 | `patience=40` is a cost guard, not a convergence criterion | **Open** | OWN | claims |
