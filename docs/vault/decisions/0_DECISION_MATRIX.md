@@ -110,13 +110,17 @@ in its section file.
 | B09 | DP-over-local-errors baseline | Proposed | LIT-B | no |
 | B10 | 45 runs, not 42 or 55 (three static arms, not two); static arms 1 seed | **Decided** (count); 63-run equalisation Proposed | OWN-E | no |
 | A06 | Granularity ablation (5 % vs 10 % step) | Proposed | OWN-E | no |
-| A06b | Independent-rank SVD ablation | Proposed | OWN-E | no |
 | I08 | Slow suite mandatory before the grid | Decided | OWN-E | no |
 
 **Closed 2026-12-13 by F6 (ladder values applied and validated):** C61 (step 480 / 896),
 C62 (seven steps, 30 % retention), C63 (no remainder rung), C64 (derived `min_kept_channels`),
 C66 (`min_kept_heads = kv_heads`), C69 (40 % dropped). The rebuild that gives them a `build_hash`
 is still outstanding, which is why no pre-2026-12-13 number can be quoted against them.
+
+**Archived 2026-12-13:** A06b (independent SVD ranks) is *optional, not run* — freeze-board card G4 moved
+to the Archive column and the row left this table. C67 keeps paired ranks as the primary rule and is
+unaffected; pairing's cost therefore stays an estimate (`probe_23` step-size equality, one rank step
+≈9e-5 nats/token against a fitness SE of 4.3e-3), not a measurement.
 
 ---
 

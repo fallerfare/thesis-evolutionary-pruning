@@ -10,7 +10,6 @@ updated: 2026-12-13 16:48
 - [ ] Rebuild both databases to the new `build_hash` (F6 configs are applied; every database built before 2026-12-13 is ladder-stale)
 - [ ] G1 DP-over-local-errors baseline, no model in the loop (B09)
 - [ ] G2 convergence curve per arm: λ, 200 generations, patience (E06–E08)
-- [ ] G4 independent-rank SVD ablation, SVD-only arm (A06b, C67)
 - [ ] G5 granularity ablation: 5 % vs 10 % MLP step (A06)
 - [ ] G7 KL-backed confirmation of the cross-type split: 20 gens, λ=16, alone on the GPU (E11, R10)
 - [ ] Re-run 6.1 at seeds 0–2 on current (post-E11) code, both arms (E14, D05)
@@ -52,6 +51,7 @@ updated: 2026-12-13 16:48
 
 ## Archive
 
+- [ ] G4 independent-rank SVD ablation, SVD-only arm (A06b, C67) — archived 2026-12-13 as optional, not run; C67 unchanged
 
 
 
