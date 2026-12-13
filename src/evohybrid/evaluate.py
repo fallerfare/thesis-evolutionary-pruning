@@ -45,14 +45,23 @@ def evaluate_test(model, compressor, entries: Sequence, ids: torch.Tensor, *, db
         logits_d = model(input_ids=b, use_cache=False).logits.float()
         compressor.apply(entries, db)
         logits_c = model(input_ids=b, use_cache=False).logits.float()
-        kl_sum += F.kl_div(F.log_softmax(logits_c, dim=-1),
-                           F.log_softmax(logits_d, dim=-1),
+        # KL is summed over exactly the positions PPL is scored on: the last
+        # logit of a window has no next token, so ``logits[:, :-1]`` against
+        # ``tokens[:, 1:]`` is the same T-1 predictions cross_entropy uses.
+        # Summing over all T positions and dividing by T-1 (the earlier version)
+        # overstated KL by T/(T-1) — 0.2 % at 512 tokens, 0.05 % at 2,048 (V12).
+        kl_sum += F.kl_div(F.log_softmax(logits_c[:, :-1], dim=-1),
+                           F.log_softmax(logits_d[:, :-1], dim=-1),
                            reduction="sum", log_target=True).item()
         nll_c += F.cross_entropy(logits_c[:, :-1].reshape(-1, logits_c.shape[-1]),
                                  b[:, 1:].reshape(-1), reduction="sum").item()
         nll_d += F.cross_entropy(logits_d[:, :-1].reshape(-1, logits_d.shape[-1]),
                                  b[:, 1:].reshape(-1), reduction="sum").item()
-        n_tok += int(b[:, 1:].numel())
+        n_kl = int(logits_c[:, :-1].numel() // logits_c.shape[-1])
+        n_ppl = int(b[:, 1:].numel())
+        if n_kl != n_ppl:  # V12: the two metrics must see the same token count
+            raise AssertionError(f"KL scored {n_kl} tokens, PPL {n_ppl}")
+        n_tok += n_kl
         del logits_d, logits_c
     return {
         "kl": kl_sum / max(n_tok, 1),

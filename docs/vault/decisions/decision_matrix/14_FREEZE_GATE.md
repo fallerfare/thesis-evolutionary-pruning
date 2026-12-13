@@ -95,15 +95,18 @@ asked three decisions, five signatures and one commit; D10 was withdrawn before 
 
 ## 4. Housekeeping that costs minutes and buys credibility
 
-| Item | Decision IDs |
-|---|---|
-| Divide KL by the count it sums over; assert `n_kl_tokens == n_ppl_tokens` | V12 |
-| Rename `noise_floor` → `dense_roundoff` (it is 6.5e-6 of float round-off, not sampling error) | V19, `methodology_audit` §M4 |
-| Strict `<` in the elitism comparison | E16 |
-| Wire or delete `ladder.svd.min_rank` | C57 |
-| One budget string in Ch. 1 / Ch. 3 / `CONTRACT` | M07 |
-| State 45 runs, not 42 or 55 (three static arms, not two) | B10 |
-| Assert `q_heads·head_dim == hidden` for exact attention pairing — **applied 2026-12-13 at build start** | C68 |
+All seven items are applied: V12, V19, E16, C57 and B10 on 2026-12-14 (source and
+`tests/test_housekeeping.py`), C68 at build start on 2026-12-13, M07 with the C69 budget string.
+
+| Item | Decision IDs | Status |
+|---|---|---|
+| Divide KL by the count it sums over; assert `n_kl_tokens == n_ppl_tokens` | V12 | Applied 2026-12-14: KL sums over `logits[:, :-1]`, the same T−1 predictions PPL uses, and the per-batch token counts are asserted equal. Test KL moves by −T/(T−1) relative to any figure written before this commit (0.2 % at 512, 0.05 % at 2,048) |
+| Rename `noise_floor` → `dense_roundoff` (it is 6.5e-6 of float round-off, not sampling error) | V19, `methodology_audit` §M4 | Applied 2026-12-14 in `KLFitness`, `algorithm`, `baselines`, `experiments`, `staged_run`, the probe and the study guide. Result JSONs written before this commit carry `noise_floor` / `test.dense_noise_floor`; the field is the same number under the new name |
+| Strict `<` in the elitism comparison | E16 | Applied 2026-12-14: `evolve` and `evolve_staged` accept a child only if `f_child < f_parent − 1e-12`, matching Algorithm 3.5; the `improved` and `screen_would_accept` record fields use the same rule |
+| Wire or delete `ladder.svd.min_rank` | C57 | Wired 2026-12-14: `Config.svd_ranks` floors every solved rank at `min_rank`, `contract.svd_max_rank` bounds it, and a floor above capacity is a validation error. The floor never binds at the registered ladders (rung 1 solves to 416 / 682), so no stored tensor and no `build_hash` changes |
+| One budget string in Ch. 1 / Ch. 3 / `CONTRACT` | M07 | Applied 2026-12-13 with C69 |
+| State 45 runs, not 42 or 55 (three static arms, not two) | B10 | Applied 2026-12-14: Ch. 3 §3.6.2 now says 36 search runs + 9 constructed allocations = 45 (it read 12 and 48), and Table 3.11 already carried 45 |
+| Assert `q_heads·head_dim == hidden` for exact attention pairing | C68 | Applied 2026-12-13 at build start |
 
 ## 5. Withdrawn claims and numbers (never quote these)
 

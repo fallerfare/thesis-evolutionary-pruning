@@ -68,7 +68,7 @@ def main(argv=None):
                            batch_size=int(cfg.search["fitness"]["batch_size"]),
                            cache_device=args.cache_device or cfg.search["fitness"]["cache_device"],
                            cache_dtype=cfg.search["fitness"]["cache_dtype"])
-    print(f"fitness noise floor {fitness.noise_floor:.3e}")
+    print(f"fitness dense round-off {fitness.dense_roundoff:.3e}")
 
     summary = []
     for arm in arms:

@@ -189,10 +189,10 @@ def main(argv=None) -> int:
                                 cache_device=cfg.search["fitness"]["cache_device"],
                                 cache_dtype=cfg.search["fitness"]["cache_dtype"],
                                 cache=cached, chunk_tokens=args.chunk_tokens,
-                                noise_floor=(fns[0].noise_floor if fns else None)))
+                                dense_roundoff=(fns[0].dense_roundoff if fns else None)))
         print(f"  stage {s['name']:8s} ready ({'cached' if cached else 'streamed'}) "
               f"[{time.time() - t:.1f}s]", flush=True)
-    print(f"fitness noise floor {fns[0].noise_floor:.3e} (8,192-token sample)", flush=True)
+    print(f"fitness dense round-off {fns[0].dense_roundoff:.3e} (8,192-token sample)", flush=True)
 
     problem = algorithm.build_problem(cfg, db, float(args.target), "hybrid")
     init, init_meta = problem.start_chromosome(np.random.default_rng([seed, 0x1F17]), fns[0])
@@ -224,7 +224,7 @@ def main(argv=None) -> int:
         "test_windows": blocks["test_windows"],
         "calibration_checksums": blocks["checksums"],
         "n_fitness_stored": int(args.n_fitness),
-        "noise_floor": fns[0].noise_floor,
+        "dense_roundoff": fns[0].dense_roundoff,
         "versions": ev.versions(),
     }
 

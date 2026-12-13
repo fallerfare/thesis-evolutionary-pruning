@@ -70,7 +70,7 @@ def main(argv=None) -> None:
                            batch_size=int(cfg.search["fitness"]["batch_size"]),
                            cache_device=cfg.search["fitness"]["cache_device"],
                            cache_dtype=cfg.search["fitness"]["cache_dtype"])
-    print(f"fitness noise floor {fitness.noise_floor:.3e}  ({n} x {L} fitness split)")
+    print(f"fitness dense round-off {fitness.dense_roundoff:.3e}  ({n} x {L} fitness split)")
 
     problem = algorithm.SearchProblem(db.blocks, db, target,
                                       float(cfg.search["budget_band_delta"]),

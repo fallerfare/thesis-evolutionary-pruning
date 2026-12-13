@@ -54,7 +54,7 @@ plain reasoning, named as such. That is what a methodology freeze requires: no "
 | OBS operator | [04](decision_matrix/04_OPERATOR_OBS.md) | **yes** | forward-path reading (C44, wording only) |
 | SVD operator | [05](decision_matrix/05_OPERATOR_SVD.md) | **yes** | C53 closed 2026-12-12: under `G = I` no training-free repair exists to add |
 | Candidate ladder | [06](decision_matrix/06_CANDIDATE_LADDER.md) | **yes** | values applied and validated 2026-12-13 (F6); databases stale pending rebuild |
-| Database and proxy | [07](decision_matrix/07_DATABASE_AND_PROXY.md) | **yes** | `min_rank` dead field (C57, trivial) |
+| Database and proxy | [07](decision_matrix/07_DATABASE_AND_PROXY.md) | **yes** | — (`min_rank` wired, C57, 2026-12-14) |
 | Evolutionary search | [08](decision_matrix/08_SEARCH.md) | yes, modulo intensity | λ/generations unvalidated (E06/E07); mutation intensity (E12) declared but untuned; staged fitness (E14) Supported via F3, multi-seed confirmation pending |
 | Data splits and sampling | [09](decision_matrix/09_DATA_SPLITS_AND_SAMPLING.md) | partly | calibration-criterion wording and test protocol (signatures); `diag` retired by C80 |
 | Evaluation | [10](decision_matrix/10_EVALUATION.md) | **no** | test coverage/context (V13/D07) |
@@ -81,14 +81,14 @@ in its section file.
 | C44 | Attention forward path is adapted, not stock HF | Decided (adviser 2026-12-13) | LIT-B + OWN | wording |
 | C52 | Documented √Σ factor split vs code's `UΣ` | Proposed | OWN-E | no |
 | C53 | SVD is SVD-LLM's (W) ablation while OBS is full strength | **Decided** (2026-12-12) | no training-free step is missing: `H̃ = I` ⇒ `δσ_S = 0` | no |
-| C57 | `ladder.svd.min_rank` is a dead field | Open (trivial) | ENG | no |
+| C57 | `ladder.svd.min_rank` is a dead field | **Applied 2026-12-14** — wired as a rank floor in `Config.svd_ranks`; no rebuild | ENG | no |
 | C68 | Assert `q_heads·head_dim == hidden` for exact pairing | **Applied 2026-12-13** — build start (`require_exact_attention_pairing`) | OWN-E + ENG | no |
 | E06 | 200 generations needs a convergence curve | **Needs experiment** | OWN (inherited) | grid cost |
 | E07 | λ = 16 needs evidence, not inheritance | **Needs experiment** | LIT-A (practice) | grid cost |
 | E08 | `patience=40` is a cost guard, not a convergence criterion | **Open** | OWN | claims |
 | E10 | Random initial parent ×3 restarts (in code; changes `search_hash`) | Decided (adviser 2026-12-13) | OWN-E | wording |
 | E11 | Cross-type budget mutation | **Decided** (implemented 2026-12-12; KL-backed confirmation G7) | OWN | no |
-| E16 | Strict `<` in elitism | Proposed (trivial) | OWN | no |
+| E16 | Strict `<` in elitism | **Applied 2026-12-14** — `< f_parent − 1e-12` in `evolve` and `evolve_staged` | OWN | no |
 | D02 | Calibration 128 → 256 windows | Decided (2026-12-13), lands with the rebuild | OWN-E | rebuild |
 | D07 | Test context 512 → 2,048 | Decided (adviser 2026-12-13) | OWN-E | **yes** |
 | D11 | 1 % Frobenius rule → error-drift rule | Decided (adviser 2026-12-13) | OWN-E | **yes** |
@@ -98,7 +98,7 @@ in its section file.
 | D15 | Decouple calibration/fitness/test contexts in the config | Proposed | ENG | **yes** (enables D07) |
 | V05/V06 | Zero-shot subset and its approval | Decided (adviser 2026-12-13) | LIT-B | scope |
 | V09 | Latency/throughput as supporting metrics | **Adviser-gated** | ENG | scope |
-| V12 | KL divided by the count it sums over | Proposed (trivial) | OWN-E | no |
+| V12 | KL divided by the count it sums over | **Applied 2026-12-14** — summed over the T−1 scored positions, asserted equal to PPL's count | OWN-E | no |
 | V13 | Test coverage: 6.8 % prefix → whole stream | Decided (adviser 2026-12-13) | OWN-E | **yes** |
 | V15 | State the detection floor (~0.01 KL invisible to marginal CIs) | Proposed | OWN-E | claims |
 | V16 | PPL protocol statement (context, window placement) | Proposed | OWN-E | claims |
@@ -161,7 +161,8 @@ IDs are permanent. A retired row keeps its ID with status *Withdraw*; a replacem
    (three hashes, per-run JSON, deterministic builds).
 2. **What is not.** The SVD operator is the weak side of the comparison; the "uniform" baseline is still
    neither uniform nor neutral (F7 open, with the realised-MAC equaliser unimplemented); the databases are
-   all ladder-stale pending the v4 rebuild; and C52, E16 and V12 are decided-but-unimplemented in the code.
+   all ladder-stale pending the v4 rebuild; and C52 is decided-but-unimplemented in the code (E16, V12, V19
+   and C57 landed on 2026-12-14).
    (The search *can* move budget between attention and MLP — E11 closed 2026-12-12 — and its staged fitness
    is adopted; what remains unvalidated is the mutation intensity and the multi-seed confirmation of 6.1.)
 3. **What must happen before the proposal.** One blocking item in
@@ -179,3 +180,4 @@ IDs are permanent. A retired row keeps its ID with status *Withdraw*; a replacem
 | 2026-12-13 | 3 (amended) | **Adviser pack accepted**: R07/R08, S02, V05/V06, M07+C61–C66, E10, C44, D11/D12, V13/D07, D02. D10 withdrawn (the `diag` split was retired by C80). Item-by-item record: `ADVISER_PACK.md` §7 |
 | 2026-12-12 | 3 (amended) | E11 implemented and closed, R10 closed, F1 closed: cross-type budget mutation + attention/MLP split reporting; `search.p_cross_type` added, so `search_hash` changed. G7 (KL-backed confirmation) added to the freeze gate |
 | 2026-12-13 | 3 (amended 2) | F6 applied (ladder values + validation), M07/C69 decided, C68 applied; 42 → 45 runs; B09 withdrawn; A06b archived; **C80 retired the `diag` split** (D10 retired). Open-row table reconciled: E14/D05/D13 moved to *closed*, M07 to *decided — signature only*, D08/D10 rewritten for three splits |
+| 2026-12-14 | 3 (amended 3) | **Housekeeping bundle applied**: V12 (KL divided by the count it sums over), V19 (`noise_floor` → `dense_roundoff`), E16 (strict elitism at 1e-12), C57 (`min_rank` wired as a rank floor); B10's last prose defect closed in Ch. 3 §3.6.2 (12 → 9 allocations, 48 → 45 configurations). Tests in `tests/test_housekeeping.py`; no database rebuild |

@@ -35,6 +35,15 @@ the compensation ablation, sequential prune-then-SVD, and deployed latency measu
 > dropped). The 3.951 GB probe database described above was built on the *old* ladder and is therefore
 > stale — predicted payload is now 3.79 GB (0.5B) / 13.47 GB (1.5B), envelopes 50.57 % / 59.56 %.
 > Nothing in this file measured after 2026-12-13 should be read without that rebuild.
+>
+> **Update 2026-12-14 (housekeeping bundle, V12/V19/E16/C57/B10):** test KL is now summed over the
+> same T−1 positions PPL scores and divided by that count (values written earlier carry the old
+> T/(T−1) overstatement: +0.2 % at 512, +0.05 % at 2,048); the fitness attribute and every result
+> JSON key named `noise_floor` / `test.dense_noise_floor` are now `dense_roundoff`; elitism is strict
+> at a 1e-12 margin in both `evolve` and `evolve_staged` (trajectories recorded earlier used `<=`);
+> `ladder.svd.min_rank` is now read as a rank floor (it does not bind, so no database is stale from
+> this); and Chapter 3 §3.6.2 states 45 configurations. Tests: `tests/test_housekeeping.py`.
+> No database, config or `build_hash` changed — the rebuild is still the F6 one.
 
 ## Audit C1 fix (2026-12-10)
 

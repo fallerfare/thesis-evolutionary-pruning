@@ -605,7 +605,7 @@ class KLFitness:
     def __init__(self, model: nn.Module, compressor: Qwen2BlockCompressor, db,
                  ids: torch.Tensor, batch_size: int = 4, cache_device: str | None = None,
                  cache_dtype: str = "float16", cache: bool = True,
-                 chunk_tokens: int = 8192, noise_floor: float | None = None):
+                 chunk_tokens: int = 8192, dense_roundoff: float | None = None):
         self.model, self.compressor, self.db = model, compressor, db
         self.device = next(model.parameters()).device
         self.ids = ids.long()
@@ -627,12 +627,16 @@ class KLFitness:
                     lp = F.log_softmax(self.model(input_ids=b, use_cache=False).logits, dim=-1,
                                        dtype=torch.float32)
                     self.ref.append(lp.to(self.cache_dtype).to(cache_device))
-            self.noise_floor = self._kl()
+            # V19: this is float round-off of the dense-vs-dense KL that should
+            # be 0 — ~6.5e-6 here, against a paired bootstrap SE ~700x larger.
+            # It is not a statistical "noise floor" and must not be quoted as one.
+            self.dense_roundoff = self._kl()
         else:
             # Dense-vs-dense KL is 0 by construction; a streamed object cannot
             # measure it without two extra forwards, so the caller passes the
             # value from the cached object on the same model and token split.
-            self.noise_floor = float(noise_floor) if noise_floor is not None else float("nan")
+            self.dense_roundoff = (float(dense_roundoff) if dense_roundoff is not None
+                                   else float("nan"))
 
     def _batches_of(self, ids: torch.Tensor):
         for i in range(0, ids.shape[0], self.bs):

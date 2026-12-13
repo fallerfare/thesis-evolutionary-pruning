@@ -35,7 +35,7 @@ def _row(problem: SearchProblem, ch, label: str, fitness, model, compressor, db,
                                or label.startswith("uniform")) else
                           (1 + int(cfg.search["lambda"]) * int(cfg.search["generations"])),
         "kl_fitness": float(fitness(entries)) if fitness is not None and label != "dense" else
-                      (float(fitness.noise_floor) if fitness is not None else None),
+                      (float(fitness.dense_roundoff) if fitness is not None else None),
     }
     if evaluate_test:
         out["test"] = ev.evaluate_test(model, compressor, entries, splits["test"], db=db,

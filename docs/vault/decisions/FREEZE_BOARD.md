@@ -1,7 +1,7 @@
 ---
 
 kanban-plugin: board
-updated: 2026-12-13 16:48
+updated: 2026-12-14 10:05
 
 ---
 
@@ -29,7 +29,6 @@ updated: 2026-12-13 16:48
 
 ## In progress
 
-- [ ] Housekeeping bundle: KL token count, rename `noise_floor`, strict `<`, `min_rank`, "45 runs" (V12, V19, E16, C57, B10)
 - [ ] F7 uniform level × {fixed-rule, all-OBS} + ±0.05 pp equalisation (B03, B08)
 
 
@@ -42,6 +41,7 @@ updated: 2026-12-13 16:48
 
 - [x] Adviser pack resolved — all items accepted 2026-12-13 (3 decisions, 5 signatures, 1 commit; D10 withdrawn as retired by C80), record in `ADVISER_PACK` §7
 - [x] One budget string everywhere: 10/20/30, 40 % dropped — applied 2026-12-13 (M07, C69)
+- [x] Housekeeping bundle: KL token count, rename `noise_floor` → `dense_roundoff`, strict elitism at 1e-12, wire `min_rank`, "45 runs" (V12, V19, E16, C57, B10) — applied 2026-12-14; tests in `tests/test_housekeeping.py`, chapter run count 12 → 9 allocations / 48 → 45
 - [x] Assert `q_heads·head_dim == hidden` so attention pairing stays exact (C68) — applied 2026-12-13 at build start
 - [x] F1 cross-type budget mutation; attention/MLP split reported as searched (E11, R10) — 2026-12-12, `probe_20_cross_type_split`
 - [ ] F2 SVD completeness: SVD-Surgeon repair, or bound the (W) gap (C53, C54)

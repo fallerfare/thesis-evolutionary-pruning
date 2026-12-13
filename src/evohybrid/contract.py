@@ -357,18 +357,25 @@ def max_whole_reduction(attention_rung_reduction: float, mlp_rung_reduction: flo
     return saved / dims.whole_model
 
 
+def svd_max_rank(block_type: str, dims: ModelDims) -> int:
+    """Largest rank whose factorized block is no more expensive than the dense one."""
+    if block_type == "attention":
+        width = dims.hidden + dims.q_heads * dims.head_dim
+        return (dims.hidden * dims.q_heads * dims.head_dim) // width
+    width = dims.intermediate + dims.hidden
+    return (dims.intermediate * dims.hidden) // width
+
+
 def rank_for_macs(block_type: str, target_macs: int, dims: ModelDims) -> int:
     """Rank whose SVD block cost is nearest to `target_macs`."""
     fixed = dims.k_macs + dims.v_macs
+    max_rank = svd_max_rank(block_type, dims)
     if block_type == "attention":
         if target_macs < fixed:
             raise ValueError("attention SVD cost cannot be below the dense k/v cost")
         width = dims.hidden + dims.q_heads * dims.head_dim
-        # rank at which the two factorized matmuls cost exactly the dense one
-        max_rank = (dims.hidden * dims.q_heads * dims.head_dim) // width
         return max(1, min(round((target_macs - fixed) / (2 * width)), max_rank))
     width = dims.intermediate + dims.hidden
-    max_rank = (dims.intermediate * dims.hidden) // width
     return max(1, min(round(target_macs / (3 * width)), max_rank))
 
 

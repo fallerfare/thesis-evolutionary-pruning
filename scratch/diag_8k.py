@@ -22,7 +22,7 @@ fit = qm.KLFitness(model, comp, db, splits["fitness"][:n, :L],
                    batch_size=int(cfg.search["fitness"]["batch_size"]),
                    cache_device=cfg.search["fitness"]["cache_device"],
                    cache_dtype=cfg.search["fitness"]["cache_dtype"])
-print(f"build {time.perf_counter()-t0:.1f}s noise {fit.noise_floor:.2e} | "
+print(f"build {time.perf_counter()-t0:.1f}s round-off {fit.dense_roundoff:.2e} | "
       f"alloc {torch.cuda.memory_allocated()/2**30:.2f} reserved "
       f"{torch.cuda.memory_reserved()/2**30:.2f} GB", flush=True)
 

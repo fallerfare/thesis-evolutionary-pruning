@@ -606,10 +606,12 @@ def evolve(problem: SearchProblem, fitness_fn: FitnessFn, *, generations: int = 
             kids.append(child)
         kid_fits = [fit(c) for c in kids]
         j = int(np.argmin(kid_fits))
-        if kid_fits[j] <= parent_fit:
-            improved = kid_fits[j] < parent_fit - 1e-12
+        # E16: strict elitism with the 1e-12 margin (Chapter 3, Algorithm 3.5).
+        # With "<=" a child equal within round-off replaces the parent and the walk
+        # diffuses along a plateau; the parent is otherwise retained.
+        if kid_fits[j] < parent_fit - 1e-12:
             parent, parent_fit = kids[j], kid_fits[j]
-            stale = 0 if improved else stale + 1
+            stale = 0
         else:
             stale += 1
         history.append(parent_fit)
@@ -638,7 +640,7 @@ def evolve_staged(problem: SearchProblem, stages: Sequence[FitnessFn], survivors
     candidates are kept out of stage ``k`` (so ``len(survivors) ==
     len(stages) - 1`` and the last stage only needs its winner).  The final
     stage holds the parent-versus-finalist comparison.  Mutation, budget
-    feasibility and the accept rule (``kid <= parent``) are identical to
+    feasibility and the accept rule (``kid < parent - 1e-12``) are identical to
     :func:`evolve`, so a one-stage schedule reproduces it exactly.
 
     Every stage keeps its own cache keyed by chromosome, so a chromosome
@@ -704,23 +706,24 @@ def evolve_staged(problem: SearchProblem, stages: Sequence[FitnessFn], survivors
         parent_screen = caches[0].get(parent.key())
         finalist_screen = caches[0].get(kids[finalist].key())
         prev_fit = parent_fit
-        accepted = fin_fit <= prev_fit
+        # E16: the same strict 1e-12 margin as `evolve`, so a one-stage schedule
+        # still reproduces the flat search exactly.
+        accepted = fin_fit < prev_fit - 1e-12
         if accepted:
-            improved = fin_fit < prev_fit - 1e-12
             parent, parent_fit = kids[finalist], fin_fit
-            stale = 0 if improved else stale + 1
+            stale = 0
         else:
             stale += 1
         history.append(parent_fit)
         records.append({"generation": gen, "stages": stage_rows,
                         "finalist": int(finalist), "finalist_fitness": fin_fit,
                         "parent_fitness": prev_fit, "accepted": bool(accepted),
-                        "improved": bool(accepted and improved), "stale": stale,
+                        "improved": bool(accepted), "stale": stale,
                         "finalist_fitness_screen": finalist_screen,
                         "parent_fitness_screen": parent_screen,
                         "screen_would_accept": (None if parent_screen is None
                                                 or finalist_screen is None
-                                                else bool(finalist_screen <= parent_screen))})
+                                                else bool(finalist_screen < parent_screen - 1e-12))})
         if log_every and (gen == 1 or gen % log_every == 0):
             print(f"  gen {gen:3d}  fitness {parent_fit:.5f}  "
                   f"({sum(n_evals)} evals {n_evals}, {time.time() - t0:.0f}s)", flush=True)
@@ -937,7 +940,7 @@ def run(cfg, db, target: float, strategy: str, seed: int = 0, *,
             "fixed_rule" if strategy in {"fixed_rule", "fixed_operator"}
             else strategy.split("_", 1)[1] if strategy.startswith("uniform_")
             else problem.operator_rule),
-        "noise_floor": getattr(fitness, "noise_floor", None),
+        "dense_roundoff": getattr(fitness, "dense_roundoff", None),
         "versions": ev.versions(),
     }
     if holder is not None:
@@ -1007,7 +1010,7 @@ def main(argv=None):
                            batch_size=int(cfg.search["fitness"]["batch_size"]),
                            cache_device=args.cache_device or cfg.search["fitness"]["cache_device"],
                            cache_dtype=cfg.search["fitness"]["cache_dtype"])
-    print(f"fitness noise floor {fitness.noise_floor:.3e}")
+    print(f"fitness dense round-off {fitness.dense_roundoff:.3e}")
 
     holder = {"problem": None}
     def checkpoint(gen, parent, parent_fit, history):
@@ -1037,7 +1040,7 @@ def main(argv=None):
         out["test"] = ev.evaluate_test(model, compressor, problem.entries(res.best), splits["test"],
                                        db=db, context_len=int(cfg.evaluation["test"]["context_len"]),
                                        batch_size=int(cfg.evaluation["test"]["batch_size"]))
-        out["test"]["dense_noise_floor"] = fitness.noise_floor
+        out["test"]["dense_roundoff"] = fitness.dense_roundoff
         out["test_kl"] = out["test"]["kl"]
         out["test_perplexity"] = out["test"]["ppl"]
         out["dense_perplexity"] = out["test"]["dense_ppl"]

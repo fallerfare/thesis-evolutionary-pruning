@@ -161,16 +161,31 @@ class Config:
         mlp_saved = self.mlp_rungs[-1] / dims.intermediate
         return contract.max_whole_reduction(attn_saved, mlp_saved, dims)
 
+    @property
+    def svd_min_rank(self) -> int:
+        """Floor on every solved SVD rank, from `build.ladder.svd.min_rank` (C57).
+
+        The field is read here and nowhere else, so it is a real constraint rather
+        than a validated decoration.  It never binds at the registered ladders —
+        rung 1 solves to 416 (attention, 0.5B) and 682 (MLP), far above 8, and the
+        deepest attention rung solves to 64 — so reading it changes no stored
+        tensor and no `build_hash` for the configs on disk.
+        """
+        return int(self.build["ladder"]["svd"].get("min_rank", 1))
+
     def svd_ranks(self, block_type: str,
                   dims: contract.ModelDims | None = None) -> List[int | None]:
         """Rank per prune rung, solved from the prune rung's actual block MACs."""
         dims = dims or self.dims
+        if dims is None:  # pragma: no cover - __post_init__ resolves the geometry
+            raise ConfigError("model geometry is unresolved")
         rungs = self.attention_rungs if block_type == "attention" else self.mlp_rungs
+        floor = self.svd_min_rank
         out: List[int | None] = [None]  # rung 0 is dense
         for removed in rungs[1:]:
             target = (contract.attention_prune_macs(removed, dims) if block_type == "attention"
                       else contract.mlp_prune_macs(removed, dims))
-            out.append(contract.rank_for_macs(block_type, target, dims))
+            out.append(max(contract.rank_for_macs(block_type, target, dims), floor))
         return out
 
 
@@ -196,6 +211,8 @@ def load_config(source: str | Path | Dict[str, Any],
 
 def validate_config(cfg: Config, dims: contract.ModelDims | None = None) -> None:
     dims = dims or cfg.dims
+    if dims is None:  # pragma: no cover - Config.__post_init__ resolves the geometry
+        raise ConfigError("model geometry is unresolved")
     raw = cfg.raw
     problems: List[str] = []
 
@@ -317,7 +334,15 @@ def validate_config(cfg: Config, dims: contract.ModelDims | None = None) -> None
 
     need(svd.get("rank_rule") == "match_prune_rung_macs",
          "ladder.svd.rank_rule must be 'match_prune_rung_macs'")
-    need(int(svd.get("min_rank", 0)) >= 1, "ladder.svd.min_rank must be >= 1")
+    min_rank = int(svd.get("min_rank", 1))
+    need(min_rank >= 1, "ladder.svd.min_rank must be >= 1")
+    # C57: the field is a floor on every solved rank, and a floor above the rank at
+    # which the factorized block stops saving MACs would build a bigger SVD entry
+    # than the dense block it replaces.
+    for block_type in ("attention", "mlp"):
+        cap = contract.svd_max_rank(block_type, dims)
+        need(min_rank <= cap,
+             f"ladder.svd.min_rank must be <= the {block_type} SVD capacity ({cap})")
     scope = svd.get("scope") or {}
     need(tuple(scope.get("attention") or ()) == ATTENTION_MATRICES,
          f"ladder.svd.scope.attention must be {list(ATTENTION_MATRICES)}")
