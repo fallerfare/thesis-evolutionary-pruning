@@ -29,7 +29,8 @@ updated: 2026-12-14 10:05
 
 ## In progress
 
-- [ ] F7 uniform level × {fixed-rule, all-OBS} + ±0.05 pp equalisation (B03, B08)
+- [ ] F7a uniform arm: shared-level initialization + budget repair, three instances at one nominal allocation, recorded fields fixed, rule named (B03, E13)
+- [ ] F7b arm matching: realised MACs vs the target midpoint at ±0.05 pp, deterministic fitness-blind single-block adjustment, unmatched reported, per-pair residual diagnostic (B08, M09) — `audit/f7_uniform_and_matching_2026-12-13`
 
 
 ## Blocked

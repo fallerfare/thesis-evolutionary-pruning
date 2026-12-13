@@ -50,7 +50,7 @@ plain reasoning, named as such. That is what a methodology freeze requires: no "
 |---|---|---|---|
 | Research formulation | [01](decision_matrix/01_RESEARCH_FORMULATION.md) | wording only | gap wording (R07), "jointly allocates" (R10), effect-size commitment (R04/R05) |
 | Model scope and geometry | [02](decision_matrix/02_MODEL_SCOPE_AND_GEOMETRY.md) | **yes** | 1.5B/SmolLM stay adviser-gated |
-| MAC accounting | [03](decision_matrix/03_MAC_ACCOUNTING.md) | **yes** | M07 decided; adviser signature only |
+| MAC accounting | [03](decision_matrix/03_MAC_ACCOUNTING.md) | **yes** | M07 decided; M09 decided 2026-12-13 (±0.05 pp = 2.15 head steps, 8.6 quanta); adviser signature only |
 | OBS operator | [04](decision_matrix/04_OPERATOR_OBS.md) | **yes** | forward-path reading (C44, wording only) |
 | SVD operator | [05](decision_matrix/05_OPERATOR_SVD.md) | **yes** | C53 closed 2026-12-12: under `G = I` no training-free repair exists to add |
 | Candidate ladder | [06](decision_matrix/06_CANDIDATE_LADDER.md) | **yes** | values applied and validated 2026-12-13 (F6); databases stale pending rebuild |
@@ -58,10 +58,10 @@ plain reasoning, named as such. That is what a methodology freeze requires: no "
 | Evolutionary search | [08](decision_matrix/08_SEARCH.md) | yes, modulo intensity | λ/generations unvalidated (E06/E07); mutation intensity (E12) declared but untuned; staged fitness (E14) Supported via F3, multi-seed confirmation pending |
 | Data splits and sampling | [09](decision_matrix/09_DATA_SPLITS_AND_SAMPLING.md) | partly | calibration-criterion wording and test protocol (signatures); `diag` retired by C80 |
 | Evaluation | [10](decision_matrix/10_EVALUATION.md) | **no** | test coverage/context (V13/D07) |
-| Baselines and statistics | [11](decision_matrix/11_BASELINES_AND_STATISTICS.md) | **no** | uniform arm (B03), realised-MAC equalisation (B08) |
+| Baselines and statistics | [11](decision_matrix/11_BASELINES_AND_STATISTICS.md) | **yes** | B03/B08 decided 2026-12-13 (`audit/f7_uniform_and_matching_2026-12-13`); implementation pending |
 | Ablations | [12](decision_matrix/12_ABLATIONS_AND_EXTENSIONS.md) | **yes** | scope of optional ablations |
 | Engineering and reproducibility | [13](decision_matrix/13_ENGINEERING_AND_REPRO.md) | **yes** | — |
-| Freeze gate | [14](decision_matrix/14_FREEZE_GATE.md) | — | F7 is the only blocking item (F1–F6 closed) |
+| Freeze gate | [14](decision_matrix/14_FREEZE_GATE.md) | — | F7 is the only blocking item (F1–F6 closed); its two halves are decided, implementation pending |
 | Source register | [15](decision_matrix/15_SOURCE_REGISTER.md) | — | — |
 
 ---
@@ -77,7 +77,7 @@ in its section file.
 | R10 | "Jointly allocates across attention and MLP" now licensed by E11 (closed 2026-12-12); report the split per run | Decided | OWN | no |
 | R15 | "≈30 % practical SVD limit" | **Withdraw** | UNSUPPORTED | proposal |
 | M07 | One budget string: 10/20/30 (40 % dropped 2026-12-13, C69) | Decided (adviser-accepted 2026-12-13) | OWN | signature |
-| M09 | Matched budgets need realised-MAC equalisation, not just a 0.5 pp band | **Open** | OWN | **yes** (claims) |
+| M09 | Matched budgets: realised-MAC matching to the target midpoint at ±0.05 pp (2.15 head steps, 8.6 quanta), not the 0.5 pp band | **Decided (2026-12-13)** | OWN | no (implementation) |
 | C44 | Attention forward path is adapted, not stock HF | Decided (adviser 2026-12-13) | LIT-B + OWN | wording |
 | C52 | Documented √Σ factor split vs code's `UΣ` | Proposed | OWN-E | no |
 | C53 | SVD is SVD-LLM's (W) ablation while OBS is full strength | **Decided** (2026-12-12) | no training-free step is missing: `H̃ = I` ⇒ `δσ_S = 0` | no |
@@ -89,6 +89,7 @@ in its section file.
 | E10 | Random initial parent ×3 restarts (in code; changes `search_hash`) | Decided (adviser 2026-12-13) | OWN-E | wording |
 | E11 | Cross-type budget mutation | **Decided** (implemented 2026-12-12; KL-backed confirmation G7) | OWN | no |
 | E16 | Strict `<` in elitism | **Applied 2026-12-14** — `< f_parent − 1e-12` in `evolve` and `evolve_staged` | OWN | no |
+| E13 | Unsearched arms name their operator rule in the label; `alternate` not a reportable arm | **Decided (2026-12-13, hash-visible)** | OWN-E | no |
 | D02 | Calibration 128 → 256 windows | Decided (2026-12-13), lands with the rebuild | OWN-E | rebuild |
 | D07 | Test context 512 → 2,048 | Decided (adviser 2026-12-13) | OWN-E | **yes** |
 | D11 | 1 % Frobenius rule → error-drift rule | Decided (adviser 2026-12-13) | OWN-E | **yes** |
@@ -102,8 +103,8 @@ in its section file.
 | V13 | Test coverage: 6.8 % prefix → whole stream | Decided (adviser 2026-12-13) | OWN-E | **yes** |
 | V15 | State the detection floor (~0.01 KL invisible to marginal CIs) | Proposed | OWN-E | claims |
 | V16 | PPL protocol statement (context, window placement) | Proposed | OWN-E | claims |
-| B03 | "Uniform" arm is all-SVD and repaired | **Open** | OWN-E | **yes** (table) |
-| B08 | Realised-MAC equalisation across arms | **Open** | OWN-E | **yes** |
+| B03 | Uniform arm: shared-level initialization with budget repair — one shared fraction, floor snap, deterministic repair preserving the declared rule, recorded fields printed | **Decided (2026-12-13)** | OWN-E | no (implementation) |
+| B08 | Realised-MAC matching: anchor at the target midpoint, ±0.05 pp, deterministic fitness-blind single-block adjustment, unmatched pairs reported, per-pair residual diagnostic | **Decided (2026-12-13)** | OWN-E | no (implementation) |
 | B09 | DP-over-local-errors baseline | **Withdrawn — not run** (2026-12-13) | LIT-B | no |
 | B10 | 45 runs, not 42 or 55 (three static arms, not two); static arms 1 seed | **Decided** (count); 63-run equalisation Proposed | OWN-E | no |
 | A06 | Granularity ablation (5 % vs 10 % step) | Proposed | OWN-E | no |
