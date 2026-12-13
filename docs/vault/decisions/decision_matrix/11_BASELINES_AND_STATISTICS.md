@@ -49,3 +49,4 @@ seeds. That is what makes the comparison controlled — and it is also why a bad
 |---|---|---|
 | 2026-12-10 | B03 (H4), B08 (H5) registered as high issues | `methodology_audit` §H4–H5 |
 | 2026-12-12 | B09 added (recommended extra in `CONTRACT` §III.B); B10's 42-vs-55 reconciled | `sampling audit` §1.1 S6 |
+| 2026-12-13 | B08's margin quantified: ±0.05 pp = 0.0012–0.0022 KL (12–31 % of the smallest claimable effect), reachable at 2.2 head steps; the 0.5 pp band is 1.2–3× that effect and cannot serve as a match. Literature: SNIPER CRAFT (adherence as a metric), Lakens 2017 (equivalence bounds from the smallest effect of interest) | `docs/audit/mac_tolerance_defense_2026-12-13.md`; `15_SOURCE_REGISTER` #39–#42 |

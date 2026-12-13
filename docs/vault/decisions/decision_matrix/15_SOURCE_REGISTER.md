@@ -92,9 +92,29 @@ recorded in `docs/audit/methodology_audit_2026-12-10.md` §B and `docs/audit/sam
 - **Direct support for a decision:** DarwinLM, EvoPress, SVD-LLM, SVD-LLM V2, SVD-Surgeon, OBD-LLM, ASVD, SPQ,
   LoRAP, SparseGPT, GPTQ, LLM Surgeon, Olica, SlimGPT, Heterogeneous SP, Search-for-Efficient, SoLA,
   Adaptive-Feature low-rank, TraceNAS, SliMOO, GeLaCo, EvoP, Repair (depth pruning), LPAF, ZipLM, LoSparse,
-  OATS/ARMOR (via the audit), Multi-Objective structured pruning (counter-evidence), Optimal BERT Surgeon.
+  OATS/ARMOR (via the audit), Multi-Objective structured pruning (counter-evidence), Optimal BERT Surgeon,
+  **SNIPER / Binary Knapsack (CRAFT, §8)**, **LLM-Sieve (declared quality tolerance, §8)**.
 - **Context only, supports no decision:** Movement Pruning, Minitron, shearedLLaMA, Flextron, LoRAPrune,
-  Evol-KV, HAMP, HAPE, Adapt-pruner, LLM-Sieve, GPTailor, Týr, FlexibleGPT, LLaMA-NAS, MoE-I2, Binary Knapsack,
+  Evol-KV, HAMP, HAPE, Adapt-pruner, GPTailor, Týr, FlexibleGPT, LLaMA-NAS, MoE-I2,
   Structured Pruning of LLMs (survey), SliM-style composite papers, the vision-language/survey PDFs.
 - **Not in the local corpus, cited from the audits' web verification:** LS-PRISM (abstract), OPTISHEAR,
   Hassibi & Stork (proceedings record).
+
+---
+
+## 8. Budget matching and tolerance (`M11`, `M09`, `B08`)
+
+Full argument, numbers and wording: `docs/audit/mac_tolerance_defense_2026-12-13.md`.
+Quotes below are `pdftotext -layout` extractions of the local PDFs (symbols the extractor drops are
+shown as their English sense, never guessed).
+
+| # | Claim / decision | Source | Location | What it supports | Strength |
+|---|---|---|---|---|---|
+| 35 | The compression target enters as an **inequality**, not an equality: *"DarwinLM aims to find the model with the best sparsity allocation adhering to this constraint"*, `max f(M) s.t. s(M) ≤ T` | DarwinLM (arXiv:2502.07780) | §3 Eq. (1), p. 3 | M11: the band's ceiling is the contract constraint | A |
+| 36 | Same form: minimising KL *subject to* the compression constraint `g(·) ≤ C` | EvoPress (arXiv:2410.14649) | §3, p. 4 | M11; the target need not be attained exactly | A |
+| 37 | When the target falls between two levels the published procedure is to keep **both neighbouring landings** and take the fittest: *"we initialize by randomly sampling candidates with some units compressed to the next lower level, and others to the next higher level, selecting the fittest among them"* | EvoPress | §3 "Initialization" | M11 + E15: the band brackets the target; the repair/fitness picks the side | A |
+| 38 | Cost is kept invariant **by construction**: *"a second unit is sampled until one with a matching level step size is found … This approach ensures that 1) the compression constraint is preserved"* | EvoPress | §3, level-switch mutation | C67, C68; why the residual (not the step) is what a tolerance must cover | A |
+| 39 | **Realised ≠ nominal is a named defect with a metric**: *"existing pruners deviate from target compression ratios by up to 33 %"*; CRAFT = observed/target; baselines *"CRAFTs going as low as 0.58"*; Table 8 prints target CR, observed CR, δ and CRAFT side by side (e.g. 50 % → 42.38 %) | SNIPER (arXiv:2608.12953, Binary Knapsack) | abstract; Fig. 1; §C.1 Table 8 | M09/B08: report realised + an adherence ratio per cell; the target-vs-realised gap is a reliability claim, not bookkeeping | A |
+| 40 | **0.5 pp is the field's own off-target flag**: *"Sparsity values in red are more than 0.5 % below the target"* (one-sided, unstructured sparsity); the same table compares 49.72 %, 49.79 % against a nominal 50 % | EvoPress | Table 18 note and rows | M11: δ = 0.5 pp is at the conservative end of published practice; comparison practice tolerates 0.2–0.3 pp but that is *not* a matching claim | A (quote) / B (as an anchor for δ) |
+| 41 | Declaring a tolerance up front is normal practice, usually in quality space: minimising parameter count *subject to* *"an end-to-end performance tolerance"* ε | LLM-Sieve (arXiv:2505.18350) | §1, Eq. (4) | why declaring δ and a matching margin is not a novelty claim, and why the cost side (SNIPER) needed the fix | A |
+| 42 | A **matching** claim is an equivalence claim: *"an upper and lower equivalence bound is specified based on the smallest effect size of interest"*, with bounds **prespecified** | Lakens (2017), Soc. Psych. & Pers. Sci. 8(4):355–362, doi:10.1177/1948550617697177 | abstract; recommendations | M09/B08: the margin is derived from the smallest claimable effect (≈0.007–0.01 KL), not from a round number, and must precede the grid | A |
