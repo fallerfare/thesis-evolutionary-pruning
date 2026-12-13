@@ -76,6 +76,10 @@ Two honest qualifiers on that closure:
 
 ## 3. Adviser approval list (each item names the document that changes)
 
+**The built pack:** [`../ADVISER_PACK.md`](../ADVISER_PACK.md) — these rows as **three decisions, five signatures
+and two commits**, after the 6.1–6.5 experiments closed F3–F5 and G6 and F6 was applied on 2026-12-13. Rows
+below are annotated where their status changed.
+
 | Item | Decision IDs | What the adviser is approving | Document to amend |
 |---|---|---|---|
 | Budget string: 10/20/30 — **one string everywhere**; 40 % dropped (C69, 2026-12-13) | M07 | The final target set | `CONTRACT` §VII, Ch. 1, Ch. 3 |
@@ -88,7 +92,7 @@ Two honest qualifiers on that closure:
 | Gap wording (LS-PRISM distinction) | R07, R08 | The novelty claim | Ch. 2 |
 | 1.5B in or out of the matrix | S02 | Scope | `CONTRACT` §E.5 |
 | Zero-shot subset | V05, V06 | Scope | `CONTRACT` §III.D.2 |
-| Fitness staging (changes the cost model of "population/offspring") | E14, D05 | Search budget — **rule and measurements** in audit §VIII (F3); cost 55.2 s/generation | Ch. 3 Table 3.6 |
+| ~~Fitness staging (changes the cost model of "population/offspring")~~ **Closed 2026-12-12** — 6.1 resolved it (adopt staged provisionally; audit §VIII F3), so it is a Ch. 3 statement, not an approval | E14, D05 | — | Ch. 3 Table 3.6 |
 
 ## 4. Housekeeping that costs minutes and buys credibility
 

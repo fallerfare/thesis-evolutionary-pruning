@@ -5,37 +5,42 @@ updated: 2026-12-13 16:48
 
 ---
 
+## Optional
+
+- [ ] G2 convergence curve per arm: λ, 200 generations, patience (E06–E08)
+- [ ] G7 KL-backed confirmation of the cross-type split: 20 gens, λ=16, alone on the GPU (E11, R10)
+- _nothing in flight_
+
+
 ## Backlog
 
 - [ ] Rebuild both databases to the new `build_hash` (F6 configs are applied; every database built before 2026-12-13 is ladder-stale)
 - [ ] G1 DP-over-local-errors baseline, no model in the loop (B09)
-- [ ] G2 convergence curve per arm: λ, 200 generations, patience (E06–E08)
 - [ ] G5 granularity ablation: 5 % vs 10 % MLP step (A06)
-- [ ] G7 KL-backed confirmation of the cross-type split: 20 gens, λ=16, alone on the GPU (E11, R10)
 - [ ] Re-run 6.1 at seeds 0–2 on current (post-E11) code, both arms (E14, D05)
+- [ ] 6.4 paired bootstrap — **deferred, optional, no gate depends on it**; needs per-window KL/NLL persisted in the eval path, then a post-grid analysis (V10, V11)
 - [ ] Grid run once the rebuild is done (45 runs: 36 searching × 3 seeds + 9 static × 1; 21.1–56.7 h searching-only)
 
 
 ## Ready
 
-- [ ] F7 uniform level × {fixed-rule, all-OBS} + ±0.05 pp equalisation (B03, B08)
 - [ ] Housekeeping bundle: KL token count, rename `noise_floor`, strict `<`, `min_rank`, "45 runs" (V12, V19, E16, C57, B10)
 - [ ] Scrub the withdrawn claims from HANDOFF and Ch. 2–3 prose
 
 
 ## In progress
 
-- [ ] 6.4 paired bootstrap on the pilot grid (V10, V11) — the last unrun validation experiment
+- [ ] F7 uniform level × {fixed-rule, all-OBS} + ±0.05 pp equalisation (B03, B08)
 
 
 ## Blocked
 
-- [ ] Adviser pack: the ten approval items in one document (M07, E10, C44, D02, D10, V05, S02)
-- [ ] One budget string everywhere: 10/20/30 (+40 conditional) (M07)
+- [ ] Adviser pack: 3 decisions + 5 signatures + 2 commits in one document (R07–R08, S02, V05; M07+C61–C66, E10, C44, D11–D12, V13–D07) — `docs/vault/decisions/ADVISER_PACK.md`
 
 
 ## Done
 
+- [x] One budget string everywhere: 10/20/30, 40 % dropped — applied 2026-12-13 (M07, C69)
 - [x] Assert `q_heads·head_dim == hidden` so attention pairing stays exact (C68) — applied 2026-12-13 at build start
 - [x] F1 cross-type budget mutation; attention/MLP split reported as searched (E11, R10) — 2026-12-12, `probe_20_cross_type_split`
 - [ ] F2 SVD completeness: SVD-Surgeon repair, or bound the (W) gap (C53, C54)
@@ -58,6 +63,6 @@ updated: 2026-12-13 16:48
 
 %% kanban:settings
 ```
-{"kanban-plugin":"board"}
+{"kanban-plugin":"board","list-collapse":[null,false]}
 ```
 %%
