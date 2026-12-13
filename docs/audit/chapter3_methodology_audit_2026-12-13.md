@@ -232,7 +232,7 @@ Status vocabulary as required. "Ch. 3" cites section numbers; the docx has no st
 | B07 | Dense reference | Table 3.7; 13.08 PPL check | COMPLIANT | — |
 | B08 | Realised-MAC equalisation — **Open** | §3.6.3 | PARTIALLY COMPLIANT | Protocol written; implementation is F7 |
 | B09 | DP-over-local-errors baseline (Proposed) | Absent | MISSING (non-blocking) | Add one row or state it is not run |
-| B10 | 42 runs, not 55 — Proposed | 45 + 21 = 66 configurations | **CONTRADICTORY** | Recount: 4 searching × 3 seeds × 3 budgets = 36, 3 static × 3 = 9 ⇒ 45. Update B10, the register and the freeze statement |
+| B10 | 42 runs, not 55 — Proposed | 45 + 21 = 66 configurations | **CONTRADICTORY** | Recount: 4 searching × 3 seeds × 3 budgets = 36, 3 static × 3 = 9 ⇒ 45. **Applied 2026-12-13** in `733f66c`: B10, `0_DECISION_MATRIX`, `FREEZE_BOARD`, 09/13/14 and the Ch. 3 run-count item now say 45 |
 
 ### 12 · Ablations and extensions
 

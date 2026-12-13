@@ -188,7 +188,7 @@ implementation · **D** optional or scope extension · **E** already settled.
 | B05 | Fixed-operator search as a named arm | Proposed | **E** | It already exists (`operator_filter`; `prune`/`svd` arms; `fixed_operator`); the only gap is naming it as RQ3's artefact | Name it in the arm table; no work |
 | B08 | Realised-MAC equalisation across arms | **Open** | **A** | With the 0.5 pp band, two arms can differ by 2.5 % relative compression — larger than the operator effect. This is the same decision as M09 | Implement ±0.05 pp matching (or KL-vs-MAC interpolation) and the post-hoc regression check; minutes of code |
 | B09 | DP-over-local-errors baseline | Proposed | **D** | EvoPress's central point is that error is not additive; a DP allocator is the theoretically matched baseline and its failure is informative. Cheap: no model in the loop | Run it (~1 h). It converts a weakness into a row of the table |
-| B10 | 42 runs, not 55; static arms 1 seed | Proposed | **C** | The chapter's run count is a documentation defect — **and the number has moved again**: the default runner now executes 7 arms, 3 targets, 36 searching + 9 static = **45**, not 42 | Recount from `experiments.py` at freeze time and state one number everywhere (chapter, cost table, gate) |
+| B10 | 42 runs, not 55; static arms 1 seed | Proposed | **C** | The chapter's run count is a documentation defect — **and the number has moved again**: the default runner now executes 7 arms, 3 targets, 36 searching + 9 static = **45**, not 42 | Recount from `experiments.py` at freeze time and state one number everywhere (chapter, cost table, gate) — **applied 2026-12-13 in `733f66c`** |
 
 #### Ablations and extensions (12)
 
