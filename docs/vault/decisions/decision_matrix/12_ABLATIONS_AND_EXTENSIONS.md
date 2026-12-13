@@ -20,8 +20,15 @@ ones are decoration, and which are explicitly **not** promised in the thesis.
 ## Deferred, and must not be promised in Chapter 3
 
 Zero-shot benchmarks (V05), latency/throughput (V09), LoRA recovery (A10), sequential prune-then-SVD (A08),
-independent SVD ranks (A06b, archived 2026-12-13), compensation ablation is *not* deferred (A01),
-cross-architecture (S03), 1.5B in the matrix (S02).
+independent SVD ranks (A06b, archived 2026-12-13), cross-architecture (S03), 1.5B in the matrix (S02).
+
+**Chapter 3 scope note (2026-12-13).** The ablations in this file are **outside Chapter 3 by the author's
+instruction** (`docs/misc/methodology_v2_working_report.md` §1, §7): the draft was written to "skip
+ablations and extensions", so the chapter carries none — not A01, not A02, not A06/A06b. That is a scope
+decision, not an omission: A01 is still measured (the 4.1× number stands) and available for Chapter 4–5 or
+a supplementary table, and A02/A03 are still answered in part by the OBS-only/SVD-only arms of the main
+comparison. Read "compensation ablation is *not* deferred" below as "not deferred from the research
+programme", not as "owed to Chapter 3".
 
 The rule for Chapter 3: **if a chapter promises it, the freeze gate must list it as an experiment with a cost.**
 `CHAPTER3_OPEN_ITEMS.md` §4 and `deviation_map.md` #17–19 are the current lists of what is deferred; they agree

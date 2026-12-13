@@ -6,6 +6,15 @@
 geometry in `contract.KNOWN_DIMS` (counted-MAC arithmetic, ladder envelopes, run counts). Chapter 3 was
 not modified.
 
+> **Amended 2026-12-13 (evening).** Written before the day's later commits and before
+> `docs/misc/methodology_v2_working_report.md` was read. Three findings below are superseded:
+> (a) the ladder/calibration/`diag` items were applied by F6 and then partly reversed by C80 — see
+> `chapter3_reaudit_2026-12-13.md`; (b) **ablations were excluded from Chapter 3 by the author's
+> instruction** ("skip ablations and extensions"), so "MISSING" rows for A01/A06/A06b record a scope
+> decision, not a defect; (c) **latency was excluded deliberately** under V18 ("defer, promise nothing"),
+> so the V09 row's "CONTRADICTORY" is a register-vocabulary problem, not a chapter error. Do not act on the
+> ablation or latency recommendations; the re-audit carries the corrected position.
+
 **Verdict in one line:** methodologically sound in its *design*, but it describes a *state of the pipeline
 that does not exist yet* (post-F6 ladder, 256-window calibration, 32-window `diag`, strict elitism, √Σ
 factors) and it silently resolves four items that are adviser-gated or still open (1.5B scope, latency,
@@ -33,20 +42,20 @@ Four classes of defect block a freeze:
 2. **Adviser-gated decisions are stated as settled.** 1.5B enters the plan as 21 committed
    configurations; the random ×3 initial parent, the adapted attention forward path, the calibration
    criterion and the 2,048-token test protocol are written as facts, not as proposals awaiting signature.
-3. **Two scope reductions are silent — one is now recorded.** Latency/throughput is dropped
-   ("latency is not measured in this study") although `CONTRACT` §III.D.4 rates inference latency
-   *High*; and the 40 % budget disappears without the sentence that says why. C69 now supplies that
-   sentence: 40 % is reachable but consumes ~86 % of the 0.5B MLP ladder depth with attention at its
-   floor, so it was dropped as a design decision (2026-12-13) — **not** because it is arithmetically
-   impossible.
-4. **The ablation programme is missing entirely.** `CONTRACT` §III.B marks two ablations *High*; Chapter 3
-   has no ablation section. One of them (A01, compensation vs uncompensated) is the strongest measured
-   result in the project (4.1× KL).
+3. ~~**Two scope reductions are silent — one is now recorded.**~~ **Amended:** 40 % is no longer silent
+   (C69 and `CONTRACT` §III.A give the reason — reachable, but it consumes ~86 % of the 0.5B MLP ladder
+   depth with attention at its floor). Latency was **excluded deliberately** under V18 ("defer, promise
+   nothing"; working report §7), so the chapter is doing what it was told — the defect is that
+   `10_EVALUATION` still classes V09 as adviser-gated.
+4. ~~**The ablation programme is missing entirely.**~~ **Amended:** it is **missing by instruction** —
+   `methodology_v2_working_report.md` §1 records "Skip ablations and extensions". A01 (the 4.1× measurement)
+   remains available for Chapter 4–5 or a supplementary table; the register now records the exclusion
+   (`12_ABLATIONS` §"Chapter 3 scope note").
 
 **Ready for adviser review?** Not yet. Ready for *internal* review after the database rebuild and the
-textual corrections in §VI. Three items need the adviser (1.5B scope, latency, the budget string's
-40 % withdrawal) and two need an experiment (λ/generations, uniform-arm equalisation). The ladder
-itself is no longer one of the blockers: it was applied and validated on 2026-12-13 (F6).
+textual corrections in §VI. Three items need the adviser (1.5B scope, the budget string's signature, the
+test-protocol/calibration signatures) and two need an experiment (λ/generations, uniform-arm equalisation).
+The ladder itself is no longer one of the blockers: it was applied and validated on 2026-12-13 (F6).
 
 ---
 
@@ -111,7 +120,7 @@ Status vocabulary as required. "Ch. 3" cites section numbers; the docx has no st
 |---|---|---|---|---|
 | C01 | Layer-wise objective, `H = XXᵀ` | Eq. 3.4, §3.4.1 | COMPLIANT | — |
 | C02 | Closed-form compensation | Eq. 3.6 | COMPLIANT | — |
-| C03 | Compensated vs uncompensated vs random is a **high-priority** ablation | Absent | MISSING | Add to a §3.6 ablation subsection (see §IV) |
+| C03 | Compensated vs uncompensated vs random is a **high-priority** ablation | Absent — **excluded by the author's instruction** (working report §1) | MISSING (intentional; see amendment) | None in Ch. 3. The measurement stands and can be reported in Ch. 4–5 |
 | C06 | Input covariance per input space | §3.4.2, four spaces | COMPLIANT | — |
 | C07/C13 | `G = I`; 1 % damping; float64 | §3.4.1, §3.4.2 | COMPLIANT | — |
 | C41 | 32-channel MLP group, gate/up/down jointly credited | §3.4.3 | COMPLIANT | — |
@@ -210,7 +219,7 @@ Status vocabulary as required. "Ch. 3" cites section numbers; the docx has no st
 | V05 | Five benchmarks — **Adviser-gated** | §3.6.4 names exactly the five, "may be reported" | PARTIALLY COMPLIANT | "May" under-commits the contract's "retain"; say "will be reported, pending approval of the subset" |
 | V06 | Subset approval is a gate, not a task | Not flagged | PARTIALLY COMPLIANT | Flag |
 | V07/V08 | Parameters and checkpoint size | Table 3.8 | COMPLIANT | — |
-| V09/V10/V11 | Latency, throughput, peak VRAM/RAM; workload fixed — **Adviser-gated** | Peak VRAM/RAM present; **latency explicitly not measured**; workload fixing absent | **CONTRADICTORY** | This is a scope reduction, not a deferral: `CONTRACT` §III.D.4 lists latency as *High* and `§VII` as adviser-gated. Either add a minimal prefill/decode table or record explicit approval to drop it |
+| V09/V10/V11 | Latency, throughput, peak VRAM/RAM; workload fixed — **Adviser-gated** | Peak VRAM/RAM present; **latency explicitly not measured**; workload fixing absent — **deliberate, per V18 and working report §7** | CONTRADICTORY in the *register* only (V09 is classed adviser-gated while the pack says it is not asked); the chapter follows its instruction | Pick one V09 status. No chapter change, no latency table |
 | V12 | KL divided by the count it sums over | Eq. 3.8 is correct | PARTIALLY COMPLIANT (code is not) | Fix code; assert `n_kl_tokens == n_ppl_tokens` |
 | V13 | Whole stream at 2,048 | §3.3.2 and Table 3.4 | COMPLIANT | Signature pending |
 | V14 | Paired bootstrap is the only interval | §3.6.5 | COMPLIANT | — |
@@ -238,7 +247,7 @@ Status vocabulary as required. "Ch. 3" cites section numbers; the docx has no st
 
 | ID | Contract position | Chapter 3 position | Status | Required action |
 |---|---|---|---|---|
-| A01 / C03 | Compensation ablation — **High priority** per C03, *Low* per `CONTRACT` §III.B (a live conflict) | Absent | MISSING | Add. The measured 4.1× is the strongest number in the project; dropping it loses the best defence of "second-order" |
+| A01 / C03 | Compensation ablation — **High priority** per C03, *Low* per `CONTRACT` §III.B (a live conflict) | Absent — **excluded by the author's instruction** | MISSING (intentional; see amendment) | None in Ch. 3. Report the 4.1× in Ch. 4–5 or a supplementary table |
 | A02 | Independent operator mutation | Covered by Exp. 3 (hybrid vs OBS-only/SVD-only) | COMPLIANT | — |
 | A03 | Fixed vs searchable assignment | §3.6.2 Exp. 2 | COMPLIANT | — |
 | A04 | Local vs global KL diagnostic | Absent | MISSING (optional, contract Low) | Name as deferred, or one paragraph using the stored errors |

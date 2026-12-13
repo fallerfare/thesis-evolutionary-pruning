@@ -7,6 +7,14 @@ against a **new decision state**, not a new draft. Every correction still has to
 **Commits reviewed:** `bd8b892` (F6), `80cff7c` (C68), `733f66c`/`25dcc43` (42→45), `8a5b777` (G4/A06b),
 `5596965` (adviser pack), `7399737` (6.4 deferred), `d5bda8f` (diag split retired, B09 withdrawn).
 
+**Amended 2026-12-13 (evening).** Two things changed after this re-audit was written:
+1. **N2 and N3 are fixed** in the register, the freeze gate and the adviser pack (see §III, marked *Fixed*).
+2. **The chapter's omissions are intentional**, per `docs/misc/methodology_v2_working_report.md` §1 and §7:
+   the draft was written to "skip ablations and extensions" and to "skip legitimately open items". Ablations
+   (A01/A02/A06/A06b), latency/throughput (V09) and SmolLM (S03) were **excluded by instruction**, not
+   forgotten. §IV is corrected accordingly: those are now recorded as scope decisions to be declared in the
+   register, not as defects to be fixed in the chapter.
+
 ---
 
 ## I. Verdict
@@ -72,19 +80,40 @@ This is worse than a stale number: the chapter currently claims the local diagno
 which is the one thing C80/C72/C77 exist to prevent. A reader would believe the block error is measured on
 data the covariance never saw.
 
-### N2 — HIGH · The adviser pack and the v4 rebuild plan are stale on D10
+### N2 — HIGH · The adviser pack and the v4 rebuild plan are stale on D10 — **Fixed 2026-12-13**
 
-`ADVISER_PACK.md` §3: "D10 — Document `diag` as the fourth split; `n_diag` 16 → 32 … `CONTRACT` §III.F
-currently says three separate datasets; there are four, and the proxy already reads `diag`." §5: "v4 = F6
-ladder + D02 (cov 256) + D10 (diag 32)".
+The pack now reads: "v4 = F6 ladder + D02 (cov 256)"; the D10 row is gone from §3; the §6 log row is `D02`
+only; and §5 carries the explicit note that the fourth split is not part of v4. The clause quoted below is
+kept as the record of what was wrong.
 
-All three clauses are now false: the split was retired, the proxy is retired (C73), and `n_diag` no longer
-exists in the configs. The rebuild plan must become "v4 = F6 ladder + D02 (cov 256)" before anyone runs it,
-or the rebuild produces a `build_hash` that contradicts the register on the day it is created.
+`ADVISER_PACK.md` §3 (before the fix): "D10 — Document `diag` as the fourth split; `n_diag` 16 → 32 …
+`CONTRACT` §III.F currently says three separate datasets; there are four, and the proxy already reads
+`diag`." §5 (before the fix): "v4 = F6 ladder + D02 (cov 256) + D10 (diag 32)".
 
-### N3 — HIGH · Today's edits left the register internally contradictory
+All three clauses were false: the split was retired, the proxy is retired (C73), and `n_diag` no longer
+exists in the configs. A database built to the old plan would have carried a split the register had already
+deleted.
 
-| Row | File | Says | Contradicted by |
+### N3 — HIGH · Today's edits left the register internally contradictory — **Fixed 2026-12-13**
+
+All six rows are corrected. What each now says:
+
+| Row | Fixed to |
+|---|---|
+| E14 | `08_SEARCH.md`: **Supported** — F3 closed by 6.1, with the one-seed and pre-E11 qualifier; removed from the "not yet closed" table |
+| D05 | removed from the "not yet closed" table (it was already *Supported*; the "blocking yes" was the bug) |
+| D08 | `cov` / `fitness` / `test`, with the C80 retirement noted in the same row |
+| D10 | **Retired** (superseded by C80) in `09_DATA_SPLITS`; removed from the open-row table and from the freeze gate's adviser list |
+| M07 | **Decided (2026-12-13) — signature only** in the open-row table; the freeze snapshot no longer calls the string "moving" |
+| 6.1 date | 2026-12-13 in the adviser pack and in the freeze gate's F3 row and §3 list |
+
+Two related stale statements were fixed in the same pass, because they were the same defect: the freeze
+gate's F3 row still said "running", and the register's closing "three things a reader should take away"
+still said "four disjoint splits", "the ladder's values are not yet a rule" and "six blocking items".
+
+The table below is kept as the record of what was wrong.
+
+| Row | File | Said | Contradicted by |
 |---|---|---|---|
 | E14 | `08_SEARCH.md:24`, `0_DECISION_MATRIX.md:91` | "Needs experiment (6.1, running)" | F3 closed; `14_FREEZE_GATE` §1.1; `ADVISER_PACK` §0 ("closed 2026-12-12") |
 | D05 | `0_DECISION_MATRIX.md:94` | "Supported … blocking **yes**" | Retired from the approval list; F3 closed |
@@ -132,14 +161,18 @@ not exist. Not a contradiction to fix in prose; a checklist item for the rebuild
   latency **High**; §VIII.C lists it as Supporting.
 
 So the drop is being made by the chapter and the pack, while the status vocabulary says the adviser owns it
-and the pack never puts it to them. Your chosen resolution (drop, with an explicit approval sentence) is not
-achievable through this pack as written.
+and the pack never puts it to them. **Given the working report (§7: latency excluded under V18's "deferred,
+promise nothing"), the chapter is doing what it was told; the defect is the two statuses, not the chapter.**
+Resolve by labelling V09 "Deferred by scope (V18)" in `10_EVALUATION` and the open-row table, or by adding
+one line to the pack. Do not add a latency table.
 
-### N8 — MEDIUM · Adviser pack mechanics
+### N8 — MEDIUM · Adviser pack mechanics — **Fixed 2026-12-13**
 
-"D02 / D10 — commits, **no decision attached**" is wrong for D10 after C80 (it was a decision, now retired),
-and the pack's §0 dates 6.1 one day earlier than the gate. Small, but the pack is the document the adviser
-signs.
+The pack's §3 now has one commit (D02), with the retired D10 recorded in the same row; §6's log row is `D02`
+only; §5 states that the `diag` split is not part of v4. The 6.1 date was corrected to 2026-12-13 in §0.
+
+What was wrong: "D02 / D10 — commits, **no decision attached**" was wrong for D10 after C80 (it was a
+decision, now retired), and §0 dated 6.1 one day earlier than the gate.
 
 ### N9 — LOW · `0_DECISION_MATRIX` did not follow `03_MAC_ACCOUNTING` on M07
 
@@ -150,28 +183,34 @@ will survive the split fix.
 
 ## IV. Chapter 3 defects unchanged by today's decisions
 
-These are exactly as the first audit left them; none was touched today.
+Correction: three rows that appeared in the first version of this section were **not defects**. The working
+report (`methodology_v2_working_report.md` §1, §7) records that the chapter was written to "skip ablations
+and extensions" and to "skip legitimately open items". Ablations (A01, A02, A06/A06b) and SmolLM (S03) were
+excluded by instruction; latency (V09) was excluded under V18's "defer, promise nothing". They are now
+recorded as **scope decisions** rather than findings — the action is to declare them once in the register
+(done: `12_ABLATIONS` §"Chapter 3 scope note"), not to add them to the chapter.
 
 | # | Defect | Evidence | Severity |
 |---|---|---|---|
-| 1 | Eq. 3.7 documents `A = U_r Σ_r^{1/2}`, `B = Σ_r^{1/2} V_r^T S^{-1}` | `database.whitened_svd_factors` returns `U * S, B` (A = UΣ) — C52 still Proposed | HIGH |
-| 2 | §3.5.4 "strictly lower … equal does not replace" | `algorithm.py:609` `kid_fits[j] <= parent_fit`; `:707` `accepted = fin_fit <= prev_fit` — E16 still Open | HIGH |
-| 3 | Eq. 3.8 divides by \|T\| | `evaluate.py` sums KL over T positions, divides by `n_tok = T−1` — V12 | HIGH |
-| 4 | No ablation section | `CONTRACT` §III.B (two *High*); `12_ABLATIONS` says "compensation ablation is **not** deferred (A01)"; the 4.1× measurement is the project's strongest number | HIGH |
-| 5 | Latency dropped outright | See N7 | HIGH |
-| 6 | 1.5B presented as 21 committed configurations | S02 still adviser-gated; the pack asks (§1.2) but has no answer yet | HIGH |
-| 7 | SmolLM never named as out of scope | S03; absence is defensible only if stated | MEDIUM |
-| 8 | Uniform arm definition differs from the register | Ch. 3: all-OBS + all-SVD pair. B03 (Open) proposes "uniform level × {fixed-rule, all-OBS}". F7 is in progress | MEDIUM |
-| 9 | Random arm is mutation-without-selection | B06 asks uniform resampling; Ch. 3 says "each child is a mutation of the starting allocation" | MEDIUM |
-| 10 | Algorithm 2 line 12 "discard and redraw" vs §3.5.4 "repair into the band" | internal | MEDIUM |
-| 11 | §3.5.1 "the cost … is the **head count** plus …" | reads as attention heads; means `lm_head` | LOW |
-| 12 | §3.6.5 "for each of the three seeds" cannot apply to the 1.5B arm (1 seed) | internal | LOW |
-| 13 | Table 3.4 "8,192 (32 × 256)" with 512-token windows | wording; say "the first 256 tokens of 32 windows" | LOW |
-| 14 | V16 strided-window warning absent; V19 `dense_roundoff` absent | wording | LOW |
-| 15 | Zero-shot "may be reported" | V05 says "retain"; the pack asks for the subset | LOW |
+| 1 | Eq. 3.7 documents `A = U_r Σ_r^{1/2}`, `B = Σ_r^{1/2} V_r^T S^{-1}` | `database.whitened_svd_factors` returns `U * S, B` (A = UΣ) — C52 still Proposed; the working report's F-15 names the choice | HIGH |
+| 2 | §3.5.4 "strictly lower … equal does not replace" | `algorithm.py:609` `kid_fits[j] <= parent_fit`; `:707` `accepted = fin_fit <= prev_fit` — E16 still Open (working report F-14) | HIGH |
+| 3 | Eq. 3.8 divides by \|T\| | `evaluate.py` sums KL over T positions, divides by `n_tok = T−1` — V12 (F-22) | HIGH |
+| 4 | 1.5B presented as 21 committed configurations | S02 adviser-gated; the pack asks (§1.2). **Note:** the working report §4 commits to it deliberately, with a fallback (20 % only) if profiling fails — so the issue is the missing approval, not the chapter's arithmetic | HIGH |
+| 5 | Uniform arm definition differs from the register | Ch. 3: all-OBS + all-SVD pair. B03 (Open) still proposes "uniform level × {fixed-rule, all-OBS}". The working report's F-4 says it followed the *code* (commit `f881758`), which is newer than the row — so the row should follow the code, not the chapter change | MEDIUM |
+| 6 | Random arm is mutation-without-selection | B06 asks uniform resampling; Ch. 3 follows `random_search` in the code (F-17) | MEDIUM |
+| 7 | Algorithm 2 line 12 "discard and redraw" vs §3.5.4 "repair into the band" | internal | MEDIUM |
+| 8 | §3.5.1 "the cost … is the **head count** plus …" | reads as attention heads; means `lm_head` | LOW |
+| 9 | §3.6.5 "for each of the three seeds" cannot apply to the 1.5B arm (1 seed) | internal | LOW |
+| 10 | Table 3.4 "8,192 (32 × 256)" with 512-token windows | wording; say "the first 256 tokens of 32 windows" | LOW |
+| 11 | V16 strided-window warning absent; V19 `dense_roundoff` absent | wording | LOW |
+| 12 | Zero-shot "may be reported" | V05 says "retain"; the pack asks for the subset | LOW |
 
 Also unchanged and still true: the arithmetic in Table 3.2, Table 3.3, Eq. 3.2, Eq. 3.3 and Table 3.5 was
 recomputed again against the post-F6 configs and is exact.
+
+**One chapter-level consequence of the intentional exclusions.** The working report's §2 knock-on list says
+"Ch. 1 §1.3.2, objective 2 says *three data splits*. It must say four (D10)". After C80 that instruction is
+reversed: Ch. 1 should stay at three. Worth fixing in Ch. 1 before anyone acts on the working report.
 
 ---
 
@@ -182,8 +221,12 @@ C53, C61–C66, C68, C69, M07, M13, B09 (withdrawn), B10 (count), A06b (archived
 **Open/blocking:** F7 (uniform arm + equalisation) — the only freeze blocker.
 **Open, not blocking:** M09, C52, C57, E06, E07, E08, E16, V12, V15, V16, B03, B08, D02, D11, D12, D14,
 D15, A06, R07, R09.
-**Adviser-gated:** C44, D07/V13, E10, S02, S03, V05/V06, M07 signature, C61–C66 signature, and — newly —
-V09's status (N7).
+**Adviser-gated:** C44, D07/V13, E10, S02, V05/V06, M07 signature, C61–C66 signature. V09 is *not* on this
+list in practice — the pack's §4 says it is deliberately not asked and Ch. 3 was written to V18's "defer,
+promise nothing" — but `10_EVALUATION` and the open-row table still class it as adviser-gated. Pick one
+status; see N7.
+**Retired / excluded by scope (not open):** D10 (`diag` split, C80), B09 (DP arm), A06b (archived), and the
+Chapter 3 ablations (author's instruction, `methodology_v2_working_report.md` §1/§7).
 **Needs experiment:** E06/E07 (G2), E14's multi-seed confirmation (6.1 seeds 1–2), and the grid cost
 re-derivation (N4, which is arithmetic, not an experiment).
 
@@ -193,10 +236,11 @@ re-derivation (N4, which is arithmetic, not an experiment).
 
 ### Before the rebuild (same session)
 
-1. **Fix N2 first.** `ADVISER_PACK.md` §3 and §5: delete the D10 line and the `diag` leg of v4. v4 = F6 + D02.
-   Otherwise the rebuild plans a split that no longer exists.
-2. **Fix N3.** Six register rows: E14 → Supported (F3, single-seed caveat); D05 → drop the "blocking yes";
-   D08 → `cov`/`fitness`/`test`; D10 → *Retired, superseded by C80*; M07 → Decided; 6.1 date → 2026-12-13.
+1. ~~**Fix N2 first.**~~ **Done 2026-12-13:** the pack now reads v4 = F6 + D02; the D10 row is gone from §3
+   and §5 carries the explicit note.
+2. ~~**Fix N3.**~~ **Done 2026-12-13:** E14 → Supported; D05 and D10 removed from the open-row table; D08 →
+   `cov`/`fitness`/`test`; M07 → Decided (signature only); 6.1 date → 2026-12-13. D13 also moved to closed
+   and the freeze gate's F3 row and the register's closing summary were reconciled.
 3. **Add the missing config pair (N5):** `test_seq_len: 2048`, `n_test: 146` in `qwen15_probe.json`, or
    state in Ch. 3 that the protocol is 0.5B-only until then.
 4. **Re-derive the grid cost (N4)** from the 6.1 per-run measurement, not from probe 17's per-eval model, and
@@ -207,15 +251,20 @@ re-derivation (N4, which is arithmetic, not an experiment).
 5. **Rewrite the split material for three splits (N1):** §3.1 intro, Table 3.1 objective 2, Table 3.4 (delete
    the Diagnostic row), §3.3.1, §3.4.6. The §3.4.6 replacement sentence must say **in-sample** — this is the
    one place where the wording carries a methodological claim, not just a count.
-6. **Add the ablation subsection** (A01 compensation / A02 operator bit / A03 fixed rule; A04 diagnostic is
-   allowed if labelled in-sample; A06/A06b named as deferred). `12_ABLATIONS` explicitly does not defer A01.
+6. **Do not add an ablation subsection.** It was excluded by instruction (`methodology_v2_working_report.md`
+   §1: "Skip ablations and extensions"), and the register now records that as a scope decision
+   (`12_ABLATIONS` §"Chapter 3 scope note"). A01's 4.1× result stays available for Chapter 4–5 or a
+   supplementary table; A02/A03 are partly answered by the OBS-only/SVD-only arms already in the chapter.
 7. **Resolve Eq. 3.7 one way** (C52): either rebuild with the √Σ split or print the stored `UΣ` split.
-8. **Add the latency sentence you chose** — "deferred, and named as future work; reported as a reduction of
-   the supporting evaluation" — *and* put it in the adviser pack, since N7 shows the pack currently neither
-   asks for nor records it.
-9. **Flag 1.5B as pending** (S02) and **name SmolLM as out of scope** (S03) in one sentence each.
-10. **State the uniform and random arm definitions explicitly** (defect 8, 9), and fix the Algorithm 2 line-12
-    mismatch and the `lm_head` wording (10, 11).
+   The working report's F-15 lists this as the open choice.
+8. **Decide V09's status once.** Latency was excluded deliberately (V18, working report §7), and the pack's
+   §4 says it is not asked. Either change `10_EVALUATION`/the open-row table from "Adviser-gated" to
+   "Deferred by scope (V18)", or add one line to the pack asking the adviser to confirm the reduction. The
+   chapter itself needs no change.
+9. **Flag 1.5B as pending** (S02). SmolLM needs nothing: its exclusion is intentional (working report §1),
+   and `CONTRACT` §VIII.D already carries it as "subject to approval".
+10. **State the uniform and random arm definitions explicitly** (defects 5, 6), and fix the Algorithm 2
+    line-12 mismatch and the `lm_head` wording (7, 8).
 
 ### Code, independent of the chapter
 
@@ -228,10 +277,10 @@ re-derivation (N4, which is arithmetic, not an experiment).
 
 1. **Methodologically consistent with the current contract?** The *method* is; the *data-split section* is
    not, and that is the only outright contradiction in the chapter today. Everything else is either an
-   implementation the chapter is ahead of (n_cov, 1.5B test config, Eq. 3.7, strict `<`) or a missing
-   subsection (ablations).
-2. **Ready for adviser review?** After corrections 5, 6, 8 and 9 and the register fixes (2), yes — the pack
-   can go as written once D10 is removed from it.
+   implementation the chapter is ahead of (n_cov, the 1.5B test config, Eq. 3.7, strict `<`, the KL divisor)
+   or a scope decision that was made deliberately and never declared in the register (ablations, latency,
+   SmolLM).
+2. **Ready for adviser review?** After corrections 5, 8 and 9, and with the pack corrected (done), yes.
 3. **Before freeze:** F7 only, plus the rebuild at v4 = F6 + D02, plus the C52/E16/V12 resolutions in one
    direction each.
 4. **What today bought:** the four findings a panel would have found first — budget string, ladder values,
