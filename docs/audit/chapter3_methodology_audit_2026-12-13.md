@@ -59,7 +59,7 @@ Status vocabulary as required. "Ch. 3" cites section numbers; the docx has no st
 | ID | Contract position | Chapter 3 position | Status | Required action |
 |---|---|---|---|---|
 | R01 | Discrete choice between two structurally different MAC-reducing operators per block | §3.1 "moving the operator choice from a fixed rule into the searched decision space"; both operators named as structural/MAC-reducing | COMPLIANT | — |
-| R02 | Comparison set: prune-only, SVD-only, fixed rule, uniform, random | §3.6.1 Table 3.7, all six + dense | COMPLIANT | DP arm (B09) absent, but it is non-blocking |
+| R02 | Comparison set: prune-only, SVD-only, fixed rule, uniform, random | §3.6.1 Table 3.7, all six + dense | COMPLIANT | DP arm (B09) **withdrawn 2026-12-13**; Table 3.8 now names seven arms and §3.5 says it is not run |
 | R03 | RQ1/RQ2/RQ3 each bound to an artefact | §3.6.2 Experiments 1–3 map to RQ1–RQ3 | COMPLIANT | — |
 | R04 | State the effect size; the operator prize is ≈0 at 10 % and large at 30–40 % | §3.6.5 states a 0.01-nat detection floor; no per-budget effect size; no headline budget chosen | PARTIALLY COMPLIANT | One sentence in §3.6.4 or Table 3.9: 10 % is a low-signal regime; 30 % is where the operator prize exists |
 | R05 | Falsification condition in writing | §3.6.5: negative if the hybrid fails the fixed rule *and* OBS-only at any budget | COMPLIANT | — |
@@ -223,7 +223,7 @@ Status vocabulary as required. "Ch. 3" cites section numbers; the docx has no st
 
 | ID | Contract position | Chapter 3 position | Status | Required action |
 |---|---|---|---|---|
-| B01 | Six arms + DP + fixed-operator search | Table 3.7: six + dense; OBS-only/SVD-only identified as the fixed-operator search | PARTIALLY COMPLIANT | DP arm (B09) absent — say "not run" or add it |
+| B01 | Six arms + DP + fixed-operator search | Table 3.7: six + dense; OBS-only/SVD-only identified as the fixed-operator search | COMPLIANT **after 2026-12-13** | DP withdrawn (B09); Ch. 3 now states it was considered and not run |
 | B02 | Same scope; mechanical subset check | §3.6.1 "the SVD-only search uses exactly the hybrid's SVD candidates" | COMPLIANT | — |
 | B03 | "Uniform" is currently all-SVD and repaired — **Open** | Uniform is an operator-neutral pair (all-OBS, all-SVD), each repaired | PARTIALLY COMPLIANT | Ch. 3's definition differs from the register's proposal (which adds a fixed-rule-operator uniform arm). **Decide which one**; then close B03 and update the row |
 | B04 | Fixed rule = attention SVD / MLP OBS, static | Table 3.7 | COMPLIANT | — |
@@ -231,7 +231,7 @@ Status vocabulary as required. "Ch. 3" cites section numbers; the docx has no st
 | B06 | Random feasible allocation, sampled uniformly; report the distribution | §3.6.1: "each child is a mutation of the starting allocation, and the best is kept" | PARTIALLY COMPLIANT | This is mutation-without-selection, not uniform sampling. Either rename it ("random walk, no selection") or sample uniformly per child. Three seeds cover the distribution only partly |
 | B07 | Dense reference | Table 3.7; 13.08 PPL check | COMPLIANT | — |
 | B08 | Realised-MAC equalisation — **Open** | §3.6.3 | PARTIALLY COMPLIANT | Protocol written; implementation is F7 |
-| B09 | DP-over-local-errors baseline (Proposed) | Absent | MISSING (non-blocking) | Add one row or state it is not run |
+| B09 | DP-over-local-errors baseline | **Withdrawn 2026-12-13** (outside the research question; would need its own 8 K local-error ranking validation) | CLOSED | Applied: decision matrix B09 + C79, Freeze gate G1, run count 45, Ch. 3 Table 3.8 row removed |
 | B10 | 42 runs, not 55 — Proposed | 45 + 21 = 66 configurations | **CONTRADICTORY** | Recount: 4 searching × 3 seeds × 3 budgets = 36, 3 static × 3 = 9 ⇒ 45. **Applied 2026-12-13** in `733f66c`: B10, `0_DECISION_MATRIX`, `FREEZE_BOARD`, 09/13/14 and the Ch. 3 run-count item now say 45 |
 
 ### 12 · Ablations and extensions

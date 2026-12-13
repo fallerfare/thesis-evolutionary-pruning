@@ -103,7 +103,7 @@ One JSON file, three logical categories:
 
 Search-time allocation controls: `search.allocation_repair` (default `true`) applies the minimal
 single-block rung repair needed to enter the 0.5 pp band; set it to `false` to fail loudly instead.
-`search.uniform_operator_rule` is `proxy` (D9 default) or `fixed_rule` (attention SVD / MLP prune);
+`search.uniform_operator_rule` is `alternate` (the shipped default: deterministic 50/50 within each block type), `fixed_rule` (attention SVD / MLP prune), `prune` or `svd`. No rule reads a measured local error.
 the 20-generation probe favours `fixed_rule`, and the setting is recorded in `search_hash`.
 
 `configs/qwen05_probe.json` is the full probe ladder: MLP rungs at 480-channel steps plus a 3648 cap,

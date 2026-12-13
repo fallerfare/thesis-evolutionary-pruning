@@ -26,6 +26,13 @@ from typing import Dict, Mapping
 #: this, and a group-OBS group is this many columns of ``down_proj``.
 MLP_GROUP = 32
 
+#: Local reconstruction diagnostics are measured on this many leading windows of
+#: the covariance split (16 x 512 = 8,192 tokens).  There is no separate
+#: diagnostic split: the measurement is in-sample with respect to the covariance
+#: that built the candidate, and it is a diagnostic only -- no rule, objective or
+#: ranking may read it.
+BLOCK_ERROR_WINDOWS = 16
+
 
 @dataclass(frozen=True)
 class ModelDims:

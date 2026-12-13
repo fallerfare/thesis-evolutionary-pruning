@@ -107,7 +107,7 @@ in its section file.
 | V16 | PPL protocol statement (context, window placement) | Proposed | OWN-E | claims |
 | B03 | "Uniform" arm is all-SVD and repaired | **Open** | OWN-E | **yes** (table) |
 | B08 | Realised-MAC equalisation across arms | **Open** | OWN-E | **yes** |
-| B09 | DP-over-local-errors baseline | Proposed | LIT-B | no |
+| B09 | DP-over-local-errors baseline | **Withdrawn — not run** (2026-12-13) | LIT-B | no |
 | B10 | 45 runs, not 42 or 55 (three static arms, not two); static arms 1 seed | **Decided** (count); 63-run equalisation Proposed | OWN-E | no |
 | A06 | Granularity ablation (5 % vs 10 % step) | Proposed | OWN-E | no |
 | I08 | Slow suite mandatory before the grid | Decided | OWN-E | no |
@@ -134,7 +134,7 @@ unaffected; pairing's cost therefore stays an estimate (`probe_23` step-size equ
 | C | 01–03, 06–08, 13, 41–49 | OBS: objective, compensation, groups, GQA, numerics, forward path | 04 |
 | C | 04–05, 51–59 | SVD: whitening, rank, scope, completeness, factors | 05 |
 | C | 11–12, 61–69 | ladder: step rule, caps, rank↔rung pairing | 06 |
-| C | 09–10, 71–79 | database: schema, spaces, proxy, hashes | 07 |
+| C | 09–10, 71–80 | database: schema, spaces, local diagnostic, splits, hashes | 07 |
 | E | 01–18 | search: strategy, mutations, band, init, stopping | 08 |
 | D | 01–16 | data splits, sample sizes, criteria, contexts | 09 |
 | V | 01–18 | evaluation metrics, coverage, intervals, supporting metrics | 10 |

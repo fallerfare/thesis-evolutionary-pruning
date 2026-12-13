@@ -57,12 +57,13 @@ def _sha(t: torch.Tensor) -> str:
 
 
 def load_splits(tokenizer, cfg: Config) -> Tuple[Dict[str, torch.Tensor], dict]:
-    """Build disjoint cov / diag / fitness / test token windows.
+    """Build disjoint cov / fitness / test token windows.
 
-    ``cov``, ``diag`` and ``fitness`` come from disjoint windows of the training
-    stream (assigned through one permutation); ``test`` comes from the held-out
-    test stream and is never touched by the build, the search, or target
-    selection.
+    ``cov`` and ``fitness`` come from disjoint windows of the training stream
+    (assigned through one permutation); ``test`` comes from the held-out test
+    stream and is never touched by the build, the search, or target selection.
+    Local reconstruction diagnostics are measured on the first windows of
+    ``cov`` and are in-sample by construction.
     """
     cal = cfg.calibration
     source, seq_len = cal["source"], int(cal["seq_len"])
@@ -71,7 +72,7 @@ def load_splits(tokenizer, cfg: Config) -> Tuple[Dict[str, torch.Tensor], dict]:
     # length), not a property of how the covariance was estimated.  Defaults to
     # ``seq_len`` so existing builds hash and behave exactly as before.
     test_seq_len = int(cal.get("test_seq_len", seq_len))
-    n_cov, n_diag = int(cal["n_cov"]), int(cal["n_diag"])
+    n_cov = int(cal["n_cov"])
     n_fit, n_test = int(cal["n_fitness"]), int(cal["n_test"])
     seed = int(cal.get("split_seed", 0))
 
@@ -99,10 +100,10 @@ def load_splits(tokenizer, cfg: Config) -> Tuple[Dict[str, torch.Tensor], dict]:
 
     train = _windows(train_tokens, seq_len)
     test = _windows(test_tokens, test_seq_len)
-    need_train = n_cov + n_diag + n_fit
+    need_train = n_cov + n_fit
     if train.shape[0] < need_train:
         raise ValueError(f"{train_name}: only {train.shape[0]} windows of {seq_len} tokens; "
-                         f"need {need_train} for cov+diag+fitness.")
+                         f"need {need_train} for cov+fitness.")
     if test.shape[0] < n_test:
         raise ValueError(f"{test_name}: only {test.shape[0]} windows of {test_seq_len} tokens; "
                          f"need {n_test}.")
@@ -110,8 +111,7 @@ def load_splits(tokenizer, cfg: Config) -> Tuple[Dict[str, torch.Tensor], dict]:
     rng = np.random.default_rng(seed)
     perm = rng.permutation(train.shape[0])
     idx_cov = perm[:n_cov]
-    idx_diag = perm[n_cov:n_cov + n_diag]
-    idx_fit = perm[n_cov + n_diag:need_train]
+    idx_fit = perm[n_cov:need_train]
     idx_test = np.arange(n_test)
 
     def take(stream, idx):
@@ -119,7 +119,6 @@ def load_splits(tokenizer, cfg: Config) -> Tuple[Dict[str, torch.Tensor], dict]:
 
     splits = {
         "cov": take(train, idx_cov),
-        "diag": take(train, idx_diag),
         "fitness": take(train, idx_fit),
         "test": take(test, idx_test),
     }
@@ -129,13 +128,17 @@ def load_splits(tokenizer, cfg: Config) -> Tuple[Dict[str, torch.Tensor], dict]:
         "test_seq_len": test_seq_len,
         "streams": {"train": train_name, "test": test_name},
         "windows": {"cov": [int(i) for i in idx_cov],
-                    "diag": [int(i) for i in idx_diag],
                     "fitness": [int(i) for i in idx_fit],
                     "test": [int(i) for i in idx_test]},
         "checksums": {k: _sha(v) for k, v in splits.items()},
         "counts": {k: int(v.shape[0]) for k, v in splits.items()},
+        "block_error": {
+            "split": "cov",
+            "windows": [int(i) for i in idx_cov[:contract.BLOCK_ERROR_WINDOWS]],
+            "in_sample": True,
+        },
     }
-    assigned = [int(i) for i in idx_cov] + [int(i) for i in idx_diag] + [int(i) for i in idx_fit]
+    assigned = [int(i) for i in idx_cov] + [int(i) for i in idx_fit]
     assert len(set(assigned)) == need_train
     return splits, meta
 

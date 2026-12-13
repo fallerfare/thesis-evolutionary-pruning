@@ -76,6 +76,8 @@ man = json.load(open("outputs/databases/qwen05_smoke_v2/manifest.json"))
 for blk in ("L00.mlp", "L00.attention", "L03.mlp"):
     ents = {(e["operator"], e["rung"]): e for e in
             next(b for b in man["blocks"] if b["name"] == blk)["entries"]}
-    print(f"  {blk}: prune@1 {ents[('prune', 1)]['proxy_error']:.6f}  "
-          f"svd@1 {ents[('svd', 1)]['proxy_error']:.6f}")
-print("HANDOFF reference (audit C1): L00.mlp svd@1 proxy = 4.72%, prune@1 = 11.46%")
+    print(f"  {blk}: prune@1 {ents[('prune', 1)].get('block_error')}  "
+          f"svd@1 {ents[('svd', 1)].get('block_error')}")
+print("ARCHIVAL: the analytic proxy is retired; block_error is None until "
+      "`database annotate` runs. HANDOFF's 4.72% / 11.46% figures describe that "
+      "withdrawn quantity.")

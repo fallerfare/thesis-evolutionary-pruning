@@ -455,7 +455,7 @@ All matrices within a block use a shared compression fraction for each candidate
 **Function:**
 
 ```
-proxy_error(W, W_approx, H)
+local_block_error(y_cand, y_dense)      # executed block-output error; no analytic proxy
 ```
 
 **Purpose:**
@@ -638,7 +638,7 @@ Attributes:
 | `op`          | `dense`, `prune`, or `svd`    |
 | `level`       | Compression level             |
 | `actual_macs` | Per-token compute cost        |
-| `proxy_error` | Whitened reconstruction error |
+| `block_error` | Executed block-output error, in-sample on `cov[:16]` (the analytic proxy was retired 2026-12-13) |
 
 The ladder entry connects a candidate's identity to its cost and estimated local quality.
 
@@ -1115,7 +1115,7 @@ The thesis contract requires comparisons with:
 | Fixed operator rule | Attention-SVD, MLP-OBS                                     |
 | Uniform allocation  | Uniform compression allocation                             |
 | Random search       | Random candidate allocation under the same budget          |
-| Dynamic programming | Optional additional allocation baseline using local errors |
+| Dynamic programming | ~~Optional additional allocation baseline~~ **withdrawn 2026-12-13** (B09): outside the research question |
 
 All baselines should use consistent module scope, MAC budgets, and evaluation procedures.
 

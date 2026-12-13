@@ -43,7 +43,6 @@
       "seq_len": 512,
       "test_seq_len": 2048,
       "n_cov": 128,
-      "n_diag": 16,
       "n_fitness": 64,
       "n_test": 146,
       "split_seed": 0,

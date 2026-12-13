@@ -151,10 +151,10 @@ for b in att:
     for r in range(1, 13):
         if ("prune", r) not in entries:
             continue
+        # The analytic proxy columns are historical: the field was retired on
+        # 2026-12-13 and this probe now reports the executed error only.
         rec["local_error"][str(r)] = {
-            "prune_analytic": entries[("prune", r)]["proxy_error"],
             "prune_executed": be.get(f"{b.name}|prune|{r}"),
-            "svd_analytic": entries[("svd", r)]["proxy_error"] if ("svd", r) in entries else None,
             "svd_executed": be.get(f"{b.name}|svd|{r}"),
         }
     report["layers"][b.name] = rec

@@ -115,10 +115,9 @@ def fitness_blocks(cfg: Config, tokenizer, db: HybridDatabase, n_fitness: int) -
         raise SystemExit("rebuilt test split does not match the database's stored test windows")
     windows = meta["windows"]
     cov_set = set(windows["cov"])
-    diag_set = set(windows["diag"])
     fit_a = windows["fitness"][:n_a]
     fit_b = windows["fitness"][n_a:]
-    if (set(fit_b) & (cov_set | diag_set | set(fit_a))):
+    if (set(fit_b) & (cov_set | set(fit_a))):
         raise SystemExit("finalist fitness block overlaps calibration or screening windows")
     return {"splits": splits, "meta": meta, "block_a_windows": fit_a, "block_b_windows": fit_b,
             "checksums": meta["checksums"], "n_block_a": n_a,

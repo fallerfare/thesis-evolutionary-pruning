@@ -24,14 +24,14 @@ class FakeDB:
         for b in self.blocks:
             vals = ATTN if b.block_type == "attention" else MLP
             self.entries[(b.name, "dense", 0)] = BlockEntry(
-                b.name, b.block_type, "dense", 0, b.dense_macs, b.dense_macs, {})
+                b.name, b.block_type, "dense", 0, b.dense_macs, b.dense_macs, {}, 0.0)
             for r in range(1, 4):
                 for op in ("prune", "svd"):
-                    proxy = (0.3 if op == "prune" else 0.1) if b.block_type == "attention" else (
+                    local = (0.3 if op == "prune" else 0.1) if b.block_type == "attention" else (
                         0.1 if op == "prune" else 0.3)
                     self.entries[(b.name, op, r)] = BlockEntry(
                         b.name, b.block_type, op, r, vals[r], b.dense_macs,
-                        {"rank": 4} if op == "svd" else {"channels_removed": 4}, proxy)
+                        {"rank": 4} if op == "svd" else {"channels_removed": 4}, local)
         self.switch_table = {}
         for b in self.blocks[:1] + self.blocks[1:2]:
             for r in range(1, 4):
@@ -67,8 +67,8 @@ def test_uniform_allocation_is_feasible_and_operator_neutral():
     # Reproducible on the same database even if the derived block-error file
     # appears or vanishes (audit F-b): the arm may not depend on it.
     for e in p.db.entries.values():
-        e.proxy_error_block = None
-        e.proxy_error = 1.0 - e.proxy_error
+        if e.block_error is not None:
+            e.block_error = 1.0 - e.block_error
     assert tuple(p.uniform_allocation().ops) == tuple(ch.ops)
 
 
@@ -125,7 +125,7 @@ def test_target_above_envelope_raises():
 
 def test_evolve_deterministic_and_schema():
     def fitness(entries):
-        return float(sum(e.proxy_error for e in entries))
+        return float(sum(e.block_error for e in entries))
 
     p = problem()
     a = evolve(p, fitness, generations=3, lam=4, seed=7)
@@ -146,7 +146,7 @@ def test_random_search_uses_same_evaluation_budget():
 
     def fitness(entries):
         calls["n"] += 1
-        return float(sum(e.proxy_error for e in entries))
+        return float(sum(e.block_error for e in entries))
 
     p = problem()
     random_search(p, fitness, generations=2, lam=3, seed=0, log_every=0)

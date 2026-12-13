@@ -36,8 +36,11 @@ class BlockEntry:
     actual_macs: int                      # from the executable shapes
     base_macs: int
     params: dict[str, int] = field(default_factory=dict)
-    proxy_error: float = 0.0              # diagnostic only, measured on diag
-    proxy_error_block: float | None = None  # executed block-output error (audit H1)
+    # Executed block-output error, ||y_cand - y_dense||_F / ||y_dense||_F of this
+    # block alone, measured on the first windows of the covariance split.  It is
+    # an in-sample diagnostic: the covariance that built the candidate comes from
+    # the same split.  No rule, objective or ranking reads it (audit H1 / F-a).
+    block_error: float | None = None
 
     @property
     def block_reduction(self) -> float:

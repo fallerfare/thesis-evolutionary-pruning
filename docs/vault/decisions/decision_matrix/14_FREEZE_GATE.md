@@ -48,7 +48,7 @@ and §VIII. Each closure names what it does *not* establish.
 
 | # | Item | Decision IDs | Cost |
 |---|---|---|---|
-| G1 | DP-over-local-errors baseline | B09 | ~1 h, no model in the loop |
+| G1 | ~~DP-over-local-errors baseline~~ **withdrawn 2026-12-13** — outside the research question and it would need its own local-error ranking validation; the comparator set stays at six (B09, C80) | B09 | done (no work) |
 | G2 | Convergence curve per arm (λ, generations, patience) | E06–E08, E12 | one 200-generation run per arm already produces it |
 | G3 | ~~40 % go/no-go on the recomputed envelope~~ **closed 2026-12-13** — 40 % not adopted (C69/M13); no experiment needed | C69, M13 | done |
 | G4 | ~~Independent-rank SVD ablation~~ **archived 2026-12-13** — A06b is *optional, not run*; C67 already keeps paired ranks as the primary rule, so this was never a decision to make | A06b, C67 | none (card moved to `FREEZE_BOARD.md` Archive) |
@@ -148,7 +148,8 @@ error-drift calibration criterion with its named `L23.o_input` exception (F4), a
 adviser signs. F3's provisional status is the multi-seed caveat: the pre-grid re-run at seeds 0–2 is
 what removes it.
 
-Everything else moves with F7.
+Everything else moves with F7. The local-error diagnostic is now in-sample on `cov` and the fourth split is
+retired (C80); that is a code and wording change already applied, not a measurement.
 
 ---
 

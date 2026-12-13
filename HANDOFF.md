@@ -1,5 +1,10 @@
 # HANDOFF — contract alignment v2
 
+> **Superseded 2026-12-13.** The diagnostic (`diag`) split and the analytic `proxy_error` are retired:
+> local reconstruction errors are measured in-sample on `cov[:16]`, no rule or initialisation reads them,
+> and the dynamic-programming baseline (B09) is withdrawn. Everything below describes the state at the
+> time it was written; `AGENTS.md`, `docs/vault/CONTRACT.md` and the decision matrix carry the current rule.
+
 Branch: `alignment-v2`. This is the block-level cutover described by
 `docs/misc/CONTRACT_ALIGNMENT_IMPLEMENTATION_updated.md` (revision 3). The old per-linear
 prototype (`qwen_model.py`, `LevelGrid`, `--step/--max-level`, v1 manifests) is deleted, not
@@ -115,7 +120,7 @@ the 0.5B tensors changed, only the hash and the recorded accounting.
 | `src/evohybrid/contract.py` | New single source of truth for locked MAC constants, per-block cost equations, budget floors/bands, target conversions, and prune↔SVD rank pairing. |
 | `src/evohybrid/config.py` | New schema v2 (`build` / `search` / `evaluation` / `runtime`), strict validation, canonical `build_hash` / `search_hash` / `eval_hash`. |
 | `src/evohybrid/adapters/base.py` | `BlockSpec`, `BlockEntry`, `ModelAdapter` protocol. |
-| `src/evohybrid/adapters/qwen.py` | 48 block discovery, four covariance input spaces, four disjoint splits, `SVDLinear`, `SearchedAttention` with explicit query→KV gather, `Qwen2BlockCompressor`, `KLFitness`. |
+| `src/evohybrid/adapters/qwen.py` | 48 block discovery, four covariance input spaces, three disjoint splits, `SVDLinear`, `SearchedAttention` with explicit query→KV gather, `Qwen2BlockCompressor`, `KLFitness`. |
 | `src/evohybrid/database.py` | Rewritten around block candidates: group OBS with group saliency/compensation, joint MLP rows/columns, whole-head attention removal, whitened SVD for q/o/gate/up/down, actual MACs, switch table, storage guard, manifest v2, `build`/`info` CLIs. |
 | `src/evohybrid/algorithm.py` | Rewritten search: 48-gene chromosome, integer actual-MAC band, independent level and operator mutations, all arms, result schema, seed/checkpoint support. |
 | `src/evohybrid/evaluate.py` | New streamed test evaluation: dense and compressed forwards per batch, KL and PPL on identical truncated windows. |
@@ -146,8 +151,8 @@ rejected with a format-version error.
   group saliency, no hidden-dimension q pruning.
 - Attention switch to SVD uses rank `448 − 32h`, exactly the same attention-block MACs; MLP ranks
   are solved from prune-rung MACs and stay inside the 0.1% pairing tolerance.
-- Search fitness on `fitness` only; final KL and PPL on `test` only, same context; `diag` only for
-  proxy errors; all four splits disjoint.
+- Search fitness on `fitness` only; final KL and PPL on `test` only, same context; the local block-error
+  diagnostic on `cov[:16]` and in-sample; all three splits disjoint.
 - Result JSON carries build/search/eval hashes, target/realized MACs, band, allocation, history,
   timings, versions, seed, and test metrics.
 
@@ -232,7 +237,7 @@ The smoke database is at `outputs/databases/qwen05_smoke_v2`; rebuild it with
 | D1 attention | Dense round trip exact; uneven retained sets (13, 12, 10, 8 heads) equal the zeroed-o reference; mapping/projection/MAC checks pass; prefill + incremental decode match the zeroed-o reference (atol 1e-4). |
 | Budget fuzz | 10,000 random mutations never leave the band. |
 | Operator independence | Operator switches change no rung and pass the switch-table tolerance. |
-| Data separation | `cov`/`diag`/`fitness` windows disjoint; `test` from the held-out stream. |
+| Data separation | `cov`/`fitness` windows disjoint; `test` from the held-out stream; the local diagnostic is in-sample on `cov[:16]`. |
 | Dense evaluator | Dense entries give KL ≈ 0 and PPL equal to dense PPL within 1e-4 relative. |
 | Database round trip | Payload shapes reproduce every stored `actual_macs`; dense and block applications run; storage prediction within 10%. |
 | Probe search | 1/8/20-generation runs at 20% completed; every best allocation in band. |

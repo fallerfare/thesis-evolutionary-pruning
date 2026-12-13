@@ -1,8 +1,9 @@
 """Localise the old-vs-new stored-tensor difference.
 
-Run the *same* block build twice in one process: once with the covariances
-resident on the GPU (pre-refactor layout) and once with them on the CPU
-(post-refactor layout), and compare the produced tensors bitwise.
+ARCHIVAL (2026-12-13): the diagnostic split and the analytic reconstruction
+error were retired; this probe now reads ``cov`` and compares stored tensors
+only.  Its proxy-error lines described the withdrawn v2 protocol.  It requires
+a format-version-3 database.
 """
 import torch
 
@@ -18,17 +19,15 @@ splits = db.load_calibration()
 print("stored calibration checksums:", db.manifest["splits"]["checksums"])
 
 cov = adapter.collect_covariances(splits["cov"], device="cuda", layers=[0])
-diag = adapter.collect_covariances(splits["diag"], device="cuda", layers=[0])
 cov_gpu = {k: v.to("cuda") for k, v in cov.items()}
-diag_gpu = {k: v.to("cuda") for k, v in diag.items()}
 
 block = adapter.blocks[1]          # L00.mlp
 assert block.name == "L00.mlp", block.name
 layer = model.model.layers[0]
 args = (cfg, torch.bfloat16, float(cfg.calibration["damp"]), adapter.dims)
 
-e_cpu, t_cpu = build_mlp_block(block, layer, cov, diag, *args)
-e_gpu, t_gpu = build_mlp_block(block, layer, cov_gpu, diag_gpu, *args)
+e_cpu, t_cpu = build_mlp_block(block, layer, cov, *args)
+e_gpu, t_gpu = build_mlp_block(block, layer, cov_gpu, *args)
 
 print("keys equal:", set(t_cpu) == set(t_gpu))
 for k in sorted(t_cpu):
@@ -37,10 +36,9 @@ for k in sorted(t_cpu):
         print(f"  {k:24s} index equal {torch.equal(a, b)}")
     else:
         print(f"  {k:24s} bitwise {torch.equal(a, b)}  max|Δ| {(a.double() - b.double()).abs().max():.3e}")
-print("proxy errors identical:",
-      [(e.operator, e.rung, e.proxy_error) for e in e_cpu] ==
-      [(e.operator, e.rung, e.proxy_error) for e in e_gpu])
-print("stored errors:", [(e.operator, e.rung, round(e.proxy_error, 6)) for e in e_cpu])
+print("entry MACs identical:",
+      [(e.operator, e.rung, e.actual_macs) for e in e_cpu] ==
+      [(e.operator, e.rung, e.actual_macs) for e in e_gpu])
 
 from evohybrid.database import damped_hessian
 for key in ("mlp_input", "intermediate"):

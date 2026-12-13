@@ -1,10 +1,11 @@
-"""Audit H1: the local proxy must be a functional (block-output) error.
+"""Audit H1: the stored local error is a functional (block-output) error.
 
-``proxy_error`` averages H-weighted errors of every matrix in a block, including
-``gate``/``up`` rows and ``q`` rows whose outputs no longer exist once the
-matching ``down`` columns / ``o`` columns are gone.  ``proxy_error_block`` is the
-executed block-output error measured through the real forward; these tests pin
-the arithmetic, the DB wiring, and the operator prior that reads it.
+The retired analytic proxy averaged H-weighted errors of every matrix in a
+block, including ``gate``/``up`` rows and ``q`` rows whose outputs no longer
+exist once the matching ``down`` columns / ``o`` columns are gone.  The stored
+``block_error`` is the executed block-output error measured through the real
+forward, in-sample on the first covariance windows; these tests pin the
+arithmetic, the DB wiring, and the prohibition on treating it as a signal.
 """
 
 import json
@@ -42,7 +43,7 @@ def test_block_output_error_is_relative_l2():
 # ---------------------------------------------------------------------------
 
 class FakeDB:
-    """Minimal database whose analytic and executed proxies disagree."""
+    """Minimal database whose local errors are deliberately misleading."""
 
     def __init__(self):
         self.blocks = []
@@ -55,18 +56,18 @@ class FakeDB:
         for b in self.blocks:
             vals = ATTN if b.block_type == "attention" else MLP
             self.entries[(b.name, "dense", 0)] = BlockEntry(
-                b.name, b.block_type, "dense", 0, b.dense_macs, b.dense_macs, {})
+                b.name, b.block_type, "dense", 0, b.dense_macs, b.dense_macs, {}, 0.0)
             for r in range(1, 4):
                 for op in ("prune", "svd"):
-                    # analytic proxy prefers svd everywhere; the executed error
-                    # prefers prune in attention and svd in MLP (the H1 flip).
-                    proxy = 0.05 if op == "svd" else 0.30
+                    # the executed local error prefers prune in attention and
+                    # svd in MLP (the H1 flip), i.e. it disagrees with model KL,
+                    # which is why no rule may read it.
                     executed = (0.02 if op == "prune" else 0.10) if b.block_type == "attention" \
                         else (0.09 if op == "prune" else 0.03)
                     self.entries[(b.name, op, r)] = BlockEntry(
                         b.name, b.block_type, op, r, vals[r], b.dense_macs,
                         {"rank": 4} if op == "svd" else {"channels_removed": 4},
-                        proxy, executed)
+                        executed)
         self.switch_table = {(t, r): {"max_pair_delta": 0, "pairing_ok": True}
                              for t in ("attention", "mlp") for r in range(1, 4)}
 
@@ -85,24 +86,21 @@ def _problem(db, target=0.2):
 
 
 def test_operator_placement_ignores_local_error():
-    """No declared rule may read proxy_error / proxy_error_block (audit F-a).
+    """No declared rule may read ``block_error`` (audit F-a).
 
-    The analytic residual is a matrix-space quantity that is not comparable
-    across operators (it ranks SVD 24/24 at every rung, while model KL has
-    prune winning every MLP rung); the executed block error is a single-block
-    quantity that mis-ranks the operators at attention rung 2.  Either one used
-    for placement makes the arm depend on block_errors.json, which is outside
-    build_hash (probe 24 / audit F-b).
+    The stored number is an in-sample single-block quantity that mis-ranks the
+    operators at attention rung 2, so using it for placement makes the arm
+    depend on ``block_errors.json``, which is outside ``build_hash``
+    (probe 24 / audit F-b).
     """
     db = FakeDB()
     p = _problem(db)
     before = [p._operator_for(i) for i in range(p.N)]
 
-    # invert every local number: if any rule read them, the placement would flip
+    # invert the local number: if any rule read it, the placement would flip
     for e in db.entries.values():
-        e.proxy_error = 1.0 - e.proxy_error
-        if e.proxy_error_block is not None:
-            e.proxy_error_block = 1.0 - e.proxy_error_block
+        if e.block_error is not None:
+            e.block_error = 1.0 - e.block_error
 
     assert [p._operator_for(i) for i in range(p.N)] == before
 
@@ -202,7 +200,10 @@ def test_stored_block_errors_match_a_fresh_forward():
     if not os.path.exists(os.path.join(DB, "block_errors.json")):
         pytest.skip("block-output errors not measured for this database")
     cfg = load_config(CONFIG)
-    db = HybridDatabase(DB)
+    try:
+        db = HybridDatabase(DB)
+    except (ValueError, FileNotFoundError) as exc:
+        pytest.skip(f"database unavailable or stale (rebuild required): {exc}")
     device = "cuda" if torch.cuda.is_available() else "cpu"
     try:
         model = qm.load_model(cfg.model["id"], device, cfg.model["dtype"],
@@ -212,7 +213,7 @@ def test_stored_block_errors_match_a_fresh_forward():
     adapter = qm.Qwen2Adapter(model, cfg)
     compressor = qm.Qwen2BlockCompressor(model, adapter)
     db.preload("cpu")
-    ids = db.load_calibration()["diag"].long()
+    ids = db.load_calibration()["cov"][:contract.BLOCK_ERROR_WINDOWS].long()
 
     dense_entries = [db.entry(b.name, "dense", 0) for b in db.blocks]
     checked = 0
@@ -228,7 +229,7 @@ def test_stored_block_errors_match_a_fresh_forward():
             compressor.apply(entries, db)
             y = _capture_block_outputs(model, db.blocks, ids, 2, device, only=b.name)[b.name]
             fresh = block_output_rel_error(y, dense)
-            stored = db.entry(b.name, e.operator, e.rung).proxy_error_block
+            stored = db.entry(b.name, e.operator, e.rung).block_error
             assert stored is not None, (b.name, e.operator, e.rung)
             assert fresh == pytest.approx(stored, rel=0.05, abs=1e-6), (b.name, e.operator, e.rung)
             checked += 1
@@ -242,10 +243,13 @@ def test_block_error_grows_with_the_rung():
 
     if not os.path.exists(os.path.join(DB, "block_errors.json")):
         pytest.skip("block-output errors not measured for this database")
-    db = HybridDatabase(DB)
+    try:
+        db = HybridDatabase(DB)
+    except (ValueError, FileNotFoundError) as exc:
+        pytest.skip(f"database unavailable or stale (rebuild required): {exc}")
     for b in db.blocks:
         for op in ("prune", "svd"):
-            pairs = [(e.rung, e.proxy_error_block) for e in db.candidates(b.name)
+            pairs = [(e.rung, e.block_error) for e in db.candidates(b.name)
                      if e.operator == op and e.rung > 0]
             assert pairs, (b.name, op)
             pairs.sort()
@@ -254,3 +258,12 @@ def test_block_error_grows_with_the_rung():
                 assert v is not None and v > 0, (b.name, op, pairs)
                 errs.append(float(v))
             assert all(b2 >= a2 for a2, b2 in zip(errs, errs[1:])), (b.name, op, errs)
+
+
+def test_entries_carry_no_analytic_proxy():
+    """The analytic proxy field is retired; only the executed error remains."""
+    import dataclasses
+
+    names = {f.name for f in dataclasses.fields(BlockEntry)}
+    assert "block_error" in names
+    assert not any("proxy" in n for n in names)

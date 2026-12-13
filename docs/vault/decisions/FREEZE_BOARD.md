@@ -15,7 +15,7 @@ updated: 2026-12-13 16:48
 ## Backlog
 
 - [ ] Rebuild both databases to the new `build_hash` (F6 configs are applied; every database built before 2026-12-13 is ladder-stale)
-- [ ] G1 DP-over-local-errors baseline, no model in the loop (B09)
+- [x] ~~G1 DP-over-local-errors baseline~~ **withdrawn 2026-12-13** (B09): outside the research question, needs its own 8 K ranking validation
 - [ ] G5 granularity ablation: 5 % vs 10 % MLP step (A06)
 - [ ] Re-run 6.1 at seeds 0–2 on current (post-E11) code, both arms (E14, D05)
 - [ ] 6.4 paired bootstrap — **deferred, optional, no gate depends on it**; needs per-window KL/NLL persisted in the eval path, then a post-grid analysis (V10, V11)

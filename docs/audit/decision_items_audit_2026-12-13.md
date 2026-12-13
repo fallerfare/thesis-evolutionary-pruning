@@ -60,9 +60,9 @@ comparison is already registered and measured.
 
 **What is not a decision and should stop consuming attention.** Nine of the ten "adviser approval"
 items in the freeze gate §3 have drafted wording and completed measurements (F3, F4, F5, G6); they
-need a signature meeting, not analysis. The compensation ablation (A01), the calibration arm (G6) and
-the DP baseline (B09) each cost under two hours and are already measured or trivially implementable —
-they belong in "run it", not "decide it".
+need a signature meeting, not analysis. The compensation ablation (A01) and the calibration arm (G6)
+each cost under two hours and are already measured or trivially implementable — they belong in "run
+it", not "decide it". The DP baseline (B09) was **withdrawn on 2026-12-13** for the reasons in that row.
 
 ---
 
@@ -187,7 +187,7 @@ implementation · **D** optional or scope extension · **E** already settled.
 | B03 | "Uniform" arm definition | **Open** | **A** | The register describes an all-SVD arm with 8 of 24 MLP blocks a full rung up — neither uniform nor neutral. **The code has already moved**: default arms now include `uniform_prune` and `uniform_svd` as the operator-neutral pair, and `alternate` (50/50 within type) is the uniform rule. What remains is the definition the thesis states | Fix the definition in one sentence: "uniform level (repaired) × {fixed-rule, all-OBS}", report `allocation_repairs` and the rung histogram. Update the row — it is stale |
 | B05 | Fixed-operator search as a named arm | Proposed | **E** | It already exists (`operator_filter`; `prune`/`svd` arms; `fixed_operator`); the only gap is naming it as RQ3's artefact | Name it in the arm table; no work |
 | B08 | Realised-MAC equalisation across arms | **Open** | **A** | With the 0.5 pp band, two arms can differ by 2.5 % relative compression — larger than the operator effect. This is the same decision as M09 | Implement ±0.05 pp matching (or KL-vs-MAC interpolation) and the post-hoc regression check; minutes of code |
-| B09 | DP-over-local-errors baseline | Proposed | **D** | EvoPress's central point is that error is not additive; a DP allocator is the theoretically matched baseline and its failure is informative. Cheap: no model in the loop | Run it (~1 h). It converts a weakness into a row of the table |
+| B09 | DP-over-local-errors baseline | **Withdrawn 2026-12-13** | — | Considered as a supplementary additive-objective allocator; excluded because it sits outside the central research question and would require additional validation of the 8 K-token local-error ranking | No work. Recorded as withdrawn in decision matrix B09/C79, G1 and Ch. 3 |
 | B10 | 42 runs, not 55; static arms 1 seed | Proposed | **C** | The chapter's run count is a documentation defect — **and the number has moved again**: the default runner now executes 7 arms, 3 targets, 36 searching + 9 static = **45**, not 42 | Recount from `experiments.py` at freeze time and state one number everywhere (chapter, cost table, gate) — **applied 2026-12-13 in `733f66c`** |
 
 #### Ablations and extensions (12)

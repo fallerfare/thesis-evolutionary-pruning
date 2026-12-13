@@ -114,7 +114,6 @@ def main(argv=None):
             raise SystemExit("pass --db or --build-out")
         with stage("collect_covariances"):
             adapter.collect_covariances(splits["cov"], device=device)
-            adapter.collect_covariances(splits["diag"], device=device)
         with stage("database_build"):
             db = build_database(cfg, args.build_out, model=model, tokenizer=tokenizer,
                                 splits=splits, split_meta=split_meta, device=device,

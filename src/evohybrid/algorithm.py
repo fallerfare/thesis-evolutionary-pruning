@@ -211,12 +211,12 @@ class SearchProblem:
                       per_type_fixed: Optional[Dict[str, str]] = None) -> int:
         """Operator for block ``i`` from a *declared* rule.
 
-        This never reads ``proxy_error`` or ``proxy_error_block``.  Those are
-        stored diagnostics: the analytic residual is a matrix-space quantity that
-        is not comparable across operators, and the executed block error is a
-        single-block quantity that mis-ranks the operators at rung 2 (probe 22).
-        Using either to place operators made the arms depend on a derived file
-        that is outside ``build_hash`` (probe 24 / audit F-b).
+        This never reads ``block_error``.  That number is a stored diagnostic:
+        a single-block quantity that mis-ranks the operators at rung 2 (probe 22)
+        and is measured in-sample on the covariance split.  Using it to place
+        operators made the arms depend on a derived file that is outside
+        ``build_hash`` (probe 24 / audit F-b).  The analytic proxy that preceded
+        it was retired for the same reason plus a bias (audit H1).
 
         Rules (``OPERATOR_RULES``):
 
@@ -807,8 +807,7 @@ def allocation_dict(problem: SearchProblem, ch: Chromosome) -> dict:
         "per_block": [
             {"block": b.name, "block_type": b.block_type, "operator": e.operator,
              "rung": e.rung, "actual_macs": e.actual_macs, "params": e.params,
-             "proxy_error": e.proxy_error, "proxy_error_block": e.proxy_error_block,
-             "block_reduction": e.block_reduction}
+             "block_error": e.block_error, "block_reduction": e.block_reduction}
             for b, e in zip(problem.blocks, ents)
         ],
     }

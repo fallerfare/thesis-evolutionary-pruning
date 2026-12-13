@@ -88,8 +88,7 @@ if __name__ == "__main__":
                                   Config(raw=raw, path=cfg.path))
     block_c = splits["fitness"][192:320]
     c_win = meta["windows"]["fitness"][192:320]
-    used = set(meta["windows"]["cov"]) | set(meta["windows"]["diag"]) | \
-        set(meta["windows"]["fitness"][:192])
+    used = set(meta["windows"]["cov"]) | set(meta["windows"]["fitness"][:192])
     if set(c_win) & used:
         raise SystemExit("held-out block overlaps a block used by either arm")
     print(f"held-out block C: {block_c.shape[0]} x {block_c.shape[1]} = {block_c.numel():,} tokens",

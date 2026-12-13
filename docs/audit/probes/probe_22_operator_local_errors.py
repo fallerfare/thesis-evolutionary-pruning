@@ -1,27 +1,20 @@
-"""Operator comparison on rung-1 local errors, analytic vs executed (F2, part 2).
+"""Operator comparison on executed local errors (F2, part 2).
 
-Why this exists
----------------
-The audit's H1 note and `docs/vault/decisions/decision_matrix/05_OPERATOR_SVD.md` quote
-two contradictory orderings at attention rung 1:
-
-  * the *analytic* `proxy_error` ranks SVD ~5.5x better (it is an H-weighted matrix
-    residual, and for structured removal it counts errors that never reach the block
-    output -- gate/up rows and q rows are removed with their consumers);
-  * the *executed* `proxy_error_block` (one candidate applied to one block, dense
-    prefix, real HF forward, relative L2 of that block's output) ranks prune better.
-
-This probe settles the local question for every block and every rung from the stored
-database.  It does NOT touch the model and does NOT need the GPU: both quantities are
-already in the database (`entries.json` and `block_errors.json`).
-
-It deliberately does not answer the model-level question.  `proxy_error_block` is a
-within-block surrogate; the search's fitness and F2's stated done-condition are model
-KL.  The KL half is a separate measurement (probe_23) because it needs the model.
+ARCHIVAL (2026-12-13).  The analytic reconstruction error was retired with the
+diagnostic split, so this probe no longer prints the analytic/executed
+comparison that motivated it; the archived output
+(``out/probe_22_operator_local_errors.json``) keeps that evidence.  What it does
+now is re-state the executed ordering from a format-version-3 database:
 
     ./.venv/Scripts/python.exe docs/audit/probes/probe_22_operator_local_errors.py
+
+The executed error is one candidate applied to one block (dense prefix, real HF
+forward, relative L2 of that block's output), measured in-sample on the first
+``contract.BLOCK_ERROR_WINDOWS`` windows of the cov split.  It is a within-block
+diagnostic: the search's objective is model-level KL, not this number.
 """
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -55,60 +48,46 @@ def rows_for(block):
         out.setdefault(e.rung, {})[e.operator] = {
             "block_reduction": float(e.block_reduction),
             "actual_macs": int(e.actual_macs),
-            "analytic": num(e.proxy_error),
-            "executed": num(e.proxy_error_block),
+            "block_error": num(e.block_error),
         }
     return out
+
+
+def compare(r):
+    x_p, x_s = r["prune"]["block_error"], r["svd"]["block_error"]
+    return {"prune": x_p, "svd": x_s,
+            "winner": None if None in (x_p, x_s) else ("svd" if x_s < x_p else "prune"),
+            "ratio_prune_over_svd": None if not x_s else x_p / x_s}
 
 
 blocks = []
 for b in db.blocks:
     per_rung = rows_for(b)
-    blocks.append({
-        "block": b.name,
-        "type": b.block_type,
-        "layer": b.layer,
-        "dense_macs": int(b.dense_macs),
-        "rungs": {str(r): v for r, v in sorted(per_rung.items())},
-    })
+    blocks.append({"block": b.name, "type": b.block_type, "layer": b.layer,
+                   "dense_macs": int(b.dense_macs),
+                   "rungs": {str(r): v for r, v in sorted(per_rung.items())}})
 
-# ---- rung 1, every block: which operator wins, by which metric ----------------
 rung1 = []
 for rec in blocks:
     r = rec["rungs"].get("1")
     if not r or not all(op in r for op in OPS):
         continue
-    a_p, a_s = r["prune"]["analytic"], r["svd"]["analytic"]
-    x_p, x_s = r["prune"]["executed"], r["svd"]["executed"]
-    rung1.append({
-        "block": rec["block"],
-        "type": rec["type"],
-        "reduction": r["prune"]["block_reduction"],
-        "analytic": {"prune": a_p, "svd": a_s,
-                     "winner": None if None in (a_p, a_s) else ("svd" if a_s < a_p else "prune"),
-                     "ratio_prune_over_svd": None if not a_s else a_p / a_s},
-        "executed": {"prune": x_p, "svd": x_s,
-                     "winner": None if None in (x_p, x_s) else ("svd" if x_s < x_p else "prune"),
-                     "ratio_prune_over_svd": None if not x_s else x_p / x_s},
-    })
+    rung1.append({"block": rec["block"], "type": rec["type"],
+                  "reduction": r["prune"]["block_reduction"],
+                  "executed": compare(r)})
 
-# ---- aggregates: wins and geometric-mean ratio, per type and per rung --------
-def aggregate(records, key):
-    wins = {"prune": 0, "svd": 0, "tie": 0}
+
+def aggregate(records):
+    wins = {"prune": 0, "svd": 0}
     logratios = []
     for rec in records:
-        d = rec[key]
-        w = d["winner"]
-        if w is None:
+        d = rec["executed"]
+        if d["winner"] is None:
             continue
-        wins[w] += 1
-        if w == "tie":
-            continue
+        wins[d["winner"]] += 1
         rr = d["ratio_prune_over_svd"]
         if rr and rr > 0:
-            import math
             logratios.append(math.log(rr))
-    import math
     gm = math.exp(sum(logratios) / len(logratios)) if logratios else None
     return {"n": len(records), "wins": wins, "geom_mean_prune_over_svd": gm}
 
@@ -120,29 +99,16 @@ for rung in ("1", "2", "3", "4"):
         r = rec["rungs"].get(rung)
         if not r or not all(op in r for op in OPS):
             continue
-        a_p, a_s = r["prune"]["analytic"], r["svd"]["analytic"]
-        x_p, x_s = r["prune"]["executed"], r["svd"]["executed"]
-        entry = {
-            "block": rec["block"], "type": rec["type"],
-            "analytic": {"prune": a_p, "svd": a_s,
-                         "winner": None if None in (a_p, a_s) else ("svd" if a_s < a_p else "prune"),
-                         "ratio_prune_over_svd": None if not a_s else a_p / a_s},
-            "executed": {"prune": x_p, "svd": x_s,
-                         "winner": None if None in (x_p, x_s) else ("svd" if x_s < x_p else "prune"),
-                         "ratio_prune_over_svd": None if not x_s else x_p / x_s},
-        }
+        entry = {"block": rec["block"], "type": rec["type"], "executed": compare(r)}
         (recs_attn if rec["type"] == "attention" else recs_mlp).append(entry)
-    aggregates[rung] = {
-        "attention": {k: aggregate(recs_attn, k) for k in ("analytic", "executed")},
-        "mlp": {k: aggregate(recs_mlp, k) for k in ("analytic", "executed")},
-    }
+    aggregates[rung] = {"attention": aggregate(recs_attn), "mlp": aggregate(recs_mlp)}
 
-# ---- the six blocks named in the SVD-Surgeon assessment section 10 -----------
 six = [f"L{l:02d}.{t}" for l in (0, 11, 23) for t in ("attention", "mlp")]
 six_rows = [r for r in rung1 if r["block"] in six]
 
 payload = {
-    "purpose": "F2 part 2: analytic vs executed local error, all blocks, from the stored database",
+    "purpose": "restated from a v3 database: executed local error only "
+               "(the analytic comparator was retired 2026-12-13)",
     "build_hash": db.build_hash,
     "config": str(CONFIG.relative_to(ROOT)),
     "database": str(DB.relative_to(ROOT)),
@@ -156,19 +122,19 @@ payload = {
 OUT.parent.mkdir(parents=True, exist_ok=True)
 OUT.write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
-# ---- console summary -------------------------------------------------------
+
 def show(title, recs):
     print(f"\n{title}")
-    print(f"  {'block':14s} {'red':>7s} {'prune_an':>9s} {'svd_an':>9s} {'win':>6s} "
-          f"{'prune_ex':>9s} {'svd_ex':>9s} {'win':>6s} {'ex_ratio':>9s}")
+    print(f"  {'block':14s} {'red':>7s} {'prune_ex':>9s} {'svd_ex':>9s} "
+          f"{'win':>6s} {'ex_ratio':>9s}")
     for r in recs:
-        a, x = r["analytic"], r["executed"]
+        x = r["executed"]
         px = "   n/a  " if x["prune"] is None else f"{x['prune']:9.6f}"
         sx = "   n/a  " if x["svd"] is None else f"{x['svd']:9.6f}"
-        rr = "   n/a  " if not x["ratio_prune_over_svd"] else f"{x['ratio_prune_over_svd']:9.3f}"
-        print(f"  {r['block']:14s} {r['reduction']*100:6.2f}% "
-              f"{a['prune']:9.6f} {a['svd']:9.6f} {str(a['winner']):>6s} "
-              f"{px} {sx} {str(x['winner']):>6s} {rr}")
+        rr = "   n/a  " if not x["ratio_prune_over_svd"] \
+            else f"{x['ratio_prune_over_svd']:9.3f}"
+        print(f"  {r['block']:14s} {r['reduction']*100:6.2f}% {px} {sx} "
+              f"{str(x['winner']):>6s} {rr}")
 
 
 show("Rung 1 -- attention blocks", payload["attention_rung1"])
@@ -176,11 +142,9 @@ show("Rung 1 -- MLP blocks (first 8 of 24)", payload["mlp_rung1"][:8])
 
 print("\nAggregates (winner counts; geom-mean of prune/svd error ratio)")
 for rung, ag in aggregates.items():
-    for bt, m in ag.items():
-        for metric in ("analytic", "executed"):
-            d = m[metric]
-            gm = d["geom_mean_prune_over_svd"]
-            print(f"  rung {rung} {bt:9s} {metric:8s} n={d['n']:2d} "
-                  f"wins={d['wins']}  gm={'-' if gm is None else f'{gm:.3f}'}")
+    for bt, d in ag.items():
+        gm = d["geom_mean_prune_over_svd"]
+        print(f"  rung {rung} {bt:9s} n={d['n']:2d} wins={d['wins']}  "
+              f"gm={'-' if gm is None else f'{gm:.3f}'}")
 
 print(f"\nWrote {OUT}")

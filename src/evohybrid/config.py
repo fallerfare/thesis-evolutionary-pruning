@@ -34,7 +34,10 @@ SCHEMA_VERSION = 2
 # ``build_hash`` so a stale database can never be mistaken for a fresh one.
 #   2: MLP SVD/OBS whitening switched from the attention-input covariance to the
 #      MLP input (audit C1).
-BUILD_CODE_VERSION = 2
+BUILD_CODE_VERSION = 3
+#   3: the diagnostic split and the analytic proxy were retired (2026-12-13):
+#      entries no longer carry the analytic reconstruction error, no second
+#      covariance is collected, and local errors are measured in-sample on cov.
 
 ATTENTION_MATRICES = ("q_proj", "o_proj")
 ATTENTION_FIXED = ("k_proj", "v_proj")
@@ -232,10 +235,13 @@ def validate_config(cfg: Config, dims: contract.ModelDims | None = None) -> None
          f"build.blocks.mlp.matrices must be {list(MLP_MATRICES)}")
 
     cal = build.get("calibration") or {}
-    for key in ("n_cov", "n_diag", "n_fitness", "n_test"):
+    for key in ("n_cov", "n_fitness", "n_test"):
         need(int(cal.get(key, -1)) > 0, f"build.calibration.{key} must be positive")
-    need(int(cal.get("n_diag", 0)) >= 1,
-         "build.calibration.n_diag must be >= 1 (proxy errors are measured on diag)")
+    # There is no diagnostic split: local reconstruction errors are measured on
+    # the first windows of cov (see contract.BLOCK_ERROR_WINDOWS).
+    need("n_diag" not in cal,
+         "build.calibration.n_diag was retired on 2026-12-13; local reconstruction "
+         "errors are measured on the cov split instead")
     need(int(cal.get("seq_len", 0)) > 0, "build.calibration.seq_len must be positive")
     need(int(cal.get("cov_chunk_layers", 8)) >= 1,
          "build.calibration.cov_chunk_layers must be >= 1")

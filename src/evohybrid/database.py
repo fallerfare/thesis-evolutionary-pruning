@@ -6,7 +6,7 @@ One unit is a searchable **block** of a decoder layer:
     L{layer}.mlp       = {gate_proj, up_proj, down_proj}
 
 Every candidate stores its actual counted MACs, computed from the executable
-shapes, plus a diagnostic local reconstruction error measured on ``diag``.
+shapes, plus a diagnostic local reconstruction error measured in-sample on ``cov``.
 The manifest is written last and carries the build hash, ladder, switch table,
 storage prediction, and split metadata.
 """
@@ -33,7 +33,7 @@ from .adapters.base import BlockEntry, BlockSpec
 from .adapters.qwen import Qwen2Adapter, load_model, load_splits, load_tokenizer, query_to_kv_map
 from .config import Config, load_config
 
-FORMAT_VERSION = 2
+FORMAT_VERSION = 3
 STORE_DTYPES = {"bfloat16": torch.bfloat16, "float16": torch.float16, "float32": torch.float32}
 MLP_GROUP = contract.MLP_GROUP                        # intermediate channels per OBS group
 BLOCK_ERROR_FILE = "block_errors.json"
@@ -158,18 +158,9 @@ def whitened_svd_factors(W: torch.Tensor, H: torch.Tensor) -> Tuple[torch.Tensor
     return U * S, B
 
 
-def relative_output_error(W: torch.Tensor, W_hat: torch.Tensor, H: torch.Tensor) -> float:
-    D = (W - W_hat).float()
-    H = H.to(D.device).float()
-    num = ((D @ H) * D).sum()
-    den = ((W.float() @ H) * W.float()).sum() + 1e-12
-    return float((num / den).clamp_min(0.0))
-
-
-def _entry(block: BlockSpec, op: str, rung: int, actual: int, params: dict,
-           proxy: float = 0.0) -> BlockEntry:
+def _entry(block: BlockSpec, op: str, rung: int, actual: int, params: dict) -> BlockEntry:
     return BlockEntry(block.name, block.block_type, op, rung, actual, block.dense_macs,
-                      params, proxy)
+                      params)
 
 
 def _atomic_save(tensors: Dict[str, torch.Tensor], path: Path, metadata: dict | None = None):
@@ -217,12 +208,8 @@ def predict_storage(blocks: Sequence[BlockSpec], cfg: Config, dims: contract.Mod
 # Block builders
 # =============================================================================
 
-def _weighted_proxy(errors: Sequence[Tuple[float, int]], dense_macs: int) -> float:
-    return float(sum(e * m for e, m in errors) / dense_macs)
-
-
 @torch.no_grad()
-def build_mlp_block(block: BlockSpec, layer_mod, cov: dict, diag: dict, cfg: Config,
+def build_mlp_block(block: BlockSpec, layer_mod, cov: dict, cfg: Config,
                     store_dtype: torch.dtype, damp: float,
                     dims: contract.ModelDims) -> Tuple[List[BlockEntry], dict]:
     rungs, ranks = cfg.mlp_rungs, cfg.svd_ranks("mlp", dims)
@@ -235,8 +222,6 @@ def build_mlp_block(block: BlockSpec, layer_mod, cov: dict, diag: dict, cfg: Con
     # agree and only the traces reveal the mismatch (audit C1).
     H_mlp = damped_hessian(cov[f"L{block.layer:02d}.mlp_input"], damp)
     H_int = damped_hessian(cov[f"L{block.layer:02d}.intermediate"], damp)
-    H_mlp_d = diag[f"L{block.layer:02d}.mlp_input"].float()
-    H_int_d = diag[f"L{block.layer:02d}.intermediate"].float()
     tensors: dict[str, torch.Tensor] = {}
     entries: List[BlockEntry] = [_entry(block, "dense", 0, block.dense_macs, {})]
 
@@ -252,47 +237,31 @@ def build_mlp_block(block: BlockSpec, layer_mod, cov: dict, diag: dict, cfg: Con
         tensors[f"prune.idx.L{rung}"] = ts
         for name, t in (("gate", gate_k), ("up", up_k), ("down", down_k)):
             tensors[f"prune.{name}.weight.L{rung}"] = t.to(store_dtype).cpu().contiguous()
-        Wg = torch.zeros_like(gate)
-        Wg.index_copy_(0, keep, gate_k)
-        Wu = torch.zeros_like(up)
-        Wu.index_copy_(0, keep, up_k)
-        Wd = torch.zeros_like(down)
-        Wd.index_copy_(1, keep, down_k)
-        err = _weighted_proxy([
-            (relative_output_error(gate, Wg, H_mlp_d), dims.gate_macs),
-            (relative_output_error(up, Wu, H_mlp_d), dims.up_macs),
-            (relative_output_error(down, Wd, H_int_d), dims.down_macs),
-        ], block.dense_macs)
         entries.append(_entry(block, "prune", rung,
                               contract.mlp_prune_macs(removed, dims),
-                              {"channels_removed": removed, "channels_kept": int(keep.numel())}, err))
+                              {"channels_removed": removed, "channels_kept": int(keep.numel())}))
     del snaps
 
     rmax = max(r for r in ranks if r)
     factors = {}
-    for name, W, H, Hd in (("gate_proj", gate, H_mlp, H_mlp_d),
-                           ("up_proj", up, H_mlp, H_mlp_d),
-                           ("down_proj", down, H_int, H_int_d)):
+    for name, W, H in (("gate_proj", gate, H_mlp),
+                       ("up_proj", up, H_mlp),
+                       ("down_proj", down, H_int)):
         A, B = whitened_svd_factors(W, H)
         A, B = A[:, :rmax].to(store_dtype), B[:rmax].to(store_dtype)
         tensors[f"svd.{name}.A"] = A.cpu().contiguous()
         tensors[f"svd.{name}.B"] = B.cpu().contiguous()
-        factors[name] = (A.float(), B.float(), Hd)
+        factors[name] = (A.float(), B.float())
     for rung, rank in enumerate(ranks[1:], start=1):
         assert rank is not None, "every SVD rung must have a rank"
-        errs = []
-        for name, (A, B, Hd) in factors.items():
-            W = {"gate_proj": gate, "up_proj": up, "down_proj": down}[name]
-            errs.append((relative_output_error(W, A[:, :rank] @ B[:rank], Hd),
-                         dims.gate_macs))
         entries.append(_entry(block, "svd", rung, contract.mlp_svd_macs(rank, dims),
-                              {"rank": rank}, _weighted_proxy(errs, block.dense_macs)))
+                              {"rank": rank}))
     entries.sort(key=lambda e: (e.rung, e.operator))
     return entries, tensors
 
 
 @torch.no_grad()
-def build_attention_block(block: BlockSpec, layer_mod, cov: dict, diag: dict, cfg: Config,
+def build_attention_block(block: BlockSpec, layer_mod, cov: dict, cfg: Config,
                           store_dtype: torch.dtype, damp: float,
                           dims: contract.ModelDims) -> Tuple[List[BlockEntry], dict]:
     rungs, ranks = cfg.attention_rungs, cfg.svd_ranks("attention", dims)
@@ -303,8 +272,6 @@ def build_attention_block(block: BlockSpec, layer_mod, cov: dict, diag: dict, cf
     o = attn.o_proj.weight.detach().float()
     H_lin = damped_hessian(cov[f"L{block.layer:02d}.layer_input"], damp)
     H_o = damped_hessian(cov[f"L{block.layer:02d}.o_input"], damp)
-    H_lin_d = diag[f"L{block.layer:02d}.layer_input"].float()
-    H_o_d = diag[f"L{block.layer:02d}.o_input"].float()
     tensors: dict[str, torch.Tensor] = {}
     entries: List[BlockEntry] = [_entry(block, "dense", 0, block.dense_macs, {})]
 
@@ -332,36 +299,24 @@ def build_attention_block(block: BlockSpec, layer_mod, cov: dict, diag: dict, cf
         tensors[f"prune.q.weight.L{rung}"] = q_k.to(store_dtype).cpu().contiguous()
         tensors[f"prune.q.bias.L{rung}"] = qb_k.to(store_dtype).cpu().contiguous()
         tensors[f"prune.o.weight.L{rung}"] = o_k.to(store_dtype).cpu().contiguous()
-        Wq = torch.zeros_like(q)
-        Wq.index_copy_(0, q_rows, q_k)
-        Wo = torch.zeros_like(o)
-        Wo.index_copy_(1, o_cols, o_k)
-        err = _weighted_proxy([
-            (relative_output_error(q, Wq, H_lin_d), dims.q_macs),
-            (relative_output_error(o, Wo, H_o_d), dims.o_macs),
-        ], block.dense_macs)
         entries.append(_entry(block, "prune", rung,
                               contract.attention_prune_macs(removed, dims),
                               {"heads_removed": removed, "heads_kept": len(heads),
-                               "query_to_kv": mapping}, err))
+                               "query_to_kv": mapping}))
     del snaps
 
     rmax = max(r for r in ranks if r)
     factors = {}
-    for name, W, H, Hd in (("q_proj", q, H_lin, H_lin_d), ("o_proj", o, H_o, H_o_d)):
+    for name, W, H in (("q_proj", q, H_lin), ("o_proj", o, H_o)):
         A, B = whitened_svd_factors(W, H)
         A, B = A[:, :rmax].to(store_dtype), B[:rmax].to(store_dtype)
         tensors[f"svd.{name}.A"] = A.cpu().contiguous()
         tensors[f"svd.{name}.B"] = B.cpu().contiguous()
-        factors[name] = (A.float(), B.float(), Hd)
+        factors[name] = (A.float(), B.float())
     for rung, rank in enumerate(ranks[1:], start=1):
         assert rank is not None, "every SVD rung must have a rank"
-        errs = []
-        for name, (A, B, Hd) in factors.items():
-            W = q if name == "q_proj" else o
-            errs.append((relative_output_error(W, A[:, :rank] @ B[:rank], Hd), dims.q_macs))
         entries.append(_entry(block, "svd", rung, contract.attention_svd_macs(rank, dims),
-                              {"rank": rank}, _weighted_proxy(errs, block.dense_macs)))
+                              {"rank": rank}))
     entries.sort(key=lambda e: (e.rung, e.operator))
     return entries, tensors
 
@@ -474,16 +429,15 @@ def build_database(cfg: Config, out_dir: str, *, model=None, tokenizer=None,
             cov = adapter.collect_covariances(splits["cov"], device=device, layers=chunk)
             log(f"  chunk {ci}/{len(chunks)} cov ({splits['cov'].shape[0]} windows, "
                 f"layers {chunk[0]}-{chunk[-1]}) {time.time() - tc:.0f}s")
-            diag = adapter.collect_covariances(splits["diag"], device=device, layers=chunk)
             for b in [b for b in pending if b.layer in chunk]:
                 done_n += 1
                 t1 = time.time()
                 layer_mod = model.model.layers[b.layer]
                 if b.block_type == "mlp":
-                    entries, tensors = build_mlp_block(b, layer_mod, cov, diag, cfg, store_dtype,
+                    entries, tensors = build_mlp_block(b, layer_mod, cov, cfg, store_dtype,
                                                        damp, dims)
                 else:
-                    entries, tensors = build_attention_block(b, layer_mod, cov, diag, cfg,
+                    entries, tensors = build_attention_block(b, layer_mod, cov, cfg,
                                                              store_dtype, damp, dims)
                 _atomic_save(tensors, mod_dir / f"{b.name}.safetensors",
                              {"block": b.name, "format_version": str(FORMAT_VERSION)})
@@ -494,14 +448,14 @@ def build_database(cfg: Config, out_dir: str, *, model=None, tokenizer=None,
                     "entries": [e.__dict__ for e in entries],
                 }, mod_dir / f"{b.name}.json")   # written last = complete marker
                 best = {e.operator: e for e in entries if e.rung == 1}
-                msg = "  ".join(f"{op}@{r} err={e.proxy_error:.4f}"
+                msg = "  ".join(f"{op}@{r} macs={e.actual_macs:,}"
                                 for op, e in best.items() for r in [1])
                 log(f"  [{done_n:3d}/{len(blocks)}] {b.name:16s} {msg} "
                     f"({time.time() - t1:.1f}s)")
                 if device.startswith("cuda"):
                     torch.cuda.empty_cache()
             # Free this chunk's covariances before collecting the next one.
-            del cov, diag
+            del cov
             if device.startswith("cuda"):
                 torch.cuda.empty_cache()
         log(f"  covariance + block build done in {time.time() - t0:.0f}s")
@@ -573,27 +527,27 @@ def _switch_table(cfg: Config, entries: Dict[str, List[BlockEntry]],
 
 
 # =============================================================================
-# Executed block-output error (audit H1)
+# Local reconstruction diagnostics (audit H1)
 # =============================================================================
 #
-# The stored ``proxy_error`` is an analytic H-weighted average over every matrix
-# of a block.  For structured removal that proxy counts errors that never reach
-# the block output: ``gate``/``up`` rows and ``q`` rows are removed together
-# with the matching ``down`` columns / ``o`` columns, so their outputs are not
-# computed at all (audit H1).  It is also not comparable across operators,
-# because the SVD variant weights a factorization residual rather than an
-# executed change.
-#
-# ``proxy_error_block`` is the executed quantity instead: with the candidate
-# applied to exactly one block of the otherwise dense model, the relative L2
-# difference of that block's output on the ``diag`` split,
+# With the candidate applied to exactly one block of the otherwise dense model,
+# the relative L2 difference of that block's output,
 #
 #     e = || y_cand - y_dense ||_F / || y_dense ||_F ,
 #
 # measured through the real HF forward.  One block at a time keeps the dense
 # prefix, which is the layer-wise assumption every candidate in this database is
-# built under.  The numbers are derived data: they live in ``block_errors.json``
-# and never enter ``build_hash``.
+# built under.  The measurement uses the first ``contract.BLOCK_ERROR_WINDOWS``
+# windows of the covariance split, so it is **in-sample** with respect to the
+# covariance that built the candidate; it is a diagnostic of individual
+# candidates, not an estimate of model quality and not an additive objective.
+#
+# The retired analytic proxy (an H-weighted average of per-matrix residuals) is
+# no longer computed: for structured removal it counted errors that never reach
+# the block output (``gate``/``up``/``q`` rows are removed together with the
+# matching ``down``/``o`` columns), and it was not comparable across operators.
+# The numbers here are derived data: they live in ``block_errors.json`` and never
+# enter ``build_hash``.
 
 def block_output_rel_error(y_cand: torch.Tensor, y_dense: torch.Tensor) -> float:
     """Relative L2 block-output error, accumulated in float32."""
@@ -641,10 +595,13 @@ def _capture_block_outputs(model, db_blocks, ids, batch_size: int, device: str,
 def measure_block_errors(cfg, db, *, model=None, device: str | None = None,
                          batch_size: int = 4, max_seqs: int | None = None,
                          write: bool = True, log=print) -> dict:
-    """Measure and store ``proxy_error_block`` for every non-dense candidate.
+    """Measure and store ``block_error`` for every non-dense candidate.
 
-    Cost is one dense pass plus one pass per candidate over the ``diag``
-    windows (48 blocks x 14 candidates on Qwen2.5-0.5B, minutes on the 8 GB GPU).
+    Cost is one dense pass plus one pass per candidate over the first
+    ``contract.BLOCK_ERROR_WINDOWS`` windows of the covariance split
+    (48 blocks x 14 candidates on Qwen2.5-0.5B, minutes on the 8 GB GPU).
+    The measurement is in-sample: the covariance that built each candidate comes
+    from the same split.
     """
     from .adapters.qwen import Qwen2BlockCompressor
 
@@ -658,15 +615,17 @@ def measure_block_errors(cfg, db, *, model=None, device: str | None = None,
     if [b.name for b in adapter.blocks] != [b.name for b in db.blocks]:
         raise ValueError("model blocks do not match the database blocks")
     db.preload("cpu")
-    ids = db.load_calibration()["diag"].long()
+    splits = db.load_calibration()
+    n_win = min(int(contract.BLOCK_ERROR_WINDOWS), int(splits["cov"].shape[0]))
     if max_seqs is not None:
-        ids = ids[:max_seqs]
+        n_win = min(n_win, int(max_seqs))
+    ids = splits["cov"][:n_win].long()
 
     compressor = Qwen2BlockCompressor(model, adapter)
     dense_entries = [db.entry(b.name, "dense", 0) for b in db.blocks]
     t0 = time.time()
-    log(f"Measuring block-output error on {ids.shape[0]} diag windows of "
-        f"{ids.shape[1]} tokens (device {device})")
+    log(f"Measuring block-output error on {ids.shape[0]} cov windows of "
+        f"{ids.shape[1]} tokens (in-sample; device {device})")
     dense = _capture_block_outputs(model, db.blocks, ids, batch_size, device)
     errors: Dict[str, float] = {}
     n = 0
@@ -680,7 +639,7 @@ def measure_block_errors(cfg, db, *, model=None, device: str | None = None,
             y = _capture_block_outputs(model, db.blocks, ids, batch_size, device,
                                        only=b.name)[b.name]
             errors[f"{b.name}|{e.operator}|{e.rung}"] = block_output_rel_error(y, dense[b.name])
-            e.proxy_error_block = errors[f"{b.name}|{e.operator}|{e.rung}"]
+            e.block_error = errors[f"{b.name}|{e.operator}|{e.rung}"]
             n += 1
             if n % 64 == 0:
                 log(f"  {n} candidates measured, {time.time() - t0:.0f}s")
@@ -689,7 +648,11 @@ def measure_block_errors(cfg, db, *, model=None, device: str | None = None,
         "method": BLOCK_ERROR_METHOD,
         "definition": "with one candidate applied to one block (dense prefix), "
                       "||y_cand - y_dense||_F / ||y_dense||_F of that block's output",
-        "split": "diag",
+        "split": "cov",
+        "windows_from": f"cov[:{int(ids.shape[0])}]",
+        "in_sample": True,
+        "caveat": "the covariance that built each candidate comes from the same split; "
+                  "this is a diagnostic, not an out-of-sample estimate",
         "n_windows": int(ids.shape[0]),
         "context_len": int(ids.shape[1]),
         "tokens": int(ids.numel()),
@@ -722,7 +685,8 @@ class HybridDatabase:
             self.manifest = json.load(f)
         if self.manifest.get("format_version") != FORMAT_VERSION:
             raise ValueError(f"unsupported database format {self.manifest.get('format_version')}; "
-                             f"version {FORMAT_VERSION} is required (v1 databases are rejected)")
+                             f"version {FORMAT_VERSION} is required (v2 and earlier are rejected: "
+                             f"the diagnostic split and the analytic proxy were retired)")
         self.blocks: List[BlockSpec] = []
         self.entries_by_block: Dict[str, List[BlockEntry]] = {}
         self.entries: Dict[Tuple[str, str, int], BlockEntry] = {}
@@ -755,7 +719,7 @@ class HybridDatabase:
             for e in self.entries.values():
                 v = self.block_errors.get(f"{e.block}|{e.operator}|{e.rung}")
                 if v is not None:
-                    e.proxy_error_block = float(v)
+                    e.block_error = float(v)
 
     # -- lookups -----------------------------------------------------------
     @property
@@ -896,15 +860,17 @@ class HybridDatabase:
                 lines.append(f"  {'rungs':>9s} " + " ".join(f"{r:>8}" for r in rungs))
             return lines
 
-        out = table("proxy_error",
-                    "  mean analytic proxy error by block type / operator / rung")
-        out.append("")
+        out: List[str] = []
         if self.block_errors:
-            out += table("proxy_error_block",
-                         f"  mean executed block-output error ({self.block_error_meta.get('tokens')} "
-                         f"diag tokens, one block at a time)")
+            out += table("block_error",
+                         f"  mean block-output error by block type / operator / rung "
+                         f"({self.block_error_meta.get('n_windows')} x "
+                         f"{self.block_error_meta.get('context_len')} = "
+                         f"{self.block_error_meta.get('tokens')} cov tokens, one block at a "
+                         f"time, IN-SAMPLE diagnostic)")
         else:
             out.append("  block-output errors not measured (run: database annotate)")
+            out.append("  (diagnostic only; measured in-sample on the cov split)")
         return "\n".join(out)
 
 

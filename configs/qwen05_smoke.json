@@ -42,7 +42,6 @@
       "source": "wikitext2",
       "seq_len": 128,
       "n_cov": 4,
-      "n_diag": 2,
       "n_fitness": 4,
       "n_test": 4,
       "split_seed": 0,

@@ -153,7 +153,9 @@ The first two ablations are directly tied to the central methodology.
 
 The medium-priority items are useful explorations, but should not automatically become mandatory experiments before their computational cost is understood.
 
-The local reconstruction error versus global KL comparison is primarily diagnostic. It can help explain whether locally estimated compression quality corresponds to model-level behavior, but it is not a separate primary research objective.
+The local reconstruction error versus global KL comparison is primarily diagnostic. It can help explain whether locally estimated compression quality corresponds to model-level behavior, but it is not a separate primary research objective. It is measured on the first windows of the covariance split and is therefore in-sample with respect to the covariance that built the candidate; it must be reported as a diagnostic, never as validation or as a search criterion.
+
+Data separation is three-way: covariance calibration, search fitness, and held-out test. There is no separate diagnostic split, and no fourth role may be introduced without a re-proposal.
 
 ### C. Allocation Analysis (Strong Supporting Analysis)
 
@@ -859,7 +861,7 @@ The implementation should maintain separation between the following components:
 2. **Calibration module:** Collects input-activation statistics.
 3. **OBS implementation:** Generates structured pruning candidates.
 4. **Whitened SVD implementation:** Generates low-rank factorization candidates.
-5. **Database builder:** Stores candidate representations, MAC costs, and local errors.
+5. **Database builder:** Stores candidate representations, MAC costs, and (separately, as an in-sample diagnostic) local reconstruction errors.
 6. **Evolutionary search:** Selects candidate configurations under a shared MAC constraint.
 7. **Model reconstruction:** Builds the compressed model from selected candidates.
 8. **Evaluation module:** Measures quality, compression, and resource efficiency.

@@ -13,6 +13,11 @@ make a result look successful; `AGENTS.md` and `CONTRACT.md` are unchanged.
 stated in `CONTRACT.md` / `AGENTS.md` / the Chapter 3 draft · **[deduced]** inference from a stated
 mechanism · **[unverified]** not measured.
 
+**Superseded in part (2026-12-13):** the diagnostic (`diag`) split these probes used, and the analytic
+`proxy_error` they compared against, were retired (C80, B09). The measurements below stand as records of
+the fourth-split protocol; probe blocks indexed off that layout (e.g. `perm[336:464]`) are not
+reproducible on the rebuilt three-split database.
+
 **State of this document:** live. 6.1, 6.2, 6.3 and 6.5 are complete and §VIII carries the
 freeze-gate resolutions they support. 6.4 (paired bootstrap) is deferred with a regeneration spec:
 its data does not exist and it feeds no gate.

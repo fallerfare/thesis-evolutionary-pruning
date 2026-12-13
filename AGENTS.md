@@ -93,7 +93,12 @@ An honest negative result (pruning dominates everywhere) is an acceptable outcom
 ### Database
 - Built offline, training-free. Entries for both operators sit on the same MAC ladder with
   block-specific step sizes (MLP rungs of roughly 10%, attention rungs of one head). Each entry
-  stores its actual MACs and its local reconstruction error.
+  stores its actual counted MACs. The local reconstruction error is a **diagnostic**, not part of
+  the entry record: it is measured separately (`block_errors.json`) on the first 16 windows of the
+  covariance split (8,192 tokens), it is **in-sample** with respect to the covariance that built
+  the candidate, and no rule, objective or ranking may read it (audit H1, probe 22, probe 24).
+- The retired analytic proxy (an H-weighted average of per-matrix residuals) is not computed and
+  not stored; nor is the second covariance pass that existed only to score it.
 - Pruning stores the updated output matrix + kept indices per level. SVD factors are stored once
   per matrix. Level 0 is the dense model (no copy).
 
@@ -112,8 +117,11 @@ An honest negative result (pruning dominates everywhere) is an acceptable outcom
 ### Baselines and evaluation
 - All baselines are restrictions of the SAME database with the same search budget, population,
   generations, and seeds: prune-only, SVD-only (same scope as the hybrid's SVD), fixed
-  attention-SVD/MLP-prune rule, uniform allocation, random search. Recommended extra:
-  dynamic-programming allocation on summed local errors.
+  attention-SVD/MLP-prune rule, uniform allocation, random search. That list is the whole
+  comparator set (C70). A dynamic-programming allocation on summed local errors was considered and
+  **withdrawn** (B09, 2026-12-13): it is outside the research question, and an additive allocator
+  would need its own validation of the 8 K-token local-error ranking. Do not add it back without a
+  re-proposal, and do not treat uniform allocation as its substitute.
 - Published methods are reference points, not reimplementations.
 - Metrics: KL, WikiText-2 perplexity on test windows, zero-shot ARC-e/c, PIQA, HellaSwag,
   WinoGrande (MMLU optional), parameter count, measured latency. Report mean and spread over
@@ -121,7 +129,10 @@ An honest negative result (pruning dominates everywhere) is an acceptable outcom
 - Ablations (optional): OBS compensation vs. plain removal; does the search rediscover the fixed rule; sequential extension.
 
 ## Working rules for agents
-1. **Separate data.** Covariance data, search-fitness data, and final test data must differ.
+1. **Separate data.** There are exactly three splits: covariance calibration (`cov`), search-fitness
+   (`fitness`), and held-out test (`test`), mutually disjoint, with `test` drawn from the held-out
+   stream. Local reconstruction errors are measured on the first 16 `cov` windows and are therefore
+   **in-sample**: report them as diagnostics only, never as validation and never as an objective.
    Never headline a KL measured on the set the search optimized; report test perplexity and
    test KL (same context length for both).
 2. **Evaluate attention through the real HF forward** (biases and RoPE included), not a
@@ -149,7 +160,8 @@ The per-linear prototype deviations listed in earlier revisions are closed in co
 - SVD covers q/o and gate/up/down; k/v stay dense; ranks are solved from the prune rungs.
 - Architecture-aware ladders; actual-MAC whole-model budget with `lm_head` and a two-sided band.
 - Independent same-rung operator mutation plus the cross-type budget move with its split reporting (E11,
-  closed 2026-12-12); separated calibration/diag/fitness/test data; test KL and PPL streamed on the same
+  closed 2026-12-12); three separated splits (calibration/fitness/test — the diagnostic split was
+  retired on 2026-12-13, local errors are in-sample on `cov`); test KL and PPL streamed on the same
   windows.
 - Baselines (prune-only, SVD-only, fixed rule, fixed-operator search, uniform, random) and a
   multi-seed grid runner are present.

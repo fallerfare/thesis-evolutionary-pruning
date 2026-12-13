@@ -31,14 +31,14 @@ class FakeDB:
         for b in self.blocks:
             vals = ATTN if b.block_type == "attention" else MLP
             self.entries[(b.name, "dense", 0)] = BlockEntry(
-                b.name, b.block_type, "dense", 0, b.dense_macs, b.dense_macs, {})
+                b.name, b.block_type, "dense", 0, b.dense_macs, b.dense_macs, {}, 0.0)
             for r in range(1, 4):
                 for op in ("prune", "svd"):
-                    proxy = (0.3 if op == "prune" else 0.1) if b.block_type == "attention" else (
+                    local = (0.3 if op == "prune" else 0.1) if b.block_type == "attention" else (
                         0.1 if op == "prune" else 0.3)
                     self.entries[(b.name, op, r)] = BlockEntry(
                         b.name, b.block_type, op, r, vals[r], b.dense_macs,
-                        {"rank": 4} if op == "svd" else {"channels_removed": 4}, proxy)
+                        {"rank": 4} if op == "svd" else {"channels_removed": 4}, local)
         self.switch_table = {}
         for b in self.blocks[:2]:
             for r in range(1, 4):
@@ -61,7 +61,7 @@ def problem(target=0.20):
 
 def _fitness(scale=1.0, bias=0.0):
     def f(entries):
-        return bias + scale * float(sum(e.proxy_error for e in entries))
+        return bias + scale * float(sum(e.block_error for e in entries))
     return f
 
 

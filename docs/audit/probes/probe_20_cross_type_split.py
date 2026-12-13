@@ -120,7 +120,9 @@ def main() -> int:
             if e.rung == 0:
                 continue
             v = db.block_errors.get(f"{e.block}|{e.operator}|{e.rung}")
-            total += float(v) if v is not None else float(e.proxy_error)
+            if v is None:
+                raise SystemExit("block_errors.json is required for this surrogate")
+            total += float(v)
         return total
 
     runs = {}
