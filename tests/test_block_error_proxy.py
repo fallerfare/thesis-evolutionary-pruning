@@ -188,8 +188,9 @@ def test_config_rejects_unknown_init_mode(tmp_path):
 # Real checkpoint + built database: the stored number is reproducible
 # ---------------------------------------------------------------------------
 
-DB = os.environ.get("EVOHYBRID_TEST_DB", "outputs/databases/qwen05_smoke_v2")
-CONFIG = os.environ.get("EVOHYBRID_TEST_CONFIG", "configs/qwen05_smoke.json")
+# Format 3 is required (C80); the default is the rebuilt 0.5B probe database.
+DB = os.environ.get("EVOHYBRID_TEST_DB", "outputs/databases/qwen05_probe_v4")
+CONFIG = os.environ.get("EVOHYBRID_TEST_CONFIG", "configs/qwen05_probe.json")
 
 
 @pytest.mark.slow

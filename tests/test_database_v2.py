@@ -11,8 +11,10 @@ from evohybrid.database import HybridDatabase
 
 pytestmark = pytest.mark.slow
 
-DB = os.environ.get("EVOHYBRID_TEST_DB", "outputs/databases/qwen05_smoke_v2")
-CONFIG = os.environ.get("EVOHYBRID_TEST_CONFIG", "configs/qwen05_smoke.json")
+# The loader requires format 3 (C80), so the real-checkpoint gates run against the
+# rebuilt 0.5B probe database; point EVOHYBRID_TEST_DB elsewhere to reuse another build.
+DB = os.environ.get("EVOHYBRID_TEST_DB", "outputs/databases/qwen05_probe_v4")
+CONFIG = os.environ.get("EVOHYBRID_TEST_CONFIG", "configs/qwen05_probe.json")
 
 
 @pytest.fixture(scope="module")
@@ -24,7 +26,7 @@ def db():
 
 
 def test_manifest_and_blocks(db):
-    assert db.manifest["format_version"] == 2
+    assert db.manifest["format_version"] == 3
     assert len(db.blocks) == 2 * db.dims.layers
     assert db.dims == contract.KNOWN_DIMS[db.manifest["model"]["id"]]
     assert db.manifest["accounting"]["whole_model_macs"] == db.dims.whole_model
