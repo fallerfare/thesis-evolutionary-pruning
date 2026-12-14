@@ -114,6 +114,16 @@ def test_fixed_rule_arm_keeps_its_per_type_assignment():
         assert int(ch.ops[i]) in (DENSE, want), (i, ch.ops[i], want)
 
 
+def test_every_arm_scope_is_a_subset_of_the_hybrid_scope():
+    """B02: a baseline may not get a wider operator scope than the hybrid."""
+    cfg, db = run_cfg(), FakeDB()
+    hybrid = algorithm.build_problem(cfg, db, 0.20, "hybrid")
+    for strategy in ("prune", "svd", "fixed_operator", "random"):
+        p = algorithm.build_problem(cfg, db, 0.20, strategy)
+        for i in range(p.N):
+            assert set(p.allowed[i]) <= set(hybrid.allowed[i]), (strategy, i)
+
+
 @pytest.mark.parametrize("rule,code", [("prune", PRUNE), ("svd", SVD)])
 def test_repair_raising_out_of_dense_takes_the_arms_rule(rule, code):
     """The 2026-12 defect: `_repair` used the problem rule ('alternate')."""
