@@ -10,17 +10,26 @@ Two requirements that are easy to confuse:
 
 This module implements only the second.  It is fitness-blind by construction:
 nothing here receives, reads or stores a KL, a perplexity or a fitness value.
-The procedure, exactly as frozen:
+The procedure, exactly as frozen (the multi-move equaliser replaced the
+single-move version on 2026-12-14, audit W1/G1.1; ``MAX_ADJUSTMENT_MOVES`` is
+the pre-registered cap):
 
 1. the anchor is the target's MAC ceiling, ``⌊(1−R)·M⌋``;
 2. an arm inside ``0.0005·M`` of the anchor is matched, with no adjustment;
-3. otherwise one deterministic single-block rung move is allowed, chosen by
-   cost distance to the anchor, ties broken by lowest block index and then by the
-   smaller move;
-4. the adjusted arm must stay inside the feasibility band; if no legal move can
-   land inside the margin, the pair is **unmatched** and no claim is drawn;
-5. every compared pair records both sides' realised costs, residuals, the
-   adjustment (if any), and whether the margin holds.
+3. otherwise a bounded sequence of at most ``K = 24`` deterministic single-block
+   rung moves is applied, each chosen by cost distance to the anchor, ties
+   broken by lowest block index and then by the smaller move; the sequence stops
+   at the first state inside the margin, never revisits a state, never changes an
+   arm's operator restriction, and never leaves the feasibility band;
+4. the adjusted arm must land inside the margin; if no sequence of at most K
+   moves does, the pair is **unmatched** and no claim is drawn;
+5. every compared pair records both sides' realised costs, residuals, every
+   move of the adjustment (if any), and whether the margin holds.
+
+One move could not close the residuals the stored plans actually had (0.25–0.46
+pp need 8–9 moves), so the equaliser is a sequence, not a single step.  The cap
+is finite because the procedure must terminate; at K=24 every measured residual
+is reachable from inside the band, and K is small relative to the 48–56 blocks.
 
 An adjusted configuration is a *new* measurement: it must be re-evaluated under
 the full test protocol before it enters a table.  ``--reevaluate`` does that and
@@ -40,6 +49,9 @@ from typing import Iterable, List, Optional, Sequence
 from . import algorithm, contract
 
 MARGIN_FRACTION = 0.0005  # 0.05 percentage points of the dense whole-model count
+MAX_ADJUSTMENT_MOVES = 24  # pre-registered cap on the deterministic equaliser (G1.1)
+
+_OP_CODE = {name: code for code, name in algorithm.OP_NAMES.items()}
 
 
 def anchor_macs(target: float, dims: contract.ModelDims) -> int:
@@ -116,8 +128,42 @@ def choose_move(moves: Iterable[Move], anchor: int) -> Optional[Move]:
     return min(moves, key=lambda m: (abs(m.cost - anchor), m.block_index, abs(m.rung_to - m.rung_from)))
 
 
+def apply_move(ch, move: Move):
+    """The chromosome after one move; a block raised out of dense takes the move's operator."""
+    cand = ch.copy()
+    cand.rungs[move.block_index] = move.rung_to
+    if move.rung_to == 0:
+        cand.ops[move.block_index] = int(algorithm.DENSE)
+    else:
+        cur = int(ch.ops[move.block_index])
+        cand.ops[move.block_index] = cur if cur else _OP_CODE[move.operator]
+    return cand
+
+
+def equalise(problem, ch, anchor: int, max_moves: int = MAX_ADJUSTMENT_MOVES):
+    """Apply up to ``max_moves`` deterministic legal moves toward the anchor.
+
+    Returns the final chromosome and the ordered list of moves.  The loop stops
+    at the first state inside the margin, when no legal unvisited move exists, or
+    at the cap.  Every intermediate state is inside the feasibility band because
+    ``enumerate_moves`` filters on it; no fitness value is read anywhere.
+    """
+    moves: List[Move] = []
+    cur = ch
+    seen = {cur.key()}
+    while not holds(problem.cost(cur), anchor, problem.dims) and len(moves) < max_moves:
+        fresh = [m for m in enumerate_moves(problem, cur) if apply_move(cur, m).key() not in seen]
+        move = choose_move(fresh, anchor)
+        if move is None:
+            break
+        cur = apply_move(cur, move)
+        seen.add(cur.key())
+        moves.append(move)
+    return cur, moves
+
+
 def plan(problem, ch, target: float) -> dict:
-    """Decide whether one arm is matched, and if not, the one adjustment to try."""
+    """Decide whether one arm is matched, and if not, the adjustment sequence to try."""
     dims = problem.dims
     anchor = anchor_macs(target, dims)
     cost = problem.cost(ch)
@@ -126,25 +172,28 @@ def plan(problem, ch, target: float) -> dict:
         "anchor_macs": int(anchor),
         "margin_macs": margin_macs(dims),
         "margin_pp": MARGIN_FRACTION * 100,
+        "max_adjustment_moves": MAX_ADJUSTMENT_MOVES,
         "realized_reduction": 1.0 - cost / dims.whole_model,
         "residual_macs": int(cost - anchor),
         "residual_pp": residual_pp(cost, anchor, dims) * 100,
         "margin_holds": bool(holds(cost, anchor, dims)),
         "adjustment": None,
+        "adjustments": [],
+        "n_moves": 0,
         "unmatched": False,
         "reason": None,
         "adjusted_chromosome": None,
     }
     if rec["margin_holds"]:
         return rec
-    move = choose_move(enumerate_moves(problem, ch), anchor)
-    if move is None:
-        rec.update(unmatched=True, reason="no legal single-block move keeps the arm inside the band")
+    cand, moves = equalise(problem, ch, anchor)
+    rec["adjustments"] = [m.as_dict() for m in moves]
+    rec["n_moves"] = len(moves)
+    if not moves:
+        rec.update(unmatched=True,
+                   reason="no legal sequence of moves keeps the arm inside the band")
         return rec
-    cand = ch.copy()
-    cand.rungs[move.block_index] = move.rung_to
-    cand.ops[move.block_index] = 0 if move.rung_to == 0 else int(ch.ops[move.block_index])
-    rec["adjustment"] = move.as_dict()
+    rec["adjustment"] = moves[0].as_dict()  # first move, kept for older readers
     new_cost = problem.cost(cand)
     rec["adjusted_reduction"] = 1.0 - new_cost / dims.whole_model
     rec["adjusted_residual_macs"] = int(new_cost - anchor)
@@ -154,7 +203,8 @@ def plan(problem, ch, target: float) -> dict:
                                   "ops": [int(o) for o in cand.ops]}
     if not rec["adjusted_margin_holds"]:
         rec.update(unmatched=True,
-                   reason="one single-block adjustment cannot reach the margin from this arm")
+                   reason=(f"no sequence of at most {MAX_ADJUSTMENT_MOVES} legal moves "
+                           "reaches the margin from this arm"))
     return rec
 
 
@@ -172,6 +222,8 @@ def pair_record(target: float, dims: contract.ModelDims,
               "residual_pp": a_plan["residual_pp"],
               "margin_holds": a_plan["margin_holds"],
               "adjustment": a_plan["adjustment"],
+              "n_moves": a_plan.get("n_moves", 0),
+              "adjustments": a_plan.get("adjustments", []),
               "adjusted_reduction": a_plan.get("adjusted_reduction"),
               "unmatched": a_plan["unmatched"], "reason": a_plan["reason"]},
         "b": {"arm": b, "realized_reduction": b_plan["realized_reduction"],
@@ -179,6 +231,8 @@ def pair_record(target: float, dims: contract.ModelDims,
               "residual_pp": b_plan["residual_pp"],
               "margin_holds": b_plan["margin_holds"],
               "adjustment": b_plan["adjustment"],
+              "n_moves": b_plan.get("n_moves", 0),
+              "adjustments": b_plan.get("adjustments", []),
               "adjusted_reduction": b_plan.get("adjusted_reduction"),
               "unmatched": b_plan["unmatched"], "reason": b_plan["reason"]},
         "matched": bool(both_matched),

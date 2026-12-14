@@ -94,6 +94,29 @@ def test_kl_and_ppl_are_normalised_by_the_same_token_count():
     assert out["ppl"] == pytest.approx(np.exp(ce / n_scored), rel=1e-6)
 
 
+def test_per_window_kl_and_nll_are_persisted_and_aggregate():
+    """W2/G1.2: the paired estimator needs the per-window vectors."""
+    torch.manual_seed(0)
+    gen = torch.Generator().manual_seed(0)
+    dense = torch.randn(1, 4, 5, generator=gen)
+    compressed = torch.randn(1, 4, 5, generator=gen)
+    ids = torch.randint(0, 5, (3, 4), generator=gen)
+    model = _StubModel(dense, compressed)
+    out = evaluate_test(model, _StubCompressor(model), [], ids, db=None,
+                        context_len=4, batch_size=2)
+
+    assert out["n_windows"] == 3
+    assert len(out["window_kl"]) == len(out["window_nll"]) == \
+        len(out["window_dense_nll"]) == len(out["window_tokens"]) == 3
+    assert out["window_tokens"] == [3, 3, 3]
+    assert sum(out["window_tokens"]) == out["n_tokens"]
+    # equal windows: the mean of the per-window means is the aggregate
+    assert sum(out["window_kl"]) / 3 == pytest.approx(out["kl"], rel=1e-6, abs=1e-9)
+    assert sum(out["window_nll"]) / 3 == pytest.approx(np.log(out["ppl"]), rel=1e-6)
+    assert sum(out["window_dense_nll"]) / 3 == pytest.approx(np.log(out["dense_ppl"]), rel=1e-6)
+
+
+
 # --------------------------------------------------------------------------- E16
 def test_elitism_keeps_the_parent_on_an_exact_tie():
     p = problem()

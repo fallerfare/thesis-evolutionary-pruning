@@ -299,6 +299,44 @@ def test_plan_reports_unmatched_and_records_the_attempt():
         assert rec["unmatched"] == (not rec["adjusted_margin_holds"])
 
 
+def test_equaliser_reaches_the_margin_in_several_moves():
+    """W1/G1.1: the stored 0.20 uniform arm is 0.25 pp out and needs 8-9 moves."""
+    p = problem(0.20)
+    ch = p.uniform_allocation(operator_rule="prune")
+    rec = matching.plan(p, ch, 0.20)
+    assert rec["margin_holds"] is False
+    assert rec["n_moves"] > 1  # one single-block move cannot close a 0.25 pp residual
+    assert rec["n_moves"] <= matching.MAX_ADJUSTMENT_MOVES
+    assert rec["adjusted_margin_holds"] and not rec["unmatched"]
+    # every intermediate state is inside the feasibility band and every move is legal
+    assert len(rec["adjustments"]) == rec["n_moves"]
+    for move in rec["adjustments"]:
+        assert p.budget_lo <= move["cost"] <= p.budget_hi
+        assert abs(move["rung_to"] - move["rung_from"]) == 1
+    # the recorded chromosome is exactly the result of applying the sequence
+    cur = ch
+    for move in rec["adjustments"]:
+        cur = matching.apply_move(cur, matching.Move(
+            move["block_index"], move["block"], move["operator"],
+            move["rung_from"], move["rung_to"], move["cost"]))
+    assert [int(r) for r in cur.rungs] == rec["adjusted_chromosome"]["rungs"]
+    assert [int(o) for o in cur.ops] == rec["adjusted_chromosome"]["ops"]
+
+
+def test_equaliser_never_repeats_a_state_or_leaves_the_band():
+    p = problem(0.20)
+    ch = p.uniform_allocation(operator_rule="fixed_rule")
+    cur, moves = matching.equalise(p, ch, matching.anchor_macs(0.20, p.dims))
+    states = {ch.key()}
+    walk = ch
+    for move in moves:
+        walk = matching.apply_move(walk, move)
+        assert walk.key() not in states, "the equaliser revisited a state"
+        states.add(walk.key())
+        assert p.budget_lo <= p.cost(walk) <= p.budget_hi
+
+
+
 def test_pair_record_requires_both_sides_inside_the_margin():
     dims = DIMS
     anchor = matching.anchor_macs(0.20, dims)

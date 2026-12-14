@@ -181,6 +181,7 @@ def main(argv=None):
                     # so a reader can see the float floor the comparison sits above.
                     payload["test"]["dense_roundoff"] = fitness.dense_roundoff
                 compressor.set_dense()
+                payload["peak_memory"] = provenance.peak_memory()  # E.3/H4: same field as 6.1
                 path = out / f"{tag}.json"
                 with open(path, "w", encoding="utf-8") as f:
                     json.dump(payload, f, indent=2, allow_nan=False)

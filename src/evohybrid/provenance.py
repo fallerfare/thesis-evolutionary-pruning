@@ -31,6 +31,49 @@ def _git(*args: str) -> str | None:
     return out.stdout
 
 
+def peak_memory() -> dict:
+    """Peak host working-set and CUDA allocation of this process (E.3/H4).
+
+    Shared by the grid runner and experiment 6.1 so a claim that every run
+    records peak memory is true of every driver, not only one of them.  CUDA
+    counters are relative to the last ``torch.cuda.reset_peak_memory_stats``.
+    """
+    out = {}
+    try:
+        import ctypes
+
+        class PMC(ctypes.Structure):
+            _fields_ = [("cb", ctypes.c_ulong), ("PageFaultCount", ctypes.c_ulong),
+                        ("PeakWorkingSetSize", ctypes.c_size_t),
+                        ("WorkingSetSize", ctypes.c_size_t),
+                        ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
+                        ("QuotaPagedPoolUsage", ctypes.c_size_t),
+                        ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+                        ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+                        ("PagefileUsage", ctypes.c_size_t),
+                        ("PeakPagefileUsage", ctypes.c_size_t)]
+
+        pmc = PMC()
+        pmc.cb = ctypes.sizeof(PMC)
+        fn = getattr(ctypes.windll.psapi, "GetProcessMemoryInfo", None) or \
+            getattr(ctypes.windll.kernel32, "K32GetProcessMemoryInfo")
+        fn.argtypes = [ctypes.c_void_p, ctypes.POINTER(PMC), ctypes.c_ulong]
+        fn.restype = ctypes.c_int
+        handle = ctypes.windll.kernel32.GetCurrentProcess()
+        ok = fn(handle, ctypes.byref(pmc), pmc.cb)
+        out["peak_working_set_gb"] = pmc.PeakWorkingSetSize / 2 ** 30 if ok else None
+    except Exception:  # non-Windows or blocked API
+        out["peak_working_set_gb"] = None
+    try:
+        import torch
+    except ImportError:  # pragma: no cover - torch is a hard dependency of the runs
+        return out
+    if torch.cuda.is_available():
+        out["peak_vram_alloc_gb"] = torch.cuda.max_memory_allocated() / 2 ** 30
+        out["peak_vram_reserved_gb"] = torch.cuda.max_memory_reserved() / 2 ** 30
+    return out
+
+
 def git_state(fresh: bool = False) -> dict:
     """Commit, branch, dirty flag and a hash of the uncommitted diff."""
     global _CACHE
