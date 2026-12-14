@@ -40,9 +40,10 @@
     "calibration": {
       "source": "wikitext2",
       "seq_len": 512,
+      "test_seq_len": 2048,
       "n_cov": 256,
       "n_fitness": 64,
-      "n_test": 40,
+      "n_test": 146,
       "split_seed": 0,
       "damp": 0.01,
       "cov_chunk_layers": 4
@@ -82,7 +83,7 @@
         "granularity": "one_query_head",
         "mapping": "explicit_original_query_to_kv",
         "mapping_version": 1,
-        "note": "12 query heads in 2 KV groups; the deepest rung keeps 4, i.e. 2 per group"
+        "note": "12 query heads in 2 KV groups; the deepest rung keeps 2, i.e. 1 per group"
       },
       "svd": {
         "rank_rule": "match_prune_rung_macs",
@@ -140,8 +141,8 @@
   "evaluation": {
     "test": {
       "split": "test",
-      "n_windows": 40,
-      "context_len": 512,
+      "n_windows": 146,
+      "context_len": 2048,
       "batch_size": 1
     },
     "metrics": [

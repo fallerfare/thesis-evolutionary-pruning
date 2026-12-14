@@ -11,7 +11,8 @@ import argparse
 import json
 from typing import List
 
-from . import evaluate as ev
+from . import algorithm, evaluate as ev
+from . import provenance
 from .adapters import qwen as qm
 from .algorithm import SearchProblem, entries_from_result
 from .config import load_config
@@ -31,6 +32,11 @@ def _row(problem: SearchProblem, ch, label: str, fitness, model, compressor, db,
         # the attention/MLP split as searched (E11, R10): a static arm's own split
         # is the reference the searched arms are compared against
         "per_type": problem.per_type(ch),
+        # B03/A7: the constructed arms must show what the repair did — the fraction
+        # it snapped from, the snapped allocation, and how many moves it needed.
+        "allocation_repairs": getattr(problem, "last_repair_moves", 0),
+        "uniform_rho": getattr(problem, "last_rho", None),
+        "uniform_initial": algorithm.uniform_initial_dict(problem),
         "search_budget": 0 if (label == "dense" or label == "fixed_rule"
                                or label.startswith("uniform")) else
                           (1 + int(cfg.search["lambda"]) * int(cfg.search["generations"])),
@@ -117,7 +123,8 @@ def main(argv=None):
         print(f"{r['label'][-34:]:34s} {r['whole_model_realized']:7.3%} "
               f"{r['target_block_realized']:7.3%} {fit_s:>9s} {kl_s:>9s} {ppl_s:>8s}")
     with open(args.out, "w", encoding="utf-8") as f:
-        json.dump({"target": target, "band": problem.band(), "rows": rows}, f, indent=2)
+        json.dump({"target": target, "band": problem.band(), "rows": rows,
+                   "provenance": provenance.git_state()}, f, indent=2)
     print(f"Saved {args.out}")
 
 

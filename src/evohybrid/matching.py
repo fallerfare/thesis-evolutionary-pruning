@@ -1,0 +1,324 @@
+"""F7 matched-budget procedure (B08/M09, Chapter 3 §3.6.3).
+
+Two requirements that are easy to confuse:
+
+* the **band** (``budget_band``, delta = 0.005) decides whether a candidate is
+  *feasible* — it is an admission rule;
+* the **margin** decides whether two arms are *comparable* — 0.05 percentage
+  points of the dense whole-model count against one common anchor, the target
+  budget itself (10.00 / 20.00 / 30.00 %).
+
+This module implements only the second.  It is fitness-blind by construction:
+nothing here receives, reads or stores a KL, a perplexity or a fitness value.
+The procedure, exactly as frozen:
+
+1. the anchor is the target's MAC ceiling, ``⌊(1−R)·M⌋``;
+2. an arm inside ``0.0005·M`` of the anchor is matched, with no adjustment;
+3. otherwise one deterministic single-block rung move is allowed, chosen by
+   cost distance to the anchor, ties broken by lowest block index and then by the
+   smaller move;
+4. the adjusted arm must stay inside the feasibility band; if no legal move can
+   land inside the margin, the pair is **unmatched** and no claim is drawn;
+5. every compared pair records both sides' realised costs, residuals, the
+   adjustment (if any), and whether the margin holds.
+
+An adjusted configuration is a *new* measurement: it must be re-evaluated under
+the full test protocol before it enters a table.  ``--reevaluate`` does that and
+writes a separate record; the original result files are never overwritten.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+
+import numpy as np
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Iterable, List, Optional, Sequence
+
+from . import algorithm, contract
+
+MARGIN_FRACTION = 0.0005  # 0.05 percentage points of the dense whole-model count
+
+
+def anchor_macs(target: float, dims: contract.ModelDims) -> int:
+    """The single number every arm is matched against: the target's MAC ceiling."""
+    return contract.budget_whole(float(target), dims)
+
+
+def margin_macs(dims: contract.ModelDims) -> int:
+    return int(round(MARGIN_FRACTION * dims.whole_model))
+
+
+def residual_pp(cost: int, anchor: int, dims: contract.ModelDims) -> float:
+    return (cost - anchor) / dims.whole_model
+
+
+def holds(cost: int, anchor: int, dims: contract.ModelDims) -> bool:
+    """Inside the margin, using the same rounded MAC count that is reported."""
+    return abs(cost - anchor) <= margin_macs(dims)
+
+
+@dataclass(frozen=True)
+class Move:
+    """One legal single-block rung move, with its resulting whole-model cost."""
+
+    block_index: int
+    block: str
+    operator: str
+    rung_from: int
+    rung_to: int
+    cost: int
+
+    def as_dict(self) -> dict:
+        return {"block_index": self.block_index, "block": self.block,
+                "operator": self.operator, "rung_from": self.rung_from,
+                "rung_to": self.rung_to, "cost": self.cost}
+
+
+def enumerate_moves(problem, ch) -> List[Move]:
+    """Every legal ±1 rung move on one block that keeps the arm feasible."""
+    out: List[Move] = []
+    for i in range(problem.N):
+        cur = int(ch.ops[i])
+        # A dense block has no operator yet; raising it takes any operator the arm
+        # allows.  Every other block keeps its operator, as F7 step 5 requires.
+        ops = list(problem.allowed[i]) if cur == 0 else [cur]
+        for step in (-1, 1):
+            rung = int(ch.rungs[i]) + step
+            if rung < 0 or rung > problem._max_rung[i]:
+                continue
+            for op in ops:
+                try:
+                    problem.entry(i, op, rung)
+                except (KeyError, StopIteration):
+                    continue  # that operator is not offered at that rung
+                cand = ch.copy()
+                cand.rungs[i] = rung
+                cand.ops[i] = op if rung > 0 else 0
+                cost = problem.cost(cand)
+                if not (problem.budget_lo <= cost <= problem.budget_hi):
+                    continue
+                out.append(Move(i, problem.blocks[i].name, algorithm.OP_NAMES[op],
+                                int(ch.rungs[i]), rung, cost))
+    return out
+
+
+def choose_move(moves: Iterable[Move], anchor: int) -> Optional[Move]:
+    """Deterministic: nearest cost to the anchor, then lowest block index, then smaller move.
+
+    No fitness value can influence this ordering because none is passed in.
+    """
+    moves = list(moves)
+    if not moves:
+        return None
+    return min(moves, key=lambda m: (abs(m.cost - anchor), m.block_index, abs(m.rung_to - m.rung_from)))
+
+
+def plan(problem, ch, target: float) -> dict:
+    """Decide whether one arm is matched, and if not, the one adjustment to try."""
+    dims = problem.dims
+    anchor = anchor_macs(target, dims)
+    cost = problem.cost(ch)
+    rec = {
+        "target": float(target),
+        "anchor_macs": int(anchor),
+        "margin_macs": margin_macs(dims),
+        "margin_pp": MARGIN_FRACTION * 100,
+        "realized_reduction": 1.0 - cost / dims.whole_model,
+        "residual_macs": int(cost - anchor),
+        "residual_pp": residual_pp(cost, anchor, dims) * 100,
+        "margin_holds": bool(holds(cost, anchor, dims)),
+        "adjustment": None,
+        "unmatched": False,
+        "reason": None,
+        "adjusted_chromosome": None,
+    }
+    if rec["margin_holds"]:
+        return rec
+    move = choose_move(enumerate_moves(problem, ch), anchor)
+    if move is None:
+        rec.update(unmatched=True, reason="no legal single-block move keeps the arm inside the band")
+        return rec
+    cand = ch.copy()
+    cand.rungs[move.block_index] = move.rung_to
+    cand.ops[move.block_index] = 0 if move.rung_to == 0 else int(ch.ops[move.block_index])
+    rec["adjustment"] = move.as_dict()
+    new_cost = problem.cost(cand)
+    rec["adjusted_reduction"] = 1.0 - new_cost / dims.whole_model
+    rec["adjusted_residual_macs"] = int(new_cost - anchor)
+    rec["adjusted_residual_pp"] = residual_pp(new_cost, anchor, dims) * 100
+    rec["adjusted_margin_holds"] = bool(holds(new_cost, anchor, dims))
+    rec["adjusted_chromosome"] = {"rungs": [int(r) for r in cand.rungs],
+                                  "ops": [int(o) for o in cand.ops]}
+    if not rec["adjusted_margin_holds"]:
+        rec.update(unmatched=True,
+                   reason="one single-block adjustment cannot reach the margin from this arm")
+    return rec
+
+
+def pair_record(target: float, dims: contract.ModelDims,
+                a: str, a_plan: dict, b: str, b_plan: dict) -> dict:
+    """One compared pair, in the fields F7 §3 asks for."""
+    both_matched = (a_plan["margin_holds"] or a_plan.get("adjusted_margin_holds", False)) and \
+                   (b_plan["margin_holds"] or b_plan.get("adjusted_margin_holds", False))
+    return {
+        "target": float(target),
+        "anchor_macs": int(a_plan["anchor_macs"]),
+        "margin_macs": int(a_plan["margin_macs"]),
+        "a": {"arm": a, "realized_reduction": a_plan["realized_reduction"],
+              "residual_macs": a_plan["residual_macs"],
+              "residual_pp": a_plan["residual_pp"],
+              "margin_holds": a_plan["margin_holds"],
+              "adjustment": a_plan["adjustment"],
+              "adjusted_reduction": a_plan.get("adjusted_reduction"),
+              "unmatched": a_plan["unmatched"], "reason": a_plan["reason"]},
+        "b": {"arm": b, "realized_reduction": b_plan["realized_reduction"],
+              "residual_macs": b_plan["residual_macs"],
+              "residual_pp": b_plan["residual_pp"],
+              "margin_holds": b_plan["margin_holds"],
+              "adjustment": b_plan["adjustment"],
+              "adjusted_reduction": b_plan.get("adjusted_reduction"),
+              "unmatched": b_plan["unmatched"], "reason": b_plan["reason"]},
+        "matched": bool(both_matched),
+        "claim_allowed": bool(both_matched),
+    }
+
+
+def plan_from_result(problem, payload: dict, target: float) -> dict:
+    """Plan for one run record (``best.per_block`` as written by the runner)."""
+    entries = algorithm.entries_from_result(payload, problem.db)
+    ch = problem.chromosome_from_entries(entries)
+    return plan(problem, ch, target)
+
+
+# --------------------------------------------------------------------------
+# CLI: plan a directory of results; optionally re-evaluate the adjustments
+# --------------------------------------------------------------------------
+
+def _load_results(paths: Sequence[Path]) -> List[dict]:
+    out = []
+    for p in paths:
+        with open(p, encoding="utf-8") as f:
+            payload = json.load(f)
+        payload["_file"] = str(p)
+        out.append(payload)
+    return out
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description="F7 matched-budget planning over run records.")
+    ap.add_argument("--config", required=True)
+    ap.add_argument("--db", required=True)
+    ap.add_argument("--results", nargs="+", required=True, help="result JSON files or directories")
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--target", type=float, default=None,
+                    help="only plan this target (default: every target found)")
+    ap.add_argument("--reevaluate", action="store_true",
+                    help="re-measure every adjusted configuration under the test protocol")
+    ap.add_argument("--device", default=None)
+    args = ap.parse_args(argv)
+
+    from .config import load_config
+    from .database import HybridDatabase
+
+    cfg = load_config(args.config)
+    db = HybridDatabase(args.db)
+    if db.build_hash != cfg.build_hash:
+        raise SystemExit("config build_hash does not match the database")
+    problem = algorithm.build_problem(cfg, db, args.target or 0.20, "hybrid")
+
+    files: List[Path] = []
+    for r in args.results:
+        p = Path(r)
+        files.extend(sorted(p.glob("*.json")) if p.is_dir() else [p])
+    records = _load_results([f for f in files if not f.name.startswith("summary")])
+
+    plans = []
+    for payload in records:
+        target = float(payload.get("target", problem.target))
+        if args.target is not None and abs(target - args.target) > 1e-9:
+            continue
+        arm = payload.get("strategy") or payload.get("arm") or "unknown"
+        seed = payload.get("seed")
+        problem.target = target
+        problem.budget_hi = contract.budget_whole(target, db.dims)
+        problem.budget_lo = contract.budget_band(target, float(cfg.search["budget_band_delta"]),
+                                                 db.dims)[0]
+        try:
+            rec = plan_from_result(problem, payload, target)
+        except Exception as exc:  # a record that cannot be rebuilt is reported, not skipped
+            rec = {"target": target, "unmatched": True, "reason": f"cannot rebuild: {exc}"}
+        rec.update({"arm": arm, "seed": seed, "file": payload["_file"]})
+        plans.append(rec)
+
+    pairs = []
+    hybrids = [p for p in plans if p.get("arm") == "hybrid"]
+    for arm_plan in plans:
+        if arm_plan.get("arm") == "hybrid":
+            continue
+        for h in hybrids:
+            if abs(arm_plan["target"] - h["target"]) > 1e-9:
+                continue
+            pairs.append(pair_record(arm_plan["target"], db.dims,
+                                     arm_plan.get("arm", "?"), arm_plan,
+                                     h.get("arm", "?"), h))
+
+    out = {"config": args.config, "build_hash": db.build_hash,
+           "margin_fraction": MARGIN_FRACTION, "plans": plans, "pairs": pairs}
+    Path(args.out).write_text(json.dumps(out, indent=2), encoding="utf-8")
+    print(f"{len(plans)} arm records planned, {len(pairs)} pairs written to {args.out}")
+    for p in pairs:
+        print(f"  target {p['target']:.2f}  {p['a']['arm'][:18]:18s} vs {p['b']['arm'][:18]:18s}"
+              f"  matched={p['matched']}")
+    if args.reevaluate:
+        _reevaluate(cfg, db, args, out)
+    return 0
+
+
+def _reevaluate(cfg, db, args, plan_obj: dict) -> None:
+    """Re-measure every adjusted configuration under the full test protocol.
+
+    The adjusted chromosome is a *new* model: it is evaluated here, written to its
+    own record next to the plan, and never substituted for the original result.
+    """
+    import torch
+    from . import evaluate as ev
+    from . import provenance
+    from .adapters import qwen as qm
+
+    todo = [p for p in plan_obj["plans"] if p.get("adjusted_chromosome")]
+    if not todo:
+        print("--reevaluate: nothing to re-measure (no adjustments planned)")
+        return
+    device = args.device or ("cuda" if torch.cuda.is_available() else "cpu")
+    model = qm.load_model(cfg.model["id"], device, cfg.model["dtype"],
+                          cfg.model.get("revision"))
+    compressor = qm.Qwen2BlockCompressor(model, qm.Qwen2Adapter(model, cfg))
+    db.preload("cpu")
+    splits = db.load_calibration()
+    out_dir = Path(args.out).with_suffix("")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for p in todo:
+        ch = algorithm.Chromosome(
+            np.asarray(p["adjusted_chromosome"]["rungs"], dtype=np.int64),
+            np.asarray(p["adjusted_chromosome"]["ops"], dtype=np.int8))
+        problem = algorithm.build_problem(cfg, db, float(p["target"]), "hybrid")
+        entries = problem.entries(ch)
+        res = ev.evaluate_test(model, compressor, entries, splits["test"], db=db,
+                               context_len=int(cfg.evaluation["test"]["context_len"]),
+                               batch_size=int(cfg.evaluation["test"]["batch_size"]))
+        tag = f"re_{p.get('arm','arm')}_t{float(p['target']):.2f}_s{p.get('seed')}"
+        payload = {"arm": p.get("arm"), "seed": p.get("seed"), "target": p["target"],
+                   "source": p.get("file"), "adjustment": p.get("adjustment"),
+                   "realized_reduction": p.get("adjusted_reduction"),
+                   "margin_holds": p.get("adjusted_margin_holds"), "test": res,
+                   "provenance": provenance.git_state()}
+        (out_dir / f"{tag}.json").write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        print(f"  re-evaluated {tag}: KL {res['kl']:.5f} PPL {res['ppl']:.3f}")
+    compressor.set_dense()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

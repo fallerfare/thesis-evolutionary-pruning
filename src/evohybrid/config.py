@@ -361,6 +361,14 @@ def validate_config(cfg: Config, dims: contract.ModelDims | None = None) -> None
     targets = search.get("targets") or []
     need(len(targets) > 0, "search.targets must not be empty")
     need(len(set(targets)) == len(targets), "search.targets must be unique")
+    # M07/C69: the budget string is frozen at 10/20/30.  The 40 % target was dropped
+    # on 2026-12-13 (it consumes ~86 % of the MLP ladder depth), so a config that
+    # still asks for it must fail here rather than at run time.
+    allowed_targets = (0.10, 0.20, 0.30)
+    for t in targets:
+        need(any(abs(float(t) - a) <= 1e-9 for a in allowed_targets),
+             f"search target {t} is not one of the approved budgets {allowed_targets} "
+             "(M07/C69: the 40 % target was withdrawn)")
     try:
         max_r = cfg.max_whole_reduction(dims)
     except (IndexError, KeyError):  # incomplete ladder; already reported above
@@ -372,11 +380,12 @@ def validate_config(cfg: Config, dims: contract.ModelDims | None = None) -> None
         for t in search.get("conditional_targets") or []:
             need(0 < float(t) <= max_r + 1e-12,
                  f"conditional target {t} exceeds the ladder envelope {max_r:.4f}")
-    need(search.get("strategy") in {"hybrid", "prune", "svd", "fixed_rule", "uniform",
+    need(search.get("strategy") in {"hybrid", "prune", "svd", "fixed_rule",
                                     "uniform_prune", "uniform_svd",
                                     "fixed_operator", "random"},
-         "search.strategy must be hybrid/prune/svd/fixed_rule/uniform[_prune|_svd]/"
-         "fixed_operator/random")
+         "search.strategy must be hybrid/prune/svd/fixed_rule/uniform_prune/uniform_svd/"
+         "fixed_operator/random ('uniform' is retired: an unnamed operator rule is not "
+         "a reportable arm, E13)")
     need(int(search.get("lambda", 0)) >= 1, "search.lambda must be >= 1")
     need(int(search.get("generations", 0)) >= 0, "search.generations must be >= 0")
     need(len(search.get("seeds") or []) >= 1, "search.seeds must contain at least one seed")

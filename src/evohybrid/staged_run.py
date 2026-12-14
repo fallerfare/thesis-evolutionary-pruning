@@ -35,8 +35,9 @@ import numpy as np
 import torch
 
 from . import algorithm, evaluate as ev
+from . import stages as stage_mod
 from .adapters import qwen as qm
-from .config import Config, load_config
+from .config import load_config
 from .database import HybridDatabase
 
 
@@ -98,52 +99,10 @@ def peak_memory() -> dict:
     return out
 
 
-def fitness_blocks(cfg: Config, tokenizer, db: HybridDatabase, n_fitness: int) -> dict:
-    """Rebuild the split with more fitness windows and verify block A is intact."""
-    raw = json.loads(json.dumps(cfg.raw))
-    raw["build"]["calibration"]["n_fitness"] = int(n_fitness)
-    derived = Config(raw=raw, path=cfg.path)
-    splits, meta = qm.load_splits(tokenizer, derived)
-
-    stored = db.load_calibration()
-    n_a = int(stored["fitness"].shape[0])
-    if not torch.equal(splits["fitness"][:n_a], stored["fitness"]):
-        raise SystemExit("rebuilt fitness block does not reproduce the database's stored fitness "
-                         "windows; refusing to run with a different screening sample")
-    if "test" in stored and not torch.equal(splits["test"][:stored["test"].shape[0]],
-                                            stored["test"]):
-        raise SystemExit("rebuilt test split does not match the database's stored test windows")
-    windows = meta["windows"]
-    cov_set = set(windows["cov"])
-    fit_a = windows["fitness"][:n_a]
-    fit_b = windows["fitness"][n_a:]
-    if (set(fit_b) & (cov_set | set(fit_a))):
-        raise SystemExit("finalist fitness block overlaps calibration or screening windows")
-    return {"splits": splits, "meta": meta, "block_a_windows": fit_a, "block_b_windows": fit_b,
-            "checksums": meta["checksums"], "n_block_a": n_a,
-            "test_windows": meta["windows"]["test"]}
-
-
-def stage_tensors(splits: dict, schedule: list[int], screen_context: int = 256) -> list[dict]:
-    """Slice the ascending schedule out of block A, then out of block B."""
-    a = splits["fitness"][:64]
-    b = splits["fitness"][64:]
-    plan = [
-        {"name": "screen", "ids": a[:32, :screen_context]},
-        {"name": "mid", "ids": a[:, :512]},
-        {"name": "finalist", "ids": b[:, :512]},
-    ]
-    if len(schedule) != 3:
-        raise SystemExit("this runner implements the 3-stage schedule only")
-    out = []
-    for want, spec in zip(schedule, plan):
-        ids = spec["ids"]
-        got = int(ids.numel())
-        if got != want:
-            raise SystemExit(f"stage {spec['name']}: {got} tokens available, schedule wants {want}")
-        out.append({"name": spec["name"], "ids": ids, "tokens": got,
-                    "windows": int(ids.shape[0]), "context_len": int(ids.shape[1])})
-    return out
+# The staged schedule is shared with the production grid: `stages.fitness_blocks`
+# rebuilds the split with the finalist block and verifies block A against the
+# database; `stages.stage_tensors` slices the three fidelities.  There is one
+# implementation so the grid and experiment 6.1 cannot drift apart.
 
 
 def main(argv=None) -> int:
@@ -171,9 +130,9 @@ def main(argv=None) -> int:
     tokenizer = qm.load_tokenizer(cfg.model["id"], cfg.model.get("revision"))
 
     t = time.time()
-    blocks = fitness_blocks(cfg, tokenizer, db, args.n_fitness)
+    blocks = stage_mod.fitness_blocks(cfg, tokenizer, db, args.n_fitness)
     print(f"[{time.time() - t:6.1f}s] splits rebuilt and verified against the database", flush=True)
-    stages = stage_tensors(blocks["splits"], schedule)
+    stages = stage_mod.stage_tensors(blocks["splits"], schedule)
     print("stage blocks: " + ", ".join(f"{s['name']} {s['windows']}x{s['context_len']} = "
                                       f"{s['tokens']:,} tok" for s in stages), flush=True)
 

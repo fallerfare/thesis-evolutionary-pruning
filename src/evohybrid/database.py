@@ -29,6 +29,7 @@ from safetensors import safe_open
 from safetensors.torch import load_file, save_file
 
 from . import contract
+from . import provenance
 from .adapters.base import BlockEntry, BlockSpec
 from .adapters.qwen import Qwen2Adapter, load_model, load_splits, load_tokenizer, query_to_kv_map
 from .config import Config, load_config
@@ -372,6 +373,7 @@ def build_database(cfg: Config, out_dir: str, *, model=None, tokenizer=None,
     build_meta = {
         "format_version": FORMAT_VERSION,
         "build_hash": cfg.build_hash,
+        "provenance": provenance.git_state(),
         "schema_version": cfg.raw["schema_version"],
         "model": cfg.model,
         "model_dims": dims.as_dict(),

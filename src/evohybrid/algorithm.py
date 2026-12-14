@@ -108,6 +108,7 @@ class SearchProblem:
         self.init_restarts = max(1, int(init_restarts))
         self.last_repair_moves = 0
         self.last_rho = None
+        self.last_initial = None
 
         self.allowed: List[List[int]] = []
         for b in self.blocks:
@@ -272,14 +273,21 @@ class SearchProblem:
                     vals.add(float(e.block_reduction))
         return sorted(vals)
 
-    def _repair(self, ch: Chromosome) -> Tuple[Chromosome, int]:
+    def _repair(self, ch: Chromosome, operator_rule: Optional[str] = None,
+                per_type_fixed: Optional[Dict[str, str]] = None) -> Tuple[Chromosome, int]:
         """Minimal greedy block moves toward the band.
 
         The architecture-aware ladder cannot put a strictly uniform allocation
         inside a 0.5 pp band: moving every block of one type one rung moves the
-        whole model by 0.42 pp (MLP) or 0.56 pp (attention).  The plan's
+        whole model by 6.2689 pp (MLP) or 0.5572 pp (attention).  The plan's
         "repair toward the band" is implemented as the fewest single-block rung
         moves, preserving each block's operator rule.
+
+        ``operator_rule``/``per_type_fixed`` name the rule a block takes when the
+        repair raises it out of the dense state (F7 step 5, E13).  A static arm
+        passes its own rule, so an all-OBS row cannot acquire an SVD block; a
+        searching arm leaves them None and the problem-level rule applies, since
+        a search may legally flip that operator on the next generation anyway.
         """
         out = ch.copy()
         moves = 0
@@ -296,7 +304,7 @@ class SearchProblem:
                     was_dense = cand.rungs[i] == 0
                     cand.rungs[i] += 1
                     if was_dense:
-                        cand.ops[i] = self._operator_for(i)
+                        cand.ops[i] = self._operator_for(i, operator_rule, per_type_fixed)
                     new = self.cost(cand)
                     if new < self.budget_lo:
                         continue
@@ -335,11 +343,12 @@ class SearchProblem:
         repair = self.repair if repair is None else repair
         if operator_rule == "fixed_rule" and per_type_fixed is None:
             per_type_fixed = {"attention": "svd", "mlp": "prune"}
-        best = None
-        nearest = None
+        best: "tuple[int, Chromosome] | None" = None
+        nearest: "tuple[int, Chromosome] | None" = None
         best_rho = nearest_rho = None
         self.last_rho = None
         self.last_repair_moves = 0
+        self.last_initial = None
         for rho in self._rho_candidates():
             ch = self._snap(rho, operator_rule, per_type_fixed)
             cost = self.cost(ch)
@@ -352,13 +361,15 @@ class SearchProblem:
                     best_rho = rho
         if best is not None:
             self.last_rho = best_rho
+            self.last_initial = best[1].copy()
             return best[1]
         self.last_rho = nearest_rho
+        self.last_initial = nearest[1].copy()
         if not repair:
             cost, ch = nearest
             whole, _ = self.realised(ch)
             raise InfeasibleTarget(self.target, whole, cost, self.band())
-        repaired, moves = self._repair(nearest[1])
+        repaired, moves = self._repair(nearest[1], operator_rule, per_type_fixed)
         if not self.feasible(repaired):
             whole, _ = self.realised(repaired)
             raise InfeasibleTarget(self.target, whole, self.cost(repaired), self.band())
@@ -776,6 +787,72 @@ def random_search(problem: SearchProblem, fitness_fn: FitnessFn, *, generations:
                         dict(mutation_counts))
 
 
+def random_search_staged(problem: SearchProblem, stages: Sequence[FitnessFn], *,
+                         generations: int = 200, lam: int = 16, seed: int = 0,
+                         initial: Optional[Chromosome] = None, log_every: int = 0) -> dict:
+    """No-selection control under the same staged schedule as `evolve_staged`.
+
+    Every child is screened at the first fidelity exactly as `random_search`
+    screens it, and the parent of every child is the *initial* allocation — so
+    nothing the search learns can steer the next generation.  The single best
+    screening draw of the whole run is then escalated through the remaining
+    fidelities once, after the last generation, and that final value is the arm's
+    reported fitness.  The escalation cannot influence selection because it
+    happens after selection has finished; without it, the random arm would be the
+    only comparator reported at a different fidelity from the arms it is
+    compared against.
+
+    Returns the same envelope as `evolve_staged`, so `run` can serialise either.
+    """
+    if len(stages) < 1:
+        raise ValueError("random_search_staged needs at least one stage")
+    rng = np.random.default_rng(seed)
+    caches: List[Dict[bytes, float]] = [dict() for _ in stages]
+    eval_seconds: List[float] = []
+    n_evals = [0] * len(stages)
+
+    def fit(k: int, ch: Chromosome) -> float:
+        key = ch.key()
+        if key not in caches[k]:
+            t0 = time.perf_counter()
+            caches[k][key] = float(stages[k](problem.entries(ch)))
+            eval_seconds.append(time.perf_counter() - t0)
+            n_evals[k] += 1
+        return caches[k][key]
+
+    base = initial.copy() if initial is not None else problem.init_chromosome()
+    base_screen = fit(0, base)
+    best, best_screen = base, base_screen
+    history = [best_screen]
+    mutation_counts = {"level": 0, "operator": 0, "cross_type": 0}
+    records = []
+    for gen in range(1, generations + 1):
+        for _ in range(lam):
+            child, mc = problem.mutate(base, rng)
+            for k, v in mc.items():
+                mutation_counts[k] += v
+            f = fit(0, child)
+            if f < best_screen:
+                best, best_screen = child, f
+        history.append(best_screen)
+        records.append({"generation": gen, "best_screen": best_screen,
+                        "screen_evals": n_evals[0]})
+        if log_every and (gen == 1 or gen % log_every == 0):
+            print(f"  random gen {gen:3d}  best screen {best_screen:.5f} "
+                  f"({n_evals[0]} screen evals)", flush=True)
+
+    escalated = {0: best_screen}
+    final = best_screen
+    for k in range(1, len(stages)):
+        final = fit(k, best)
+        escalated[k] = final
+    res = SearchResult(best, final, history, int(sum(n_evals)), generations, eval_seconds,
+                       dict(mutation_counts))
+    return {"result": res, "records": records, "n_evals_per_stage": n_evals,
+            "stages": len(stages), "escalated_fitness": escalated,
+            "survivors": []}
+
+
 # =============================================================================
 # Serialisation
 # =============================================================================
@@ -816,6 +893,29 @@ def allocation_dict(problem: SearchProblem, ch: Chromosome) -> dict:
     }
 
 
+def uniform_initial_dict(problem: SearchProblem) -> dict | None:
+    """The snapped chromosome a constructed arm started from (B03/A7).
+
+    Recorded separately from the final allocation so a reader can see what the
+    repair changed: the rung histogram of the floor-snapped start, the fraction it
+    came from, and the operator mix it carried.
+    """
+    ch = getattr(problem, "last_initial", None)
+    if ch is None:
+        return None
+    hist: Dict[int, int] = {}
+    for r in ch.rungs:
+        hist[int(r)] = hist.get(int(r), 0) + 1
+    return {
+        "rho": getattr(problem, "last_rho", None),
+        "rung_histogram": {str(k): v for k, v in sorted(hist.items())},
+        "operator_mix": problem.operator_mix(ch),
+        "per_block_rungs": [int(r) for r in ch.rungs],
+        "cost": problem.cost(ch),
+        "whole_model_realized": problem.realised(ch)[0],
+    }
+
+
 def result_to_dict(problem: SearchProblem, res: SearchResult, meta: dict,
                    status: str = "done") -> dict:
     alloc = allocation_dict(problem, res.best)
@@ -840,6 +940,7 @@ def result_to_dict(problem: SearchProblem, res: SearchResult, meta: dict,
         "target_block_realized": alloc["target_block_realized"],
         "allocation_repairs": getattr(problem, "last_repair_moves", 0),
         "uniform_rho": getattr(problem, "last_rho", None),
+        "uniform_initial": uniform_initial_dict(problem),
         "generations_run": res.generations_run,
         "n_unique_evals": res.n_unique_evals,
         "mutation_counts": getattr(res, "mutation_counts", None) or {},
@@ -858,7 +959,7 @@ def result_to_dict(problem: SearchProblem, res: SearchResult, meta: dict,
 # CLI
 # =============================================================================
 
-STRATEGIES = ("hybrid", "prune", "svd", "fixed_rule", "uniform", "uniform_prune",
+STRATEGIES = ("hybrid", "prune", "svd", "fixed_rule", "uniform_prune",
               "uniform_svd", "fixed_operator", "random")
 
 
@@ -909,9 +1010,13 @@ def run(cfg, db, target: float, strategy: str, seed: int = 0, *,
         model=None, compressor=None, fitness=None, generations: int | None = None,
         lam: int | None = None, patience: int | None = None, p_op_switch: float | None = None,
         p_cross_type: float | None = None,
-        log_every: int = 0, callback=None, holder: dict | None = None
+        log_every: int = 0, callback=None, holder: dict | None = None,
+        stage_fns: Optional[Sequence[FitnessFn]] = None,
+        survivors: Optional[Sequence[int]] = None,
+        stage_meta: Optional[dict] = None,
         ) -> Tuple[SearchProblem, SearchResult, dict]:
     from . import evaluate as ev
+    from . import provenance
 
     generations = int(cfg.search["generations"] if generations is None else generations)
     lam = int(cfg.search["lambda"] if lam is None else lam)
@@ -921,6 +1026,8 @@ def run(cfg, db, target: float, strategy: str, seed: int = 0, *,
                          if p_cross_type is None else p_cross_type)
     problem = build_problem(cfg, db, target, strategy, p_op_switch=p_op_switch,
                             p_cross_type=p_cross_type)
+    if fitness is None and stage_fns:
+        fitness = stage_fns[0]
     meta = {
         "db": str(db.path),
         "build_hash": db.build_hash,
@@ -941,17 +1048,17 @@ def run(cfg, db, target: float, strategy: str, seed: int = 0, *,
             else strategy.split("_", 1)[1] if strategy.startswith("uniform_")
             else problem.operator_rule),
         "dense_roundoff": getattr(fitness, "dense_roundoff", None),
+        "staged": bool(stage_fns) and strategy not in ("fixed_rule", "uniform_prune",
+                                                       "uniform_svd", "uniform"),
+        "provenance": provenance.git_state(),
         "versions": ev.versions(),
     }
     if holder is not None:
         holder["problem"] = problem
         holder["meta"] = meta
-    if strategy == "fixed_rule" or strategy == "uniform" or strategy.startswith("uniform_"):
+    if strategy == "fixed_rule" or strategy.startswith("uniform_"):
         if strategy == "fixed_rule":
             ch = problem.fixed_rule_allocation()
-        elif strategy == "uniform":
-            ch = problem.uniform_allocation(operator_rule=problem.operator_rule,
-                                            repair=problem.repair)
         else:
             # uniform_prune / uniform_svd: the operator-neutral pair.  One operator
             # in every block at one common level isolates allocation from operator
@@ -973,7 +1080,30 @@ def run(cfg, db, target: float, strategy: str, seed: int = 0, *,
         if fitness is not None and init_meta["init_fitness"] is not None:
             print(f"  init: {init_meta['init']} x{init_meta['init_restarts']} "
                   f"-> start fitness {init_meta['init_fitness']:.5f}")
-        if strategy == "random":
+        if stage_fns:
+            # E14/D05: the production search is the staged one.  The flat path below
+            # is kept only for `--flat` diagnostics and for callers that pass a
+            # single fitness object on purpose; it is never reached by the grid.
+            surv = list(survivors) if survivors else [4, 1]
+            if strategy == "random":
+                out = random_search_staged(problem, stage_fns, generations=generations,
+                                           lam=lam, seed=seed, initial=initial,
+                                           log_every=log_every)
+            else:
+                out = evolve_staged(problem, stage_fns, surv, generations=generations,
+                                    lam=lam, seed=seed, patience=patience,
+                                    log_every=log_every, callback=callback,
+                                    initial=initial)
+            res = out["result"]
+            meta["staged"] = True
+            meta["survivors"] = out.get("survivors", surv)
+            meta["n_evals_per_stage"] = out.get("n_evals_per_stage")
+            meta["stage_records"] = out.get("records")
+            if "escalated_fitness" in out:
+                meta["escalated_fitness"] = out["escalated_fitness"]
+            if stage_meta:
+                meta["stages"] = stage_meta
+        elif strategy == "random":
             res = random_search(problem, fitness, generations=generations, lam=lam,
                                 seed=seed, initial=initial, log_every=log_every)
         else:
