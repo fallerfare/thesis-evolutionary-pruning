@@ -131,12 +131,18 @@ def calibration_sentence() -> str:
 
 
 def apply(doc) -> None:
+    # ---------------------------------------------------------------- B.4 same objective vs greedy
+    p47 = para(doc, "Both operators minimize")
+    replace_in_run(p47, 11, "The approximation is shared by both operators, so it does not favour either of them; loss-aware",
+                   "The approximation is shared by both operators, so it gives them the same objective rather than one that favours either; the SVD side attains the optimum of that objective at its rank, while the OBS mask is greedy (Section 3.4.3); loss-aware")
     # ---------------------------------------------------------------- H1/G1.4
     p39 = para(doc, "The calibration split is accepted")
     replace_in_run(p39, 6, "deepest rung must change",
                    "probe rung (960 MLP channels removed in the MLP; three query heads in attention) must change")
     replace_in_run(p39, 8, "bration sequences is the common choice",
                    "bration sequences (65,536–131,072 tokens at the 512-token window) is the common choice")
+    replace_in_run(p39, 8, "the stability criterion itself is this study's, set from pilot measurements, and it is placed",
+                   "the 3% bound is the same sensitivity figure SVD-LLM reports for calibration-data changes (Wang et al., 2024), applied here to the reconstruction residual rather than to final quality; it is placed")
     p40 = para(doc, "At 256 windows the criterion holds")
     set_run(p40, 0, calibration_sentence())
 
@@ -339,8 +345,13 @@ def insert_paragraph_after(p, text: str):
 def runtime_sentence() -> str:
     """H12: provenance-qualified runtime, 1.5B addition and total."""
     path = Path("outputs/results/f61_staged_retimed_t020_s0.json")
+    payload = None
     if path.exists():
-        payload = json.loads(path.read_text(encoding="utf-8"))
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            payload = None
+    if payload is not None and "search_s" in payload.get("timings", {}):
         hours = payload["timings"]["search_s"] / 3600.0
         measured = (f"Based on the measured runtime of a 200-generation staged search on "
                     f"Qwen2.5-0.5B ({hours:.2f} hours, re-timed on the current database and "
@@ -353,8 +364,9 @@ def runtime_sentence() -> str:
                     "searching runs are estimated at approximately 111 hours on the target "
                     "machine.")
     return measured + (" The 1.5B scale check adds three searching runs at roughly nine hours "
-                       "each, so the total searching compute is about 140 hours. These are "
-                       "indications of the resources the grid requires, not measurements of it.")
+                       "each, so the total searching compute is about 140 hours. The per-run figure is a "
+                       "measurement on one seed; the totals are indications of what the grid will cost, not "
+                       "measurements of it.")
 
 
 def add_limitations(t39) -> None:
@@ -367,8 +379,6 @@ def add_limitations(t39) -> None:
          "The all-seeds conjunction's power cost is stated in Section 3.6.5, and a null is reported as not detected, not as equivalence"),
         ("Attention compression is priced below its executed cost",
          "Stated in Section 3.2.2; no speed-up is claimed, and the attention/MLP allocation is interpreted in the counted currency"),
-        ("The search itself is not evaluated on unseen search data",
-         "Fitness is computed on the fitness split only; test windows are never read by the search, and the staged finalist block is disjoint from the screening block"),
     ]
     base = t39.rows[-1]
     for lead, body in rows:

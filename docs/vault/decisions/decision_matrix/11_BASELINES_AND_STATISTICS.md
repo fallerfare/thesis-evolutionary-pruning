@@ -66,9 +66,12 @@ pre-declared descriptive: the operator claim is decided per pair by the residual
   40× smaller than the marginal SE. For a *one-rung* pair it is 0.0012 at 8 K and 0.00043 at 64 K.
 - **Three seeds is a spread estimate, not a significance test.** Report mean ± range across seeds and the
   per-seed allocation map; do not compute a t-test over three values.
-- **The detection floor is the honest headline.** With test KL below ~0.01 invisible to marginal CIs, the
-  claimable effect at 10 % whole-model (≈0.007) is marginal; at 30–40 % it is large. Design the tables around
-  that profile instead of averaging over budgets.
+- **The paired interval is the instrument (V14); the profile is the headline.** A method-level paired SE is
+  about 0.0048 nats on these windows, so a two-sided interval resolves gaps above ≈0.009. The expected
+  operator effect at 10 % whole-model (≈0.007, R04) is near that resolution, which makes 10 % the
+  null-result regime; at 20–30 % the expected effect is larger. Design the tables around that profile
+  instead of averaging over budgets. The materiality floor (V15, measured per budget before the grid) is
+  a separate, lower number and bounds attribution, not detection.
 
 ## Decision log
 

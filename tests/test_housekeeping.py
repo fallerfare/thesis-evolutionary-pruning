@@ -117,6 +117,24 @@ def test_per_window_kl_and_nll_are_persisted_and_aggregate():
 
 
 
+
+def test_chunked_kl_matches_a_single_reduction():
+    """KL is summed in 256-position chunks; the number must not change."""
+    torch.manual_seed(0)
+    gen = torch.Generator().manual_seed(0)
+    dense = torch.randn(1, 300, 4, generator=gen)
+    compressed = torch.randn(1, 300, 4, generator=gen)
+    ids = torch.randint(0, 4, (1, 300), generator=gen)
+    model = _StubModel(dense, compressed)
+    out = evaluate_test(model, _StubCompressor(model), [], ids, db=None,
+                        context_len=300, batch_size=1)
+    lp_d = torch.log_softmax(dense, dim=-1)
+    lp_c = torch.log_softmax(compressed, dim=-1)
+    token_kl = torch.nn.functional.kl_div(lp_c[:, :-1], lp_d[:, :-1],
+                                          reduction="sum", log_target=True).item() / 299
+    assert out["kl"] == pytest.approx(token_kl, rel=1e-6, abs=1e-9)
+    assert len(out["window_kl"]) == 1
+
 # --------------------------------------------------------------------------- E16
 def test_elitism_keeps_the_parent_on_an_exact_tie():
     p = problem()
