@@ -1,13 +1,14 @@
 # Experiment readiness report — 2026-12-14
 
-**Verdict: NOT READY for the full 49-configuration matrix; READY WITH NON-BLOCKING LIMITATIONS for the
-0.5B 45-run grid** once the timed certification run lands. The full matrix was **not launched**, by
-instruction.
+**Verdict: READY WITH NON-BLOCKING LIMITATIONS** — the 0.5B grid and the 49-configuration matrix both have
+current databases and a conforming runner. Two non-blocking items remain: the timed 200-generation staged run
+(certifies the 111 h estimate, changes no result) and the two-build determinism check. The full matrix was
+**not launched**, by instruction.
 
 | Gate | State | Evidence |
 |---|---|---|
 | Blocking code findings resolved | **Yes** — A1, A2, A4, A6, A7, N1, N4, N7 | see `remediation_report.md` §1; 117 fast tests pass |
-| Databases are current | **0.5B yes; 1.5B building** | `outputs/databases/qwen05_probe_v4` is format 3, `build_hash 1c7c0d02…`, 48 blocks, 3.79 GB, pairing delta 0 at every attention rung, block errors measured; the 1.5B build at `a7e8ad76…` was started at the end of the session and must be verified when it lands |
+| Databases are current | **Yes — both geometries** | 0.5B: `outputs/databases/qwen05_probe_v4`, format 3, `build_hash 1c7c0d02…`, 48 blocks, 3.79 GB. 1.5B: `outputs/databases/qwen15_probe_v4`, format 3, `build_hash a7e8ad76…`, 56 blocks, 13.47 GB (predicted 13.470 / written 13.470), attention pairing delta **0** at all 10 rungs, MLP residuals **768–15,360** MACs (≤0.037 % of a block), block errors measured (45 KB). Both built at commit `efe6fdc…`. |
 | Production staged search works | **Yes (smoke)** | `experiments.py` on the rebuilt database: stage construction, 2 generations staged, static arm, test evaluation, serialization — see §3 |
 | Baselines preserve their declared rules | **Yes** | `test_static_arm_keeps_its_operator_rule_through_repair`, `test_repair_raising_out_of_dense_takes_the_arms_rule`, `test_fixed_rule_arm_keeps_its_per_type_assignment` |
 | F7 matching works | **Plan-side yes; adjustment re-evaluation not yet run on real arms** | `matching.py` + 4 tests; the post-grid CLI runs on saved records, `--reevaluate` re-measures the adjusted chromosome |
@@ -18,10 +19,10 @@ instruction.
 
 ## 2. What still stands between this state and the matrix
 
-1. **1.5B database** — rebuild at `a7e8ad76…` (~27 min) before the scale check. Not needed for the 0.5B grid.
-2. **Timed 200-generation staged run** (~3.1 h, machine alone) — re-certifies the 111 h grid estimate under
-   the current `search_hash`. The 3.08 h measurement it replaces predates the E11 mutation set.
-3. **Real-checkpoint suite** — `EVOHYBRID_SLOW=1 pytest` on the rebuilt database (16 tests), before launch.
+1. **Timed 200-generation staged run** (~3.1 h, machine alone) — certifies the 111 h grid estimate under the
+   current `search_hash`. The 3.08 h measurement it replaces predates the E11 mutation set. Not a
+   correctness gate: it changes a calendar, not a result.
+2. **Two-build determinism check** (~2 × 40 min) — the claim A12/I09 is allowed to make only after it passes.
 
 ## 3. Production smoke test
 

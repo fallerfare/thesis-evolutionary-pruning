@@ -153,6 +153,19 @@ recorded in the audits they support. The two v4 databases were kept.
 | Block-error diagnostic | `block_errors.json`: **912 candidates in 552 s**. Mean executed block-output error by type / operator / rung — attention prune 0.0628 → 0.5444 (rungs 1→12), attention SVD 0.0963 → 0.4856, MLP prune 0.1349 → 0.4737, MLP SVD 0.2246 → 0.5893. A fresh forward reproduces the stored value within 5 % on four blocks, and the error grows with the rung on every block and both operators (`EVOHYBRID_SLOW=1`) |
 | Dense round-off on the 8 K screen | **2.890e-06** (logged by the grid; the V19 figure, not a statistical noise floor) |
 
+### 6.1b Database rebuild — 1.5B
+
+| Item | Value |
+|---|---|
+| Path | `outputs/databases/qwen15_probe_v4` |
+| Format / blocks / size | 3 / 56 / **13.470 GB** (predicted 13.470, written 13.470) |
+| `build_hash` | **`a7e8ad76…`** — the config's new hash after the A6 protocol change |
+| Provenance recorded at build time | commit `efe6fdc…`, dirty `true` |
+| Attention pairing | **delta 0 at all 10 rungs** (rung 1: 704 prune / 704 SVD rank, 5,111,808 MACs each) |
+| MLP pairing residuals | 3,072 / 768 / 4,608 / 8,448 / 12,288 / 15,360 / 11,520 MACs — worst 15,360 = **0.0372 %** of a block, inside the 0.1 % switch gate and the chapter's 0.05 % claim |
+| Target conversion | 11.7812 / 23.5624 / 35.3436 % block reduction at 10 / 20 / 30 % whole-model |
+| Block-error diagnostic | measured at build time (45 KB); the 1.5B build runs the diagnostic itself |
+
 ### 6.2 Production staged smoke (`experiments.py`, 2 generations)
 
 | Arm | Result |
