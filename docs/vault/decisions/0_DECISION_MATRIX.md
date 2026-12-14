@@ -59,7 +59,7 @@ plain reasoning, named as such. That is what a methodology freeze requires: no "
 | Data splits and sampling | [09](decision_matrix/09_DATA_SPLITS_AND_SAMPLING.md) | partly | calibration-criterion wording and test protocol (signatures); `diag` retired by C80 |
 | Evaluation | [10](decision_matrix/10_EVALUATION.md) | **no** | test coverage/context (V13/D07) |
 | Baselines and statistics | [11](decision_matrix/11_BASELINES_AND_STATISTICS.md) | **yes** | B03/B08 decided 2026-12-13 (`audit/f7_uniform_and_matching_2026-12-13`); implementation pending |
-| Ablations | [12](decision_matrix/12_ABLATIONS_AND_EXTENSIONS.md) | **yes** | scope of optional ablations |
+| Ablations | [12](decision_matrix/12_ABLATIONS_AND_EXTENSIONS.md) | **yes** | — statuses costed 2026-12-14: A01 *measured/reported*, A03 *no cost* (grid arm), A02 *optional, costed*; "High priority" retired |
 | Engineering and reproducibility | [13](decision_matrix/13_ENGINEERING_AND_REPRO.md) | **yes** | — |
 | Freeze gate | [14](decision_matrix/14_FREEZE_GATE.md) | — | F7 is the only blocking item (F1–F6 closed); its two halves are decided, implementation pending |
 | Source register | [15](decision_matrix/15_SOURCE_REGISTER.md) | — | — |

@@ -9,6 +9,7 @@ updated: 2026-12-14 00:35
 
 - [ ] G2 convergence curves: **no experiment** — E06/E07 closed 2026-12-14 (200 gens and λ = 16 are inherited caps: 200 binds, λ untuned); publish the per-run curve the grid already records (E08 `patience` as a cost guard and E12 mutation intensity stay open)
 - [ ] G7 KL-backed confirmation of the cross-type split: 20 gens, λ=16, alone on the GPU (E11, R10)
+- [ ] A02 operator-bit ablation (optional, costed): `fixed_operator` arm, 3 targets × 3 seeds = 9 searching runs ≈ 5–14 h — only if the grid has slack; not in the default arm list
 - [ ] _nothing in flight_
 
 
