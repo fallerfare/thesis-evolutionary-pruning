@@ -38,7 +38,7 @@ from evohybrid.config import load_config
 from evohybrid.database import HybridDatabase
 
 CONFIG = "configs/qwen05_probe.json"
-DB = "outputs/databases/qwen05_probe_v3"
+DB = "outputs/databases/qwen05_probe_v4"
 DRAWS = 4          # random block choices per (k, sign) cell
 
 

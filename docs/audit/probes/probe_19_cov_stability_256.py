@@ -44,6 +44,7 @@ from evohybrid.database import damped_hessian
 
 CONFIG = "configs/qwen05_probe.json"
 CFG256 = Path("docs/audit/probes/out/_cfg_cov256.json")
+CFG128 = Path("docs/audit/probes/out/_cfg_cov128.json")
 LAYERS = [0, 11, 23]
 NS = [8, 16, 32, 64, 128, 256]
 OUT = Path("docs/audit/probes/out/probe_19_cov_stability_256.json")
@@ -97,7 +98,16 @@ def main(argv: list[str] | None = None) -> int:
     CFG256.parent.mkdir(parents=True, exist_ok=True)
     CFG256.write_text(json.dumps(raw, indent=2), encoding="utf-8")
     cfg = load_config(str(CFG256))
+    # The project config may already store 256 cov windows (it does since the
+    # 2026-12-13 rebuild).  The 128-window arm is then a private config whose
+    # windows are the prefix of the stored ones, since `load_splits` derives
+    # `idx_cov = perm[:n_cov]` from the same seed and the same stream.
     cfg128 = load_config(CONFIG)
+    if int(cfg128.calibration["n_cov"]) != 128:
+        raw128 = json.loads(Path(CONFIG).read_text(encoding="utf-8"))
+        raw128["build"]["calibration"]["n_cov"] = 128
+        CFG128.write_text(json.dumps(raw128, indent=2), encoding="utf-8")
+        cfg128 = load_config(str(CFG128))
 
     tokenizer = qm.load_tokenizer(cfg.model["id"], cfg.model.get("revision"))
     model = qm.load_model(cfg.model["id"], device, cfg.model["dtype"], cfg.model.get("revision"))
@@ -117,7 +127,7 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit(f"only {cov_ids.shape[0]} cov windows available, need {max(ns_list)}")
     print(f"cov windows {cov_ids.shape[0]} x {seq_len} tokens "
           f"(nested prefix preserved: {same_prefix})", flush=True)
-    print(f"train windows total {meta256['counts']['cov'] + meta256['counts']['diag'] + meta256['counts']['fitness']}"
+    print(f"train windows total {meta256['counts']['cov'] + meta256['counts']['fitness']}"
           f" reserved for cov+diag+fitness", flush=True)
 
     # ---- 2. nested covariance estimates ----------------------------------
@@ -219,7 +229,11 @@ def main(argv: list[str] | None = None) -> int:
                 S = L2
                 sv = torch.linalg.svdvals(w @ S)
                 m, d = w.shape
-                f = MLP_RUNG / d if space == "intermediate" else ATTN_RUNG * head_dim / d \
+                inter = int(cfg.model["dims"]["intermediate"])
+                # the MLP rung is one shared compression fraction, so the gate/up
+                # matrix (mlp_input) uses the same fraction as down (intermediate)
+                f = MLP_RUNG / inter if space in ("intermediate", "mlp_input") else \
+                    ATTN_RUNG * head_dim / d \
                     if space in ("layer_input", "o_input") else None
                 if f is not None:
                     r = max(1, int((1 - f) * m * d / (m + d)))
@@ -276,9 +290,11 @@ def main(argv: list[str] | None = None) -> int:
             report["per_module"][key] = rec
 
     report["scope_note"] = (
-        "layers 0/11/23 and input spaces as probe 14, plus o_input (the space that whitens "
-        "o_proj, unmeasured by probe 14); rungs fixed at 960 MLP channels removed (30 groups) "
-        "and 3 query heads removed, the 10th/3rd ladder rungs.")
+        "layers 0/11/23 and the four input spaces: intermediate (down_proj), mlp_input "
+        "(gate/up, whitened once), layer_input (q) and o_input (o). The gate/up residual was "
+        "added on 2026-12-14 so the criterion covers all twelve sampled spaces; rungs fixed at "
+        "960 MLP channels removed and 3 query heads removed, i.e. the MLP ladder's 2nd rung "
+        "and the attention ladder's 3rd rung at the 480/896 step ladder.")
     report["timing"] = timing
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(report, indent=2), encoding="utf-8")

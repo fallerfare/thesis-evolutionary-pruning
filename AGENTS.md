@@ -82,7 +82,10 @@ An honest negative result (pruning dominates everywhere) is an acceptable outcom
   - Head selection uses the true group saliency tr(W_g (Hinv_gg)^-1 W_g^T), not a sum of
     channel costs. Never prune the hidden-dimension inputs of q_proj.
 - **B: whitened SVD (SVD-LLM style, whitening only, NO LoRA update).** Cholesky H_d = S S^T,
-  SVD of W S, keep rank r, W' = A B with A = U_r Sigma_r^1/2, B = Sigma_r^1/2 V_r^T S^-1.
+  SVD of W S, keep rank r, W' = A B. The source method stores the balanced form
+  A = U_r Sigma_r^1/2, B = Sigma_r^1/2 V_r^T S^-1; this build stores A = U_r Sigma_r,
+  B = V_r^T S^-1, which reconstructs the same matrix at every rank (the split is a
+  storage convention, C52).
   One stored SVD serves every rank (slice). Rank from MAC fraction f: r = int((1-f) m n / (m+n)).
   Scope: q/o (attention) and gate/up/down (MLP) with ONE shared compression fraction per rung;
   k/v excluded.
@@ -104,7 +107,8 @@ An honest negative result (pruning dominates everywhere) is an acceptable outcom
   per matrix. Level 0 is the dense model (no copy).
 
 ### Search
-- (1+lambda) evolutionary search, uniform initial parent, elitism.
+- (1+lambda) evolutionary search, initial parent = the best of three random feasible allocations
+  by screening fitness (E10; no proxy-steered start), elitism.
 - Mutations: level switch (raise one module, lower another; budget-neutral; swaps only within a block type),
   cross-type move (one rung up in one block type and one rung down in the other; the band repair absorbs the
   remainder, and a child is kept only if the type's MAC total actually changed — E11, closed 2026-12-12), and

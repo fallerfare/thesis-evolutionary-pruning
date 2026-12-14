@@ -41,10 +41,10 @@
     "calibration": {
       "source": "wikitext2",
       "seq_len": 512,
-      "n_cov": 512,
-      "n_diag": 16,
+      "test_seq_len": 2048,
+      "n_cov": 256,
       "n_fitness": 64,
-      "n_test": 40,
+      "n_test": 146,
       "split_seed": 0,
       "damp": 0.01,
       "cov_chunk_layers": 8
@@ -60,10 +60,9 @@
           1920,
           2400,
           2880,
-          3360,
-          3648
+          3360
         ],
-        "min_kept_channels": 1216
+        "min_kept_channels": 1504
       },
       "attention_prune": {
         "rung_unit": "query_heads_removed",
@@ -117,9 +116,6 @@
       0.2,
       0.3
     ],
-    "conditional_targets": [
-      0.4
-    ],
     "budget_band_delta": 0.005,
     "strategy": "hybrid",
     "lambda": 16,
@@ -130,6 +126,7 @@
       2
     ],
     "p_op_switch": 0.3,
+    "p_cross_type": 0.3,
     "patience": 40,
     "fitness": {
       "split": "fitness",
@@ -140,16 +137,16 @@
       "cache_device": "cpu"
     },
     "allocation_repair": true,
-    "uniform_operator_rule": "proxy",
+    "uniform_operator_rule": "alternate",
     "init": "random",
     "init_restarts": 3
   },
   "evaluation": {
     "test": {
       "split": "test",
-      "n_windows": 40,
-      "context_len": 512,
-      "batch_size": 2
+      "n_windows": 146,
+      "context_len": 2048,
+      "batch_size": 1
     },
     "metrics": [
       "test_kl",
