@@ -44,7 +44,7 @@ instruction.
 | Random arm's staged protocol (screen every child, escalate the single best once, no steering) | B01 fixes population, generations and band but does not name the random arm's fidelity schedule; the chapter says "same evaluation schedule". Implemented as the only protocol that keeps the arm no-selection *and* reports it at the finalist fidelity. |
 | `search_hash` does not cover code | provenance is recorded instead (N4). A `SEARCH_CODE_VERSION` inside the hash would be the stronger form but changes a frozen identifier. |
 | N6's "comparator not evaluable" wording | a statistical decision rule — the statistical audit's. |
-| A5, N2, N3, N5, §3.6.5 | the statistical audit's, by instruction. |
+| A5, N2, N3, N5, §3.6.5 | the statistical audit's, by instruction. Note: that session's proposed §3.6.5 is already in the chapter markdown and therefore in the rebuilt docx/PDF — see `remediation_report.md` §6.5. |
 
 ## 5. Exact commands for the next stage
 

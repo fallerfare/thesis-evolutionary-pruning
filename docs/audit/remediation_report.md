@@ -121,8 +121,9 @@ Both landed before the v4 rebuild, so no stored artefact predates them in a way 
 | Table 3.6 | λ = 16 declared inherited and untuned |
 | Table 3.9 | environment/reproduction row |
 
-Not changed (statistics): §3.6.5 in full, its marginal/paired standard errors, the resample count, the
-Friedman sentence, the decision rule, and the missing-run wording.
+Not changed by this remediation: §3.6.5, its standard errors, the resample count, the Friedman sentence,
+the decision rule, and the missing-run wording. **That section did change during the session, in a parallel
+statistical-audit session — see §6.5.**
 
 ---
 
@@ -169,6 +170,20 @@ honest outcome for a two-generation smoke and it is exactly the case the F7 proc
 `build_docx.py` regenerated `CSC198_Methodology_v4.docx` (84 body paragraphs, 9 tables, 13 equations,
 2 algorithms, 1 figure, 24 references) and Word exported the PDF; all eight in-scope edits are present in the
 docx and both withdrawn numbers (`2.865`, `0.626`) are absent.
+
+### 6.5 Concurrency note — §3.6.5 changed under this remediation
+
+A parallel session (the statistical audit) rewrote §3.6.5 of the same
+`docs/misc/chapter3_draft/CSC198_Chapter3_draft_v4.md` at 11:36 and added
+`section_3_6_5_proposed_2026-12-14.md` beside it. This remediation did not edit that section, but the
+docx and PDF rebuild at 12:04–12:05 was built from the markdown as it then stood, so **the rebuilt
+`CSC198_Methodology_v4.docx` / `.pdf` contain that proposed §3.6.5** (new Equations 3.11–3.12, no Friedman
+test) alongside the in-scope edits listed in §5. Nothing else in §3.3–§3.7 was touched by that session.
+
+This is recorded rather than resolved: reverting the section here would overwrite another session's work,
+and adopting it is a statistical decision this remediation is not authorised to make. If the frozen §3.6.5
+must stand until approval, restore that section in the markdown and rebuild (`build_docx.py` plus the Word
+PDF export); if the proposal is accepted, no chapter action is needed.
 
 ## 7. Re-derivation status
 
