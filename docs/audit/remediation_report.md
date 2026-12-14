@@ -148,7 +148,10 @@ recorded in the audits they support. The two v4 databases were kept.
 | Provenance recorded at build time | commit `c0849df…`, dirty `true`, worktree `7cd492e8…` (the remediation was uncommitted then; the next build names a clean revision) |
 | Attention pairing | **delta 0 at every rung** (rung 1: 416 prune / 416 SVD rank, 1,720,320 MACs each) |
 | Envelope | max whole-model reduction **0.5057** |
-| Block-error diagnostic | `block_errors.json` written (44 KB); a fresh forward reproduces the stored number within 5 % on four blocks, and the error grows with the rung on every block and both operators (`EVOHYBRID_SLOW=1`) |
+| Storage | predicted 3.794 GB, written 3.794 GB (build log) |
+| Pairing residuals (F7 §8) | attention **0** at all 12 rungs; MLP **768 / 4,992 / 6,528** MACs at rungs 1–3, repeating at 4–7 — the register's residual list reproduced exactly on the new build |
+| Block-error diagnostic | `block_errors.json`: **912 candidates in 552 s**. Mean executed block-output error by type / operator / rung — attention prune 0.0628 → 0.5444 (rungs 1→12), attention SVD 0.0963 → 0.4856, MLP prune 0.1349 → 0.4737, MLP SVD 0.2246 → 0.5893. A fresh forward reproduces the stored value within 5 % on four blocks, and the error grows with the rung on every block and both operators (`EVOHYBRID_SLOW=1`) |
+| Dense round-off on the 8 K screen | **2.890e-06** (logged by the grid; the V19 figure, not a statistical noise floor) |
 
 ### 6.2 Production staged smoke (`experiments.py`, 2 generations)
 
@@ -190,8 +193,8 @@ PDF export); if the proposal is accepted, no chapter action is needed.
 | # | Claim | Status |
 |---|---|---|
 | F4 | Dense test PPL 13.08 at 2,048 | **Reproduced** — 13.0763 on the rebuilt database, 146 × 2,048 |
-| F7 | Pairing / staircase / residuals | **Partially re-derived** — pairing delta 0 at every attention rung (manifest); the smoke arms' residuals to the anchor computed; the repair count recorded (3 for the uniform arm). The full staircase table needs the grid |
-| F6 | Local-error diagnostics | **Re-derived** — stored block errors reproduce from a fresh forward (≤5 %) and grow with the rung; the prune-vs-SVD *ranking* claim needs `probe_22` re-run |
+| F7 | Pairing / staircase / residuals | **Partially re-derived** — attention pairing delta **0** at all 12 rungs and MLP residuals **768 / 4,992 / 6,528** MACs (≤0.05 % of a block) from the build log; the smoke arms' residuals to the anchor computed and reported unmatched; repair count recorded (3 for the uniform arm). The full staircase needs the grid |
+| F6 | Local-error diagnostics | **Re-derived (executed error)** — 912 candidates measured on the new build: the executed error ranks prune ahead of SVD on attention (0.0628 vs 0.0963 at rung 1) and behind it on MLP at every rung (0.1349 vs 0.2246 at rung 1), which is the inversion Chapter 3 §3.4.6 describes. The *model-level KL* half of that sentence still needs `probe_22` on the new database |
 | F3 | 3.08 h ⇒ 111 h | **Pending** — the timed 200-generation staged run is owed (~3.1 h) |
 | F1 | one-rung KL ≈0.0015, stage accuracy 80/93/100 % | **Pending** — needs the probe-18 repeat on the new ladder |
 | F5 | Calibration drift 11/12, 0.19–2.33 %, `L23` 7.0 % | **Pending** — same windows, probe 19 repeat |
