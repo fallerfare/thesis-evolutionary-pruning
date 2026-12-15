@@ -1,4 +1,9 @@
-﻿"""Run the architecture-only MAC feasibility study with Python's standard library."""
+﻿"""Run the architecture-only MAC feasibility study with Python's standard library.
+
+Every geometry is described by the same tuple of dimensions that
+:mod:`evohybrid.contract` uses, so the study can be regenerated for any
+registered model (``--model qwen2.5-1.5b``).
+"""
 import argparse
 from dataclasses import asdict, dataclass
 from fractions import Fraction
@@ -9,6 +14,25 @@ from math import gcd
 from pathlib import Path
 
 
+@dataclass(frozen=True)
+class Geometry:
+    model_id: str
+    layers: int
+    hidden: int
+    mlp: int
+    heads: int
+    kv_heads: int
+    head_dim: int
+    vocab: int
+
+
+GEOMETRIES = {
+    "qwen2.5-0.5b": Geometry("Qwen/Qwen2.5-0.5B", 24, 896, 4864, 14, 2, 64, 151936),
+    "qwen2.5-1.5b": Geometry("Qwen/Qwen2.5-1.5B", 28, 1536, 8960, 12, 2, 128, 151936),
+}
+
+# Filled by configure(); the module defaults are the Qwen2.5-0.5B study.
+MODEL_ID = "Qwen/Qwen2.5-0.5B"
 LAYERS = 24
 HIDDEN = 896
 MLP = 4864
@@ -26,7 +50,9 @@ ATTENTION = {
 FEED_FORWARD = {"gate": (HIDDEN, MLP), "up": (HIDDEN, MLP), "down": (MLP, HIDDEN)}
 DENSE = LAYERS * sum(i * o for i, o in (*ATTENTION.values(), *FEED_FORWARD.values()))
 WHOLE = DENSE + LM_HEAD
-TARGETS = (10, 20, 30, 40)
+# C69 (2026-12-13): the 40 % whole-model target was dropped from the experimental plan; the
+# 30 % MLP retention floor (C62) and the seven-step ladder are the adopted configuration.
+TARGETS = (10, 20, 30)
 METHODS = {
     "OBS-only": ({"dense", "obs"}, {"dense", "obs"}),
     "SVD-only": ({"dense", "svd"}, {"dense", "svd"}),
@@ -37,8 +63,27 @@ METHODS = {
 UNIFORM = "Uniform allocation"
 
 
-def percentage(saved, baseline=WHOLE):
-    return 100 * saved / baseline
+def configure(layers: int, hidden: int, mlp: int, heads: int, kv_heads: int,
+              head_dim: int, vocab: int, model_id: str) -> None:
+    """Set the geometry the module-level analysis works on."""
+    global MODEL_ID, LAYERS, HIDDEN, MLP, HEADS, KV_HEADS, HEAD_DIM, VOCAB
+    global LM_HEAD, ATTENTION, FEED_FORWARD, DENSE, WHOLE
+    MODEL_ID, LAYERS, HIDDEN, MLP = model_id, layers, hidden, mlp
+    HEADS, KV_HEADS, HEAD_DIM, VOCAB = heads, kv_heads, head_dim, vocab
+    LM_HEAD = HIDDEN * VOCAB
+    ATTENTION = {
+        "q": (HIDDEN, HEADS * HEAD_DIM),
+        "k": (HIDDEN, KV_HEADS * HEAD_DIM),
+        "v": (HIDDEN, KV_HEADS * HEAD_DIM),
+        "o": (HEADS * HEAD_DIM, HIDDEN),
+    }
+    FEED_FORWARD = {"gate": (HIDDEN, MLP), "up": (HIDDEN, MLP), "down": (MLP, HIDDEN)}
+    DENSE = LAYERS * sum(i * o for i, o in (*ATTENTION.values(), *FEED_FORWARD.values()))
+    WHOLE = DENSE + LM_HEAD
+
+
+def percentage(saved, baseline=None):
+    return 100 * saved / (WHOLE if baseline is None else baseline)
 
 
 @dataclass(frozen=True)
@@ -194,9 +239,15 @@ def analyze(attention, mlp):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=Path("tests/feasibility-results.json"))
+    parser.add_argument("--model", default="qwen2.5-0.5b", choices=sorted(GEOMETRIES),
+                        help="geometry to analyse")
     parser.add_argument("--cap", type=int, default=90, choices=range(11, 100), metavar="11–99",
                         help="maximum nominal removal percentage of eligible dimensions")
     args = parser.parse_args()
+    g = GEOMETRIES[args.model]
+    configure(layers=g.layers, hidden=g.hidden, mlp=g.mlp, heads=g.heads,
+              kv_heads=g.kv_heads, head_dim=g.head_dim, vocab=g.vocab,
+              model_id=g.model_id)
     attention = ladder(ATTENTION, 1, args.cap)
     results = {}
     for step in (512, 256, 128, 32):
@@ -204,8 +255,8 @@ def main():
         results[step] = {"mlp_ladder": [asdict(c) for c in mlp], **analyze(attention, mlp)}
 
     report = {
-        "model": "Qwen/Qwen2.5-0.5B",
-        "config_source": "https://huggingface.co/Qwen/Qwen2.5-0.5B/raw/main/config.json",
+        "model": MODEL_ID,
+        "config_source": f"https://huggingface.co/{MODEL_ID}/raw/main/config.json",
         "layers": LAYERS,
         "query_heads": HEADS,
         "kv_heads": KV_HEADS,
@@ -215,7 +266,7 @@ def main():
         "dense_whole_macs": WHOLE,
         "nominal_cap_pct": args.cap,
         "gqa_assumption": "Compact query heads retain their original KV-group mapping via explicit indexing.",
-        "uniform_definition": "Same rung index across all 48 blocks, same operator within each block type.",
+        "uniform_definition": f"Same rung index across all {2 * LAYERS} blocks, same operator within each block type.",
         "random_definition": "Same feasible allocation space as evolutionary hybrid.",
         "block_ids": {"attention": list(range(LAYERS)), "mlp": list(range(LAYERS))},
         "attention_ladder": [asdict(c) for c in attention],

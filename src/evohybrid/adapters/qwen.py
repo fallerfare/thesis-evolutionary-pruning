@@ -57,16 +57,22 @@ def _sha(t: torch.Tensor) -> str:
 
 
 def load_splits(tokenizer, cfg: Config) -> Tuple[Dict[str, torch.Tensor], dict]:
-    """Build disjoint cov / diag / fitness / test token windows.
+    """Build disjoint cov / fitness / test token windows.
 
-    ``cov``, ``diag`` and ``fitness`` come from disjoint windows of the training
-    stream (assigned through one permutation); ``test`` comes from the held-out
-    test stream and is never touched by the build, the search, or target
-    selection.
+    ``cov`` and ``fitness`` come from disjoint windows of the training stream
+    (assigned through one permutation); ``test`` comes from the held-out test
+    stream and is never touched by the build, the search, or target selection.
+    Local reconstruction diagnostics are measured on the first windows of
+    ``cov`` and are in-sample by construction.
     """
     cal = cfg.calibration
     source, seq_len = cal["source"], int(cal["seq_len"])
-    n_cov, n_diag = int(cal["n_cov"]), int(cal["n_diag"])
+    # The test context is independent of the calibration context: segmentation of the
+    # held-out stream is a reporting choice (2,048 tokens is the field's comparable
+    # length), not a property of how the covariance was estimated.  Defaults to
+    # ``seq_len`` so existing builds hash and behave exactly as before.
+    test_seq_len = int(cal.get("test_seq_len", seq_len))
+    n_cov = int(cal["n_cov"])
     n_fit, n_test = int(cal["n_fitness"]), int(cal["n_test"])
     seed = int(cal.get("split_seed", 0))
 
@@ -93,19 +99,19 @@ def load_splits(tokenizer, cfg: Config) -> Tuple[Dict[str, torch.Tensor], dict]:
         train_name = test_name = str(source)
 
     train = _windows(train_tokens, seq_len)
-    test = _windows(test_tokens, seq_len)
-    need_train = n_cov + n_diag + n_fit
+    test = _windows(test_tokens, test_seq_len)
+    need_train = n_cov + n_fit
     if train.shape[0] < need_train:
         raise ValueError(f"{train_name}: only {train.shape[0]} windows of {seq_len} tokens; "
-                         f"need {need_train} for cov+diag+fitness.")
+                         f"need {need_train} for cov+fitness.")
     if test.shape[0] < n_test:
-        raise ValueError(f"{test_name}: only {test.shape[0]} windows of {seq_len} tokens; need {n_test}.")
+        raise ValueError(f"{test_name}: only {test.shape[0]} windows of {test_seq_len} tokens; "
+                         f"need {n_test}.")
 
     rng = np.random.default_rng(seed)
     perm = rng.permutation(train.shape[0])
     idx_cov = perm[:n_cov]
-    idx_diag = perm[n_cov:n_cov + n_diag]
-    idx_fit = perm[n_cov + n_diag:need_train]
+    idx_fit = perm[n_cov:need_train]
     idx_test = np.arange(n_test)
 
     def take(stream, idx):
@@ -113,22 +119,26 @@ def load_splits(tokenizer, cfg: Config) -> Tuple[Dict[str, torch.Tensor], dict]:
 
     splits = {
         "cov": take(train, idx_cov),
-        "diag": take(train, idx_diag),
         "fitness": take(train, idx_fit),
         "test": take(test, idx_test),
     }
     meta = {
         "source": source,
         "seq_len": seq_len,
+        "test_seq_len": test_seq_len,
         "streams": {"train": train_name, "test": test_name},
         "windows": {"cov": [int(i) for i in idx_cov],
-                    "diag": [int(i) for i in idx_diag],
                     "fitness": [int(i) for i in idx_fit],
                     "test": [int(i) for i in idx_test]},
         "checksums": {k: _sha(v) for k, v in splits.items()},
         "counts": {k: int(v.shape[0]) for k, v in splits.items()},
+        "block_error": {
+            "split": "cov",
+            "windows": [int(i) for i in idx_cov[:contract.BLOCK_ERROR_WINDOWS]],
+            "in_sample": True,
+        },
     }
-    assigned = [int(i) for i in idx_cov] + [int(i) for i in idx_diag] + [int(i) for i in idx_fit]
+    assigned = [int(i) for i in idx_cov] + [int(i) for i in idx_fit]
     assert len(set(assigned)) == need_train
     return splits, meta
 
@@ -142,7 +152,13 @@ class Qwen2Adapter:
         self.model = model
         self.cfg = cfg
         self.dims = contract.ModelDims.from_config(model.config)
-        self.dims.validate_locked()
+        declared = getattr(cfg, "dims", None)
+        if declared is not None and declared != self.dims:
+            raise ValueError(f"config model.dims {declared.as_dict()} does not match the loaded "
+                             f"checkpoint {self.dims.as_dict()}")
+        model_meta = getattr(cfg, "model", None) or {}
+        self.dims.validate_for_model(str(model_meta.get("id", "")),
+                                     allow_unknown=bool(model_meta.get("allow_unknown_dims", False)))
         self.layers = cfg.layers if cfg.layers is not None else list(range(self.dims.layers))
         self.blocks = self._discover()
 
@@ -186,42 +202,85 @@ class Qwen2Adapter:
         return "\n".join(lines)
 
     # -- covariance collection --------------------------------------------
+    SPACES = ("layer_input", "mlp_input", "o_input", "intermediate")
+
     @torch.no_grad()
     def collect_covariances(self, ids: torch.Tensor, batch_size: int = 8,
-                            device: str | None = None) -> Dict[str, torch.Tensor]:
-        """One dense pass collecting the three distinct input spaces per layer.
+                            device: str | None = None,
+                            layers: Sequence[int] | None = None) -> Dict[str, torch.Tensor]:
+        """One dense pass collecting the four distinct input spaces per layer.
 
-        layer_input (896)   : q, gate, up SVD
-        o_input     (896)   : o OBS/SVD
-        intermediate (4864) : down OBS/SVD
+        layer_input  (hidden)        : q OBS/SVD        -- post-``input_layernorm`` input
+        mlp_input    (hidden)        : gate, up OBS/SVD -- post-``post_attention_layernorm`` input
+        o_input      (hidden)        : o OBS/SVD
+        intermediate (intermediate)  : down OBS/SVD
+
+        ``mlp_input`` has the same width as ``layer_input`` but is a different
+        distribution (it is the attention output added to the residual, then
+        normalised).  Using ``layer_input`` for ``gate``/``up`` -- whitening and
+        scoring them against the attention-input covariance -- is a silent
+        mismatch that the dimension check cannot catch (audit C1).
+
+        Accumulators are float32 on the CPU, filled from a single GPU scratch
+        set that every layer reuses and that is flushed when the layer's forward
+        returns.  Holding one Gram matrix per layer on the GPU instead costs
+        28 x 8960^2 x 4 B = 9 GB for a 1.5B model, which cannot fit an 8 GB
+        card; here peak VRAM is one layer's worth (~0.35 GB) plus the model, and
+        ``layers`` bounds the CPU side per call.
         """
         device = device or next(self.model.parameters()).device
-        out: Dict[str, torch.Tensor] = {}
+        layers = list(self.layers if layers is None else layers)
+        widths = {"layer_input": self.dims.hidden, "mlp_input": self.dims.hidden,
+                  "o_input": self.dims.hidden, "intermediate": self.dims.intermediate}
+        acc: Dict[str, torch.Tensor] = {}
         counts: Dict[str, int] = {}
-        for l in self.layers:
-            out[f"L{l:02d}.layer_input"] = torch.zeros(self.dims.hidden, self.dims.hidden,
-                                                      dtype=torch.float32, device=device)
-            out[f"L{l:02d}.o_input"] = torch.zeros(self.dims.hidden, self.dims.hidden,
-                                                  dtype=torch.float32, device=device)
-            out[f"L{l:02d}.intermediate"] = torch.zeros(self.dims.intermediate, self.dims.intermediate,
-                                                        dtype=torch.float32, device=device)
-            for s in ("layer_input", "o_input", "intermediate"):
-                counts[f"L{l:02d}.{s}"] = 0
+        for l in layers:
+            for space in self.SPACES:
+                key = f"L{l:02d}.{space}"
+                acc[key] = torch.zeros(widths[space], widths[space], dtype=torch.float32)
+                counts[key] = 0
+        scratch: Dict[str, torch.Tensor] = {}   # one GPU buffer per space, reused per layer
 
-        handles = []
+        def hook(space: str, key: str):
+            width = widths[space]
 
-        def hook(key: str):
             def fn(_mod, args):
-                x = args[0].detach().reshape(-1, args[0].shape[-1]).float()
-                out[key].addmm_(x.t(), x)
+                x = args[0].detach()
+                if x.shape[-1] != width:
+                    raise ValueError(f"{key}: activation width {x.shape[-1]} != {width}; "
+                                     "a covariance would silently be built in the wrong space")
+                x = x.reshape(-1, width).float()
+                buf = scratch.get(space)
+                if buf is None or buf.device != x.device:
+                    buf = torch.zeros(width, width, dtype=torch.float32, device=x.device)
+                    scratch[space] = buf
+                buf.addmm_(x.t(), x)
                 counts[key] += x.shape[0]
             return fn
 
-        for l in self.layers:
+        def flush(layer: int):
+            def fn(_mod, _args, _out):
+                for space in self.SPACES:
+                    buf = scratch.get(space)
+                    if buf is not None:
+                        acc[f"L{layer:02d}.{space}"].add_(buf.cpu())
+                        buf.zero_()
+            return fn
+
+        handles = []
+        for l in layers:
             layer = self.model.model.layers[l]
-            handles.append(layer.self_attn.q_proj.register_forward_pre_hook(hook(f"L{l:02d}.layer_input")))
-            handles.append(layer.self_attn.o_proj.register_forward_pre_hook(hook(f"L{l:02d}.o_input")))
-            handles.append(layer.mlp.down_proj.register_forward_pre_hook(hook(f"L{l:02d}.intermediate")))
+            handles.append(layer.self_attn.q_proj.register_forward_pre_hook(
+                hook("layer_input", f"L{l:02d}.layer_input")))
+            handles.append(layer.self_attn.o_proj.register_forward_pre_hook(
+                hook("o_input", f"L{l:02d}.o_input")))
+            handles.append(layer.mlp.down_proj.register_forward_pre_hook(
+                hook("intermediate", f"L{l:02d}.intermediate")))
+            # gate_proj's input is the MLP input (the output of
+            # post_attention_layernorm); up_proj receives the same tensor.
+            handles.append(layer.mlp.gate_proj.register_forward_pre_hook(
+                hook("mlp_input", f"L{l:02d}.mlp_input")))
+            handles.append(layer.register_forward_hook(flush(l)))
         body = getattr(self.model, "model", self.model)
         try:
             for i in range(0, ids.shape[0], batch_size):
@@ -230,11 +289,7 @@ class Qwen2Adapter:
             for h in handles:
                 h.remove()
 
-        result = {}
-        for key, h in list(out.items()):
-            result[key] = (h / max(counts[key], 1)).cpu()
-            del out[key]
-        return result
+        return {key: (h / max(counts[key], 1)) for key, h in acc.items()}
 
 
 # =============================================================================
@@ -538,11 +593,19 @@ class Qwen2BlockCompressor:
 # =============================================================================
 
 class KLFitness:
-    """Mean per-token KL over fixed fitness sequences; dense log-probs cached."""
+    """Mean per-token KL over fixed fitness sequences; dense log-probs cached.
+
+    ``cache=False`` streams the dense reference in token chunks instead of
+    storing it: at 65,536 tokens the float16 cache is 19.9 GB, which does not
+    fit the machine, while one chunk of ``chunk_tokens`` tokens is a few GB.
+    The trade is one extra dense forward per evaluation (the reference is
+    recomputed for every candidate rather than reused).
+    """
 
     def __init__(self, model: nn.Module, compressor: Qwen2BlockCompressor, db,
                  ids: torch.Tensor, batch_size: int = 4, cache_device: str | None = None,
-                 cache_dtype: str = "float16"):
+                 cache_dtype: str = "float16", cache: bool = True,
+                 chunk_tokens: int = 8192, dense_roundoff: float | None = None):
         self.model, self.compressor, self.db = model, compressor, db
         self.device = next(model.parameters()).device
         self.ids = ids.long()
@@ -551,26 +614,75 @@ class KLFitness:
         self.n_calls = 0
         cache_device = cache_device or str(self.device)
         self.cache_dtype = getattr(torch, cache_dtype)
+        self.dense_cache = bool(cache)
+        self.cache_device = cache_device
+        self.chunk_tokens = max(int(chunk_tokens), int(self.ids.shape[1]))
         self.timings = []
         self.last_timings = {}
-        compressor.set_dense()
         self.ref: List[torch.Tensor] = []
-        with torch.no_grad():
-            for b in self._batches():
-                lp = F.log_softmax(self.model(input_ids=b, use_cache=False).logits.float(), dim=-1)
-                self.ref.append(lp.to(self.cache_dtype).to(cache_device))
-        self.noise_floor = self._kl()
+        if self.dense_cache:
+            compressor.set_dense()
+            with torch.no_grad():
+                for b in self._batches():
+                    lp = F.log_softmax(self.model(input_ids=b, use_cache=False).logits, dim=-1,
+                                       dtype=torch.float32)
+                    self.ref.append(lp.to(self.cache_dtype).to(cache_device))
+            # V19: this is float round-off of the dense-vs-dense KL that should
+            # be 0 — ~6.5e-6 here, against a paired bootstrap SE ~700x larger.
+            # It is not a statistical "noise floor" and must not be quoted as one.
+            self.dense_roundoff = self._kl()
+        else:
+            # Dense-vs-dense KL is 0 by construction; a streamed object cannot
+            # measure it without two extra forwards, so the caller passes the
+            # value from the cached object on the same model and token split.
+            self.dense_roundoff = (float(dense_roundoff) if dense_roundoff is not None
+                                   else float("nan"))
+
+    def _batches_of(self, ids: torch.Tensor):
+        for i in range(0, ids.shape[0], self.bs):
+            yield ids[i:i + self.bs].to(self.device)
 
     def _batches(self):
-        for i in range(0, self.ids.shape[0], self.bs):
-            yield self.ids[i:i + self.bs].to(self.device)
+        yield from self._batches_of(self.ids)
 
     @torch.no_grad()
     def _kl(self) -> float:
         total = 0.0
         for b, ref in zip(self._batches(), self.ref):
-            lp = F.log_softmax(self.model(input_ids=b, use_cache=False).logits.float(), dim=-1)
+            # dtype= upcasts inside log_softmax; logits.float() materialises a
+            # second full-size buffer and cost 3.4x the time at this vocab size
+            lp = F.log_softmax(self.model(input_ids=b, use_cache=False).logits, dim=-1,
+                               dtype=torch.float32)
             total += F.kl_div(lp, ref.to(self.device).float(), reduction="sum", log_target=True).item()
+        kl = total / self.n_tokens
+        return kl if math.isfinite(kl) else float("inf")
+
+    @torch.no_grad()
+    def _kl_stream(self, entries: Sequence[BlockEntry]) -> float:
+        """Same estimator, dense reference rebuilt per chunk and discarded."""
+        total = 0.0
+        step = max(1, self.chunk_tokens // int(self.ids.shape[1]))
+        for c0 in range(0, self.ids.shape[0], step):
+            chunk = self.ids[c0:c0 + step]
+            ref: List[torch.Tensor] = []
+            self.compressor.set_dense()
+            for b in self._batches_of(chunk):
+                # keep the streamed reference on the cache device, like the full
+                # cache: on an 8 GB card a 16,384-token GPU reference plus the
+                # float32 logits of the compressed pass does not fit
+                ref.append(F.log_softmax(self.model(input_ids=b, use_cache=False).logits,
+                                         dim=-1, dtype=torch.float32)
+                           .to(self.cache_dtype).to(self.cache_device))
+            self.compressor.apply(entries, self.db)
+            for b, r in zip(self._batches_of(chunk), ref):
+                lp = F.log_softmax(self.model(input_ids=b, use_cache=False).logits, dim=-1,
+                                   dtype=torch.float32)
+                total += F.kl_div(lp, r.to(self.device).float(), reduction="sum",
+                                  log_target=True).item()
+            ref.clear()
+            # hand the transient buffers back: under WDDM a reserved pool that
+            # grows to the card limit makes the driver page, which costs 4-5x
+            torch.cuda.empty_cache()
         kl = total / self.n_tokens
         return kl if math.isfinite(kl) else float("inf")
 
@@ -578,10 +690,14 @@ class KLFitness:
         import time
         self.n_calls += 1
         t0 = time.perf_counter()
-        self.compressor.apply(entries, self.db)
-        t1 = time.perf_counter()
-        kl = self._kl()
-        t2 = time.perf_counter()
-        self.last_timings = {"apply_s": t1 - t0, "forward_kl_s": t2 - t1}
+        if self.dense_cache:
+            self.compressor.apply(entries, self.db)
+            t1 = time.perf_counter()
+            kl = self._kl()
+            t2 = time.perf_counter()
+            self.last_timings = {"apply_s": t1 - t0, "forward_kl_s": t2 - t1}
+        else:
+            kl = self._kl_stream(entries)
+            self.last_timings = {"stream_s": time.perf_counter() - t0}
         self.timings.append(self.last_timings)
         return kl

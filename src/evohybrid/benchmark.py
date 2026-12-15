@@ -101,7 +101,7 @@ def main(argv=None):
     with stage("load_calibration"):
         splits, split_meta = qm.load_splits(tokenizer, cfg)
     adapter = qm.Qwen2Adapter(model, cfg)
-    pred = predict_storage(adapter.blocks, cfg)
+    pred = predict_storage(adapter.blocks, cfg, adapter.dims)
     print(adapter.validate())
     print(f"predicted database storage {pred['total_gb']:.3f} GB")
 
@@ -114,7 +114,6 @@ def main(argv=None):
             raise SystemExit("pass --db or --build-out")
         with stage("collect_covariances"):
             adapter.collect_covariances(splits["cov"], device=device)
-            adapter.collect_covariances(splits["diag"], device=device)
         with stage("database_build"):
             db = build_database(cfg, args.build_out, model=model, tokenizer=tokenizer,
                                 splits=splits, split_meta=split_meta, device=device,

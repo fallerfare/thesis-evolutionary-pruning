@@ -157,7 +157,7 @@ Any included component that the search does not compress remains in the whole-mo
 
 This matters because fixed computation limits the maximum possible whole-model reduction. If a large share of the original model's MACs is outside the searchable attention and MLP modules, the target modules must deliver a larger local reduction to achieve a given whole-model target.
 
-Before fixing target reductions such as 10%, 20%, 30%, and 40%, calculate the achievable range using the actual Qwen2.5-0.5B architecture and the finished candidate ladder.
+Before fixing target reductions such as 10%, 20%, and 30%, calculate the achievable range using the actual Qwen2.5-0.5B architecture and the finished candidate ladder. A 40% target was calculated and then dropped (2026-12-13, C69): it is reachable but consumes ~86% of the ladder depth at 0.5B.
 
 ## 5. Why the budget is stated per token
 
@@ -438,8 +438,8 @@ Rows marked **LOCKED** were adopted on 2026-12-07 and are binding; the remaining
 | Candidate database fields | Dimensions, representation, realized MACs, local error | **Required; schema to finalize** |
 | Budget definition | Maximum permitted whole-model counted MACs for a target reduction | **LOCKED** |
 | Budget matching | Tolerance and nearest-feasible comparison policy | **Open** |
-| Maximum achievable reduction | Calculate from the finished ladder before fixing the 40% target | **Open; empirical** |
-| Final reduction targets | 10%, 20%, 30% whole-model (40% conditional) | **Proposed; needs adviser sign-off** |
+| Maximum achievable reduction | Computed from the finished ladder: 50.57 % (0.5B) / 59.56 % (1.5B) whole-model | **Closed 2026-12-13** (C69/M13) |
+| Final reduction targets | 10%, 20%, 30% whole-model; 40% considered and dropped | **Decided 2026-12-13** (M07/C69) |
 | Baseline accounting | One MAC function for every baseline and condition | **LOCKED** |
 
 ## 11. Locked decisions (adopted 2026-12-07)

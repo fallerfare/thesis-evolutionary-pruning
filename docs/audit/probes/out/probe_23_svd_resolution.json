@@ -1,0 +1,406 @@
+{
+  "purpose": "F2 part 4a: paired-rung resolution arithmetic, model-free",
+  "build_hash": "5f62dc2100d29b1f7728a4661d44456f3b02753f84501964209d64b9d2ef19fc",
+  "dims": {
+    "hidden": 896,
+    "intermediate": 4864,
+    "q_heads": 14,
+    "kv_heads": 2,
+    "head_dim": 64,
+    "layers": 24
+  },
+  "svd_ranks": {
+    "attention": [
+      null,
+      416,
+      384,
+      352,
+      320,
+      288,
+      256,
+      224,
+      192,
+      160,
+      128,
+      96,
+      64
+    ],
+    "mlp": [
+      null,
+      682,
+      607,
+      533,
+      458,
+      383,
+      309,
+      234,
+      189
+    ]
+  },
+  "blocks": {
+    "L00.attention": {
+      "type": "attention",
+      "dense_macs": 1835008,
+      "prune": {
+        "n_rungs": 12,
+        "macs": [
+          1720320,
+          1605632,
+          1490944,
+          1376256,
+          1261568,
+          1146880,
+          1032192,
+          917504,
+          802816,
+          688128,
+          573440,
+          458752
+        ],
+        "steps": [
+          114688,
+          114688,
+          114688,
+          114688,
+          114688,
+          114688,
+          114688,
+          114688,
+          114688,
+          114688,
+          114688
+        ],
+        "params": {
+          "1": {
+            "heads_removed": 1,
+            "heads_kept": 13,
+            "query_to_kv": "..."
+          },
+          "2": {
+            "heads_removed": 2,
+            "heads_kept": 12,
+            "query_to_kv": "..."
+          },
+          "3": {
+            "heads_removed": 3,
+            "heads_kept": 11,
+            "query_to_kv": "..."
+          },
+          "4": {
+            "heads_removed": 4,
+            "heads_kept": 10,
+            "query_to_kv": "..."
+          },
+          "5": {
+            "heads_removed": 5,
+            "heads_kept": 9,
+            "query_to_kv": "..."
+          },
+          "6": {
+            "heads_removed": 6,
+            "heads_kept": 8,
+            "query_to_kv": "..."
+          },
+          "7": {
+            "heads_removed": 7,
+            "heads_kept": 7,
+            "query_to_kv": "..."
+          },
+          "8": {
+            "heads_removed": 8,
+            "heads_kept": 6,
+            "query_to_kv": "..."
+          },
+          "9": {
+            "heads_removed": 9,
+            "heads_kept": 5,
+            "query_to_kv": "..."
+          },
+          "10": {
+            "heads_removed": 10,
+            "heads_kept": 4,
+            "query_to_kv": "..."
+          },
+          "11": {
+            "heads_removed": 11,
+            "heads_kept": 3,
+            "query_to_kv": "..."
+          },
+          "12": {
+            "heads_removed": 12,
+            "heads_kept": 2,
+            "query_to_kv": "..."
+          }
+        }
+      },
+      "svd": {
+        "n_rungs": 12,
+        "macs": [
+          1720320,
+          1605632,
+          1490944,
+          1376256,
+          1261568,
+          1146880,
+          1032192,
+          917504,
+          802816,
+          688128,
+          573440,
+          458752
+        ],
+        "steps": [
+          114688,
+          114688,
+          114688,
+          114688,
+          114688,
+          114688,
+          114688,
+          114688,
+          114688,
+          114688,
+          114688
+        ],
+        "params": {
+          "1": {
+            "rank": 416
+          },
+          "2": {
+            "rank": 384
+          },
+          "3": {
+            "rank": 352
+          },
+          "4": {
+            "rank": 320
+          },
+          "5": {
+            "rank": 288
+          },
+          "6": {
+            "rank": 256
+          },
+          "7": {
+            "rank": 224
+          },
+          "8": {
+            "rank": 192
+          },
+          "9": {
+            "rank": 160
+          },
+          "10": {
+            "rank": 128
+          },
+          "11": {
+            "rank": 96
+          },
+          "12": {
+            "rank": 64
+          }
+        }
+      }
+    },
+    "L00.mlp": {
+      "type": "mlp",
+      "dense_macs": 13074432,
+      "prune": {
+        "n_rungs": 8,
+        "macs": [
+          11784192,
+          10493952,
+          9203712,
+          7913472,
+          6623232,
+          5332992,
+          4042752,
+          3268608
+        ],
+        "steps": [
+          1290240,
+          1290240,
+          1290240,
+          1290240,
+          1290240,
+          1290240,
+          774144
+        ],
+        "params": {
+          "1": {
+            "channels_removed": 480,
+            "channels_kept": 4384,
+            "query_to_kv": "..."
+          },
+          "2": {
+            "channels_removed": 960,
+            "channels_kept": 3904,
+            "query_to_kv": "..."
+          },
+          "3": {
+            "channels_removed": 1440,
+            "channels_kept": 3424,
+            "query_to_kv": "..."
+          },
+          "4": {
+            "channels_removed": 1920,
+            "channels_kept": 2944,
+            "query_to_kv": "..."
+          },
+          "5": {
+            "channels_removed": 2400,
+            "channels_kept": 2464,
+            "query_to_kv": "..."
+          },
+          "6": {
+            "channels_removed": 2880,
+            "channels_kept": 1984,
+            "query_to_kv": "..."
+          },
+          "7": {
+            "channels_removed": 3360,
+            "channels_kept": 1504,
+            "query_to_kv": "..."
+          },
+          "8": {
+            "channels_removed": 3648,
+            "channels_kept": 1216,
+            "query_to_kv": "..."
+          }
+        }
+      },
+      "svd": {
+        "n_rungs": 8,
+        "macs": [
+          11784960,
+          10488960,
+          9210240,
+          7914240,
+          6618240,
+          5339520,
+          4043520,
+          3265920
+        ],
+        "steps": [
+          1296000,
+          1278720,
+          1296000,
+          1296000,
+          1278720,
+          1296000,
+          777600
+        ],
+        "params": {
+          "1": {
+            "rank": 682
+          },
+          "2": {
+            "rank": 607
+          },
+          "3": {
+            "rank": 533
+          },
+          "4": {
+            "rank": 458
+          },
+          "5": {
+            "rank": 383
+          },
+          "6": {
+            "rank": 309
+          },
+          "7": {
+            "rank": 234
+          },
+          "8": {
+            "rank": 189
+          }
+        }
+      }
+    }
+  },
+  "identities": {
+    "attention": {
+      "qo_macs_per_unit_rank": 3584,
+      "kv_dense_macs": 229376,
+      "rank_from_block_macs": {
+        "0": 416,
+        "1": 384,
+        "2": 352,
+        "3": 320,
+        "4": 288,
+        "5": 256,
+        "6": 224,
+        "7": 192,
+        "8": 160,
+        "9": 128,
+        "10": 96,
+        "11": 64
+      },
+      "check_rung1_rank": 416.0,
+      "stored_rung1_rank": 416
+    },
+    "mlp": {
+      "macs_per_unit_rank": 17280,
+      "rank_from_block_macs": {
+        "0": 682,
+        "1": 607,
+        "2": 533,
+        "3": 458,
+        "4": 383,
+        "5": 309,
+        "6": 234,
+        "7": 189
+      },
+      "check_rung1_rank": 682.0,
+      "stored_rung1_rank": 682
+    }
+  },
+  "grid": {
+    "attention_prune_unit": "1 whole query head = head_dim columns of o + matching q rows",
+    "attention_prune_rungs": 12,
+    "attention_svd_rungs": 12,
+    "attention_step_macs": [
+      114688,
+      114688,
+      114688,
+      114688,
+      114688,
+      114688,
+      114688,
+      114688,
+      114688,
+      114688,
+      114688
+    ],
+    "mlp_prune_rungs": 8,
+    "mlp_svd_rungs": 8,
+    "mlp_step_macs": [
+      1290240,
+      1290240,
+      1290240,
+      1290240,
+      1290240,
+      1290240,
+      774144
+    ],
+    "mlp_channels_removed_per_rung": [
+      480,
+      960,
+      1440,
+      1920,
+      2400,
+      2880,
+      3360,
+      3648
+    ],
+    "mlp_first_prune_params": {
+      "channels_removed": 480,
+      "channels_kept": 4384,
+      "query_to_kv": "..."
+    },
+    "mlp_first_svd_params": {
+      "rank": 682
+    }
+  }
+}

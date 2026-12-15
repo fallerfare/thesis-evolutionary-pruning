@@ -3,7 +3,16 @@
   "model": {
     "id": "Qwen/Qwen2.5-0.5B",
     "revision": "060db6499f32faf8b98477b0a26969ef7d8b9987",
-    "dtype": "bfloat16"
+    "dtype": "bfloat16",
+    "dims": {
+      "hidden": 896,
+      "intermediate": 4864,
+      "vocab": 151936,
+      "layers": 24,
+      "q_heads": 14,
+      "kv_heads": 2,
+      "head_dim": 64
+    }
   },
   "accounting": {
     "unit": "whole_model_counted_linear_macs_per_token"
@@ -33,11 +42,11 @@
       "source": "wikitext2",
       "seq_len": 128,
       "n_cov": 4,
-      "n_diag": 2,
       "n_fitness": 4,
       "n_test": 4,
       "split_seed": 0,
-      "damp": 0.01
+      "damp": 0.01,
+      "cov_chunk_layers": 8
     },
     "ladder": {
       "mlp_prune": {
@@ -47,7 +56,7 @@
           480,
           960
         ],
-        "min_kept_channels": 3072
+        "min_kept_channels": 3904
       },
       "attention_prune": {
         "rung_unit": "query_heads_removed",
@@ -56,7 +65,7 @@
           1,
           2
         ],
-        "min_kept_heads": 4,
+        "min_kept_heads": 2,
         "head_step": 1,
         "granularity": "one_query_head",
         "mapping": "explicit_original_query_to_kv",
@@ -87,9 +96,8 @@
   },
   "search": {
     "targets": [
-      0.07
+      0.1
     ],
-    "conditional_targets": [],
     "budget_band_delta": 0.005,
     "strategy": "hybrid",
     "lambda": 2,
@@ -98,6 +106,7 @@
       0
     ],
     "p_op_switch": 0.3,
+    "p_cross_type": 0.3,
     "patience": 3,
     "fitness": {
       "split": "fitness",
@@ -108,7 +117,9 @@
       "cache_device": "cpu"
     },
     "allocation_repair": true,
-    "uniform_operator_rule": "proxy"
+    "uniform_operator_rule": "alternate",
+    "init": "random",
+    "init_restarts": 3
   },
   "evaluation": {
     "test": {

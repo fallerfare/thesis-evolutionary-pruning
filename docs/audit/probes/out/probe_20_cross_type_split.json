@@ -1,0 +1,159 @@
+{
+  "probe": "F1 / E11 / R10 cross-type budget mutation",
+  "config": "configs/qwen05_probe.json",
+  "db": "outputs/databases/qwen05_probe_v2",
+  "build_hash": "5f62dc2100d29b1f7728a4661d44456f3b02753f84501964209d64b9d2ef19fc",
+  "search_hash": "e5a8237cf717ecadc3a3882a78ecc4498ec66e942baba6d345a9bc5e9e94389b",
+  "target": 0.2,
+  "dims": {
+    "hidden": 896,
+    "intermediate": 4864,
+    "vocab": 151936,
+    "layers": 24,
+    "q_heads": 14,
+    "kv_heads": 2,
+    "head_dim": 64
+  },
+  "band": {
+    "lo": 392699165,
+    "hi": 395168972,
+    "width": 2469807,
+    "delta": 0.005
+  },
+  "rung_steps": {
+    "attention_min": 114688,
+    "attention_all": [
+      114688,
+      229376
+    ],
+    "mlp_min": 1289472,
+    "mlp_all": [
+      1289472,
+      1290240,
+      2580480,
+      2585472
+    ]
+  },
+  "reachable_attention_share": {
+    "min": 0.04250423975047734,
+    "max": 0.17165239073788316,
+    "dense_share": 0.12307692307692308,
+    "min_example": {
+      "attention_macs": 11010048,
+      "mlp_macs": 248024064
+    },
+    "max_example": {
+      "attention_macs": 44040192,
+      "mlp_macs": 212525952
+    }
+  },
+  "runs": {
+    "p_cross_type_0": {
+      "p_cross_type": 0.0,
+      "init_chromosome": "0a0001000600030007000000050001000600060004000300020000000500080002000600000006000300000001000000020000000300000004000000010003000c0003000200060002000100000006000a00000000000600090008000b000200010202020100010202020202010002010202000201000200010002000200010201020101010200020100000201020101",
+      "init_fitness": 11.075008240626468,
+      "final_fitness": 9.157141546569788,
+      "generations_run": 24,
+      "n_unique_evals": 385,
+      "mutation_counts": {
+        "level": 727,
+        "operator": 111,
+        "cross_type": 0
+      },
+      "init_per_type": {
+        "target_block_macs": 257618944,
+        "attention": {
+          "macs": 31768576,
+          "dense_macs": 44040192,
+          "share": 0.12331614867577441,
+          "share_dense": 0.12307692307692308,
+          "reduction": 0.27864583333333337
+        },
+        "mlp": {
+          "macs": 225850368,
+          "dense_macs": 313786368,
+          "share": 0.8766838513242255,
+          "share_dense": 0.8769230769230769,
+          "reduction": 0.2802416196741855
+        }
+      },
+      "final_per_type": {
+        "target_block_macs": 257564032,
+        "attention": {
+          "macs": 31768576,
+          "dense_macs": 44040192,
+          "share": 0.12334243936668922,
+          "share_dense": 0.12307692307692308,
+          "reduction": 0.27864583333333337
+        },
+        "mlp": {
+          "macs": 225795456,
+          "dense_macs": 313786368,
+          "share": 0.8766575606333108,
+          "share_dense": 0.8769230769230769,
+          "reduction": 0.28041661771616544
+        }
+      },
+      "attention_share_shift": 2.6290690914809733e-05,
+      "attention_macs_shift": 0,
+      "in_band": true
+    },
+    "p_cross_type_0.3": {
+      "p_cross_type": 0.3,
+      "init_chromosome": "0a0001000600030007000000050001000600060004000300020000000500080002000600000006000300000001000000020000000300000004000000010003000c0003000200060002000100000006000a00000000000600090008000b000200010202020100010202020202010002010202000201000200010002000200010201020101010200020100000201020101",
+      "init_fitness": 11.075008240626468,
+      "final_fitness": 8.88754213557504,
+      "generations_run": 24,
+      "n_unique_evals": 385,
+      "mutation_counts": {
+        "level": 724,
+        "operator": 122,
+        "cross_type": 118
+      },
+      "init_per_type": {
+        "target_block_macs": 257618944,
+        "attention": {
+          "macs": 31768576,
+          "dense_macs": 44040192,
+          "share": 0.12331614867577441,
+          "share_dense": 0.12307692307692308,
+          "reduction": 0.27864583333333337
+        },
+        "mlp": {
+          "macs": 225850368,
+          "dense_macs": 313786368,
+          "share": 0.8766838513242255,
+          "share_dense": 0.8769230769230769,
+          "reduction": 0.2802416196741855
+        }
+      },
+      "final_per_type": {
+        "target_block_macs": 259024768,
+        "attention": {
+          "macs": 31424512,
+          "dense_macs": 44040192,
+          "share": 0.12131856054784691,
+          "share_dense": 0.12307692307692308,
+          "reduction": 0.28645833333333337
+        },
+        "mlp": {
+          "macs": 227600256,
+          "dense_macs": 313786368,
+          "share": 0.878681439452153,
+          "share_dense": 0.8769230769230769,
+          "reduction": 0.2746649338189223
+        }
+      },
+      "attention_share_shift": -0.0019975881279274965,
+      "attention_macs_shift": -344064,
+      "in_band": true
+    }
+  },
+  "surrogate": "summed executed block-output error from the database (searchability check, not a KL result)",
+  "cross_type_draws_accepted": {
+    "accepted": 175,
+    "attempts": 400
+  },
+  "note": "the KL-backed run is the separate search invocation in the module docstring",
+  "note_control_share_drift": "with p_cross_type 0 the attention MAC total is exactly constant; the reported share still drifts by ~3e-5 because an MLP operator switch moves that block's cost by up to a few thousand MACs (R9)"
+}
