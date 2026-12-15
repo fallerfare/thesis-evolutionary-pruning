@@ -45,7 +45,7 @@ https://pytorch.org/get-started/locally/.
 | `evohybrid.evaluate` | Streamed test KL and PPL on the same windows/context |
 | `evohybrid.baselines` | Dense / fixed-rule / uniform / saved-result table |
 | `evohybrid.experiments` | Arms × targets × seeds grid with matched-realized summary |
-| `evohybrid.benchmark` | Runtime and memory profiler, full-search prediction |
+| `evohybrid.benchmark` | Runtime and memory profiler, flat-search prediction |
 
 Old per-linear modules (`qwen_model.py`, `LevelGrid`, the v1 manifest reader) are deliberately gone.
 Database format version 2 rejects v1 databases.
@@ -62,29 +62,42 @@ python -m evohybrid.database info  --db outputs/databases/qwen05_probe_v2
 `info` prints every rung's prune parameter, SVD rank, actual MACs, switch-table delta, storage, and
 target conversion. A `build_hash` mismatch between a config and a database is a hard error.
 
-Run one search arm:
+### Run one staged evolutionary search
+
+Use `evohybrid.experiments` for production searches, even for a single arm. This example runs
+`hybrid` at a 20% whole-model MAC reduction with seed 0, then evaluates the winner on the held-out test split:
 
 ```text
-python -m evohybrid.algorithm --config configs/qwen05_probe.json --db outputs/databases/qwen05_probe_v2 \
-    --target 0.20 --strategy hybrid --seed 0 --generations 200 --lam 16 \
-    --out outputs/results/hybrid_t020_s0.json
+python -m evohybrid.experiments --config configs/qwen05_probe.json --db outputs/databases/qwen05_probe_v2 --arms hybrid --targets 0.20 --seeds 0 --test-finalists --out-dir outputs/results/staged_single
 ```
 
-Strategies: `hybrid`, `prune`, `svd`, `fixed_operator`, `fixed_rule`, `uniform`, `random`.
-Every searching arm uses the same database, budget band, λ, generations, and seed; the static arms
-have a zero search budget by construction. `--no-final-eval` skips the streamed test pass.
+Each generation screens offspring on 8,192 fitness tokens, re-scores the best four on 32,768,
+and scores one finalist on a disjoint 65,536-token fitness block. This last stage is still search,
+not test evaluation. `--test-finalists` adds test KL and perplexity; omit it for search only.
+Check `staged` in `outputs/results/staged_single/hybrid_t0.20_s0.json`: it should be `true`.
 
-Baselines and the full grid:
+### Run the full staged grid
 
 ```text
-python -m evohybrid.baselines --config configs/qwen05_probe.json --db outputs/databases/qwen05_probe_v2 \
-    --target 0.20 --results outputs/results/hybrid_t020_s0.json --out outputs/results/baselines.json
-
-python -m evohybrid.experiments --config configs/qwen05_probe.json --db outputs/databases/qwen05_probe_v2 \
-    --targets 0.10 0.20 0.30 --seeds 0 1 2 --out-dir outputs/results/grid
+python -m evohybrid.experiments --config configs/qwen05_probe.json --db outputs/databases/qwen05_probe_v2 --targets 0.10 0.20 0.30 --seeds 0 1 2 --test-finalists --out-dir outputs/results/staged_grid
 ```
 
-Runtime certification before a full grid:
+The default grid runs `hybrid`, `prune`, `svd`, and `random` for every seed. The static arms
+(`fixed_rule`, `uniform_prune`, `uniform_svd`) do not search and run once per target.
+For a baseline table using the single-run result above:
+
+```text
+python -m evohybrid.baselines --config configs/qwen05_probe.json --db outputs/databases/qwen05_probe_v2 --target 0.20 --results outputs/results/staged_single/hybrid_t0.20_s0.json --out outputs/results/baselines.json
+```
+
+### Flat 8K diagnostics (not the production search)
+
+The standalone `evohybrid.algorithm` CLI runs flat fitness. For a flat control with the grid
+runner, add `--flat` and use a different `--out-dir`: the runner skips completed cells by filename,
+which does not include the schedule. For the paired hybrid validation experiment specifically,
+`evohybrid.staged_run` selects the schedule explicitly with `--mode staged` or `--mode flat`.
+
+The benchmark below profiles **flat 8K**; its runtime prediction does not cover staged search:
 
 ```text
 python -m evohybrid.benchmark --config configs/qwen05_probe.json --db outputs/databases/qwen05_probe_v2 \
