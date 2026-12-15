@@ -13,6 +13,9 @@ model on a held-out **fitness** split; final metrics are KL and WikiText-2 perpl
 
 See `HANDOFF.md` for the implementation summary and `docs/misc/CONTRACT_ALIGNMENT_IMPLEMENTATION_updated.md`
 for the plan. `AGENTS.md` and `docs/vault/CONTRACT.md` remain the binding methodology.
+The manuscript master (Chapter 3, Research Methodology) is
+`docs/thesis/CSC198_Chapter3.docx`, with a markdown view at `docs/thesis/CSC198_Chapter3_draft.md`;
+`docs/thesis/README.md` records the workflow and lineage.
 
 ## Requirements
 
