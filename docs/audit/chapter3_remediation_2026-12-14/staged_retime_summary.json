@@ -1,0 +1,78 @@
+{
+  "record": "outputs/results/f61_staged_retimed_t020_s0.json (gitignored)",
+  "date": "2026-12-14",
+  "config": "configs/qwen05_probe.json",
+  "database": "outputs/databases/qwen05_probe_v4",
+  "build_hash": "1c7c0d0286c34520545547424a8e2021530c3653b712e37e8a6cfa499b0676b3",
+  "search_hash": "6e24924fffb443831a70c1dbd3c6fd0cb3756091a69185334e823d7838f9efc5",
+  "target": 0.2,
+  "seed": 0,
+  "timings": {
+    "search_s": 11248.555780172348,
+    "n_eval_times": 4200,
+    "eval_median_s": 0.9343900500025484,
+    "per_stage": {
+      "screen": 3203,
+      "mid": 801,
+      "finalist": 202
+    }
+  },
+  "generations_run": 200,
+  "n_unique_evals": 4200,
+  "n_evals_per_stage": [
+    3199,
+    800,
+    201
+  ],
+  "peak_memory_pre_fix": {
+    "peak_working_set_gb": 12.695426940917969,
+    "peak_vram_alloc_gb": 9.302249431610107,
+    "peak_vram_reserved_gb": 10.04296875
+  },
+  "history_first": [
+    1.489720438607037,
+    1.2031883299350739,
+    0.9876189650967717
+  ],
+  "history_last": [
+    0.34864330431446433,
+    0.34864330431446433,
+    0.34864330431446433
+  ],
+  "last50_gain": 0.004665749613195658,
+  "last50_gain_fraction_of_final": 0.013382587749304118,
+  "whole_model_realized": 0.20002321801718137,
+  "per_type": {
+    "target_block_macs": 259022848,
+    "attention": {
+      "macs": 25231360,
+      "dense_macs": 44040192,
+      "share": 0.09740978525570068,
+      "share_dense": 0.12307692307692308,
+      "reduction": 0.42708333333333337
+    },
+    "mlp": {
+      "macs": 233791488,
+      "dense_macs": 313786368,
+      "share": 0.9025902147442993,
+      "share_dense": 0.8769230769230769,
+      "reduction": 0.2549342105263158
+    }
+  },
+  "attention_share_shift": -0.007103293085740411,
+  "test": {
+    "kl": 0.3507714781502154,
+    "ppl": 18.074945310486964,
+    "dense_ppl": 13.076255521474769,
+    "n_tokens": 298862,
+    "context_len": 2048,
+    "n_windows": 146
+  },
+  "test_window_arrays": {
+    "window_kl": 146,
+    "window_nll": 146,
+    "window_dense_nll": 146,
+    "window_tokens": 146
+  },
+  "window_kl_mean_minus_aggregate": 5.551115123125783e-17
+}

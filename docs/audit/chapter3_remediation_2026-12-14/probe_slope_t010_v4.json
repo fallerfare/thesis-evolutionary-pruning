@@ -1,0 +1,173 @@
+{
+  "config": "configs/qwen05_probe.json",
+  "db": "outputs/databases/qwen05_probe_v4",
+  "build_hash": "1c7c0d0286c34520545547424a8e2021530c3653b712e37e8a6cfa499b0676b3",
+  "target": 0.1,
+  "band_delta": 0.005,
+  "band_width_pp": 0.5000001862494403,
+  "one_mlp_step_pp": 0.261202693289993,
+  "one_head_step_pp": 0.023218017181332713,
+  "dense_kl": 2.889707275244291e-06,
+  "local_slope_kl_per_pp": 0.02192430144407683,
+  "local_fit_r2": 0.8010599724398404,
+  "local_x_range_pp": 1.0448107731599752,
+  "cell_means": {
+    "k1_sign+1": {
+      "reduction_pp": 10.291386115625723,
+      "kl_mean": 0.4972575781866908,
+      "kl_sd": 0.0022051795503479285
+    },
+    "k1_sign-1": {
+      "reduction_pp": 9.76898072904574,
+      "kl_mean": 0.4845534674823284,
+      "kl_sd": 0.004388031189527125
+    },
+    "k2_sign+1": {
+      "reduction_pp": 10.552588808915718,
+      "kl_mean": 0.5054837362840772,
+      "kl_sd": 0.005931040263882045
+    },
+    "k2_sign-1": {
+      "reduction_pp": 9.507778035755743,
+      "kl_mean": 0.4832023587077856,
+      "kl_sd": 0.003058717142700759
+    }
+  },
+  "kl_at_band_width_0.50pp": 0.010962150722038416,
+  "kl_at_band_width_0.05pp": 0.0010962150722038416,
+  "rows": [
+    {
+      "tag": "dense",
+      "whole_macs": 493961216,
+      "reduction": 0.0,
+      "kl": 2.889707275244291e-06,
+      "in_band": false
+    },
+    {
+      "tag": "base_fixed_rule",
+      "whole_macs": 444416000,
+      "reduction": 0.10030183422335737,
+      "kl": 0.49190470948815346,
+      "in_band": true
+    },
+    {
+      "tag": "k1_sign+1_draw0",
+      "whole_macs": 443125760,
+      "reduction": 0.10291386115625722,
+      "kl": 0.49453964456915855,
+      "in_band": true
+    },
+    {
+      "tag": "k1_sign+1_draw1",
+      "whole_macs": 443125760,
+      "reduction": 0.10291386115625722,
+      "kl": 0.4968985319137573,
+      "in_band": true
+    },
+    {
+      "tag": "k1_sign+1_draw2",
+      "whole_macs": 443125760,
+      "reduction": 0.10291386115625722,
+      "kl": 0.4968985319137573,
+      "in_band": true
+    },
+    {
+      "tag": "k1_sign+1_draw3",
+      "whole_macs": 443125760,
+      "reduction": 0.10291386115625722,
+      "kl": 0.50069360435009,
+      "in_band": true
+    },
+    {
+      "tag": "k1_sign-1_draw0",
+      "whole_macs": 445706240,
+      "reduction": 0.0976898072904574,
+      "kl": 0.48990190774202347,
+      "in_band": false
+    },
+    {
+      "tag": "k1_sign-1_draw1",
+      "whole_macs": 445706240,
+      "reduction": 0.0976898072904574,
+      "kl": 0.47790728509426117,
+      "in_band": false
+    },
+    {
+      "tag": "k1_sign-1_draw2",
+      "whole_macs": 445706240,
+      "reduction": 0.0976898072904574,
+      "kl": 0.4838985651731491,
+      "in_band": false
+    },
+    {
+      "tag": "k1_sign-1_draw3",
+      "whole_macs": 445706240,
+      "reduction": 0.0976898072904574,
+      "kl": 0.4865061119198799,
+      "in_band": false
+    },
+    {
+      "tag": "k2_sign+1_draw0",
+      "whole_macs": 441835520,
+      "reduction": 0.1055258880891572,
+      "kl": 0.5029068738222122,
+      "in_band": false
+    },
+    {
+      "tag": "k2_sign+1_draw1",
+      "whole_macs": 441835520,
+      "reduction": 0.1055258880891572,
+      "kl": 0.4996706545352936,
+      "in_band": false
+    },
+    {
+      "tag": "k2_sign+1_draw2",
+      "whole_macs": 441835520,
+      "reduction": 0.1055258880891572,
+      "kl": 0.5153831467032433,
+      "in_band": false
+    },
+    {
+      "tag": "k2_sign+1_draw3",
+      "whole_macs": 441835520,
+      "reduction": 0.1055258880891572,
+      "kl": 0.5039742700755596,
+      "in_band": false
+    },
+    {
+      "tag": "k2_sign-1_draw0",
+      "whole_macs": 446996480,
+      "reduction": 0.09507778035755743,
+      "kl": 0.4819198362529278,
+      "in_band": false
+    },
+    {
+      "tag": "k2_sign-1_draw1",
+      "whole_macs": 446996480,
+      "reduction": 0.09507778035755743,
+      "kl": 0.4855467639863491,
+      "in_band": false
+    },
+    {
+      "tag": "k2_sign-1_draw2",
+      "whole_macs": 446996480,
+      "reduction": 0.09507778035755743,
+      "kl": 0.4788166731595993,
+      "in_band": false
+    },
+    {
+      "tag": "k2_sign-1_draw3",
+      "whole_macs": 446996480,
+      "reduction": 0.09507778035755743,
+      "kl": 0.48652616143226624,
+      "in_band": false
+    },
+    {
+      "tag": "all_mlp_sign-1",
+      "whole_macs": 475381760,
+      "reduction": 0.037613187833759,
+      "kl": 0.23400186002254486,
+      "in_band": false
+    }
+  ]
+}

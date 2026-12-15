@@ -11,7 +11,8 @@ import argparse
 import json
 from typing import List
 
-from . import evaluate as ev
+from . import algorithm, evaluate as ev
+from . import provenance
 from .adapters import qwen as qm
 from .algorithm import SearchProblem, entries_from_result
 from .config import load_config
@@ -28,10 +29,19 @@ def _row(problem: SearchProblem, ch, label: str, fitness, model, compressor, db,
         "target_block_realized": tblock,
         "whole_model_cost": problem.cost(ch),
         "operator_mix": problem.operator_mix(ch),
-        "search_budget": 0 if label in {"dense", "fixed_rule", "uniform"} else
+        # the attention/MLP split as searched (E11, R10): a static arm's own split
+        # is the reference the searched arms are compared against
+        "per_type": problem.per_type(ch),
+        # B03/A7: the constructed arms must show what the repair did — the fraction
+        # it snapped from, the snapped allocation, and how many moves it needed.
+        "allocation_repairs": getattr(problem, "last_repair_moves", 0),
+        "uniform_rho": getattr(problem, "last_rho", None),
+        "uniform_initial": algorithm.uniform_initial_dict(problem),
+        "search_budget": 0 if (label == "dense" or label == "fixed_rule"
+                               or label.startswith("uniform")) else
                           (1 + int(cfg.search["lambda"]) * int(cfg.search["generations"])),
         "kl_fitness": float(fitness(entries)) if fitness is not None and label != "dense" else
-                      (float(fitness.noise_floor) if fitness is not None else None),
+                      (float(fitness.dense_roundoff) if fitness is not None else None),
     }
     if evaluate_test:
         out["test"] = ev.evaluate_test(model, compressor, entries, splits["test"], db=db,
@@ -81,14 +91,20 @@ def main(argv=None):
                                cache_device=args.cache_device or cfg.search["fitness"]["cache_device"],
                                cache_dtype=cfg.search["fitness"]["cache_dtype"])
 
-    problem = SearchProblem(db.blocks, db, target, float(cfg.search["budget_band_delta"]))
+    problem = SearchProblem(db.blocks, db, target, float(cfg.search["budget_band_delta"]),
+                            dims=db.dims)
     rows: List[dict] = []
     rows.append(_row(problem, problem.dense_chromosome(), "dense", fitness, model, compressor,
                      db, splits, cfg, evaluate_test=not args.no_test))
     rows.append(_row(problem, problem.fixed_rule_allocation(), "fixed_rule", fitness, model,
                      compressor, db, splits, cfg, evaluate_test=not args.no_test))
-    rows.append(_row(problem, problem.uniform_allocation(), "uniform", fitness, model, compressor,
-                     db, splits, cfg, evaluate_test=not args.no_test))
+    # The uniform-level arm as an operator-neutral *pair*: same common compression
+    # level, one operator everywhere.  Reporting only one of them would put a
+    # thumb on the scale (audit F-a/F-b).  Neither row reads a local error.
+    for rule in ("prune", "svd"):
+        rows.append(_row(problem, problem.uniform_allocation(operator_rule=rule),
+                         f"uniform_{rule}", fitness, model,
+                         compressor, db, splits, cfg, evaluate_test=not args.no_test))
     for path in args.results:
         with open(path, encoding="utf-8") as f:
             res = json.load(f)
@@ -107,7 +123,8 @@ def main(argv=None):
         print(f"{r['label'][-34:]:34s} {r['whole_model_realized']:7.3%} "
               f"{r['target_block_realized']:7.3%} {fit_s:>9s} {kl_s:>9s} {ppl_s:>8s}")
     with open(args.out, "w", encoding="utf-8") as f:
-        json.dump({"target": target, "band": problem.band(), "rows": rows}, f, indent=2)
+        json.dump({"target": target, "band": problem.band(), "rows": rows,
+                   "provenance": provenance.git_state()}, f, indent=2)
     print(f"Saved {args.out}")
 
 

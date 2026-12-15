@@ -1,187 +1,193 @@
 # **Thesis Decision Matrix**
 
 **EvoHybrid-SLM — Methodological Decision Register**
+**Revision 3 · 2026-12-12, amended 2026-12-13 · supersedes revision 2 (2026-12-09)**
 
-Status definitions:
-- Decided
-    Established methodological commitment.
-- Selected direction
-    Approach chosen, but implementation details remain.
-- Proposed
-    Suggested configuration awaiting confirmation.
-- Empirical validation
-    Requires preliminary experiments or measurements.
-- Adviser approval
-    Requires explicit approval before inclusion in the formal scope.
-- Open
-    No final decision yet.
+> **The register now lives in [`decision_matrix/`](decision_matrix/00_INDEX.md).** This file is the front door:
+> the status/class vocabulary, the freeze snapshot, every row that is not yet closed, and the ID map into the
+> folder. The detailed row-by-row register — current position, freeze candidate, classification, basis,
+> evidence, and what changes if the decision changes — is in the sixteen files under that folder. Nothing is
+> duplicated here; if the two disagree, the folder wins and this file is the bug.
 
-## **I. Research formulation and scope**
+**Why revision 3 exists.** Three audits (`methodology_audit_2026-12-10`, `ladder_granularity_audit_2026-12-11`,
+`sampling_and_evaluation_audit_2026-12-12` + `validation_experiments_audit`) found that several rows revision 2
+marked *Decided* were decided but **unjustified**, and a few were decided and **wrong**. Revision 3 adds, for
+every decision, the class of justification and the basis — a citation, a measurement in this repository, or
+plain reasoning, named as such. That is what a methodology freeze requires: no "arbitrary" value survives.
 
-|ID|Decision|Current decision / direction|Status|
-|---|---|---|---|
-|R01|Primary research problem|Adaptive operator allocation under matched MAC budgets|Decided|
-|R02|Primary research question|Whether hybrid evolutionary selection improves compression-quality trade-offs|Decided|
-|R03|Research objectives|RQ1: comparative performance; RQ2: allocation patterns; RQ3: search effectiveness|Decided|
-|R04|Primary model|Qwen2.5-0.5B|Decided|
-|R05|Compression operators|OBS structured pruning and whitened SVD|Decided|
-|R06|Compression targets|Attention and MLP blocks|Decided|
-|R07|Search decision variables|Operator identity and compression level per block|Decided|
-|R08|Search objective|Model-level KL divergence|Decided|
-|R09|Search constraint|Matched total MAC budget|Decided|
-|R10|Search optimization|Elitist (1+λ) evolutionary strategy|Decided|
-|R11|Fine-tuning|No backpropagation or fine-tuning inside search|Decided|
+---
 
-## **II. Compression methodology**
+## Status definitions
 
-|ID|Decision|Current decision / direction|Status|
-|---|---|---|---|
-|C01|OBS methodology|Second-order structured pruning|Decided|
-|C02|OBS compensation|Closed-form weight compensation|Decided|
-|C03|Uncompensated OBS variant|Include as an ablation|Decided|
-|C04|SVD methodology|Truncation-aware low-rank factorization|Decided|
-|C05|SVD whitening|Cholesky-based activation whitening|Decided|
-|C06|Curvature information|Input-activation covariance for both operators|Decided|
-|C07|Output-space curvature|\(G=I\)|Decided|
-|C08|Gradient-based curvature|Excluded from primary methodology|Decided|
-|C09|Candidate generation|Offline candidate database|Decided|
-|C10|Candidate metadata|Store operator, compression level, representation, MAC cost, and local reconstruction error|Decided|
-|C11|Candidate compression ladder|Architecture-aware ladder|Selected direction|
-|C12|Candidate MAC accounting|Calculate actual MAC costs for every candidate|Selected direction|
-|C13|Numerical regularization|Damping and stabilization details for covariance inversion and whitening|Open|
+| Status | Meaning |
+|---|---|
+| **Locked** | Adviser-approved or contract-locked. Changing it is a methodological change. |
+| **Decided** | Committed, implemented, no open question behind it. |
+| **Supported** | The freeze candidate survives an audit with measured evidence; approval is procedural. |
+| **Selected direction** | Approach chosen; values still configurable. |
+| **Proposed** | Concrete value recommended, awaiting sign-off. |
+| **Needs experiment** | A named experiment decides it; not yet run. |
+| **Open** | No defensible answer yet. Must be resolved before freeze. |
+| **Adviser-gated** | Requires explicit approval (frozen item, contract wording, or scope). |
+| **Withdraw** | Currently claimed in the documents and refuted by the evidence. Never quote. |
 
-## **III. MAC accounting and computational budget**
+## Classification (how each decision is justified)
 
-| ID  | Decision                 | Current decision / direction                                                                   | Status               |
-| --- | ------------------------ | ---------------------------------------------------------------------------------------------- | -------------------- |
-| M01 | MAC accounting scope     | Whole-model counted linear-projection MACs (the primary budget)                                | Decided (locked 2026-12-07) |
-| M02 | LM head inclusion        | Included; 136,134,656 of 493,961,216 counted MACs per token (27.56%)                            | Decided (locked)     |
-| M03 | Embedding lookup         | Excluded (indexed read, not a matrix multiplication)                                            | Decided (locked)     |
-| M04 | Other operations         | Excluded: attention score QK^T, attention-weighted values, normalization, softmax, activations, RoPE, residual and elementwise operations | Decided (locked) |
-| M05 | MAC measurement workload | Per processed token position (T = 1); a reduction percentage is T-invariant under this convention | Decided (locked)     |
-| M06 | Counted-quantity name    | "counted linear-projection MACs per processed token", never the model's complete cost            | Decided (locked)     |
-| M07 | MAC reduction targets    | 10%, 20%, 30% of whole-model counted MACs (40% conditional)                                     | Proposed             |
-| M08 | Target feasibility       | Determine achievable whole-model reductions from the candidate database (required target-block reduction is 13.80 / 27.61 / 41.41 / 55.22%) | Empirical validation |
-| M09 | Budget matching          | Compare methods using realized rather than nominal MAC reductions                               | Decided              |
-
-## **IV. Evolutionary search configuration**
-
-| ID  | Decision                    | Current decision / direction                        | Status               |
-| --- | --------------------------- | --------------------------------------------------- | -------------------- |
-| E01 | Evolutionary strategy       | Elitist (1+λ)                                       | Decided              |
-| E02 | Chromosome representation   | One operator and compression level per target block | Decided              |
-| E03 | Compression-level mutation  | Support mutation of candidate compression levels    | Decided              |
-| E04 | Operator mutation           | Support independent OBS/SVD operator mutation       | Decided              |
-| E05 | Feasibility handling        | Preserve MAC-budget feasibility                     | Decided              |
-| E06 | Number of generations       | Determine experimentally                            | Empirical validation |
-| E07 | Population / offspring size | Determine experimentally                            | Empirical validation |
-| E08 | Search convergence          | Establish a suitable stopping criterion             | Open                 |
-| E09 | Random seeds                | At least three independent seeds where applicable   | Proposed             |
-
-## **V. Calibration, search, and evaluation data**
-
-| ID  | Decision                       | Current decision / direction                                     | Status               |
-| --- | ------------------------------ | ---------------------------------------------------------------- | -------------------- |
-| D01 | Covariance calibration data    | Separate dataset for activation statistics                       | Decided              |
-| D02 | Covariance sample size         | Determine using covariance stability and candidate consistency   | Empirical validation |
-| D03 | Calibration representativeness | Use representative language-model inputs                         | Decided              |
-| D04 | Search-fitness dataset         | Separate dataset for evolutionary KL evaluation                  | Decided              |
-| D05 | Search-fitness dataset size    | Determine using KL stability and candidate-ranking consistency   | Empirical validation |
-| D06 | Final test dataset             | Held-out WikiText-2 test windows                                 | Decided              |
-| D07 | Final test context length      | Initially investigate 2,048 tokens                               | Proposed             |
-| D08 | Data separation                | Calibration, search-fitness, and final test data remain separate | Decided              |
-| D09 | Test KL and perplexity         | Evaluate using identical held-out windows and context length     | Decided              |
-
-## **VI. Evaluation methodology**
-
-|ID|Decision|Current decision / direction|Status|
-|---|---|---|---|
-|V01|Primary quality metric|Held-out KL divergence|Decided|
-|V02|Secondary quality metric|WikiText-2 perplexity|Decided|
-|V03|Search fitness|Dense-versus-compressed model KL|Decided|
-|V04|Zero-shot evaluation|Supporting evaluation, not search fitness|Decided|
-|V05|Benchmark subset|ARC-Easy, ARC-Challenge, PIQA, HellaSwag, WinoGrande|Proposed|
-|V06|Benchmark approval|Confirm final benchmark subset with adviser|Adviser approval|
-|V07|Parameter reduction|Measure effective retained parameters|Decided|
-|V08|Checkpoint size|Measure serialized model storage|Decided|
-|V09|Runtime evaluation|Prefill latency and decode performance|Selected direction|
-|V10|Runtime measurements|Latency, throughput, peak VRAM, and peak RAM|Decided|
-|V11|Runtime workload|Fix hardware, data type, batch size, input length, generation length, and warm-up|Decided|
-
-## **VII. Ablations and comparative experiments**
-
-|ID|Ablation|Purpose|Status|
-|---|---|---|---|
-|A01|OBS compensation vs. uncompensated removal|Investigate the contribution of OBS compensation|Optional supporting experiment|
-|A02|Independent operator mutation|Investigate the contribution of operator-switch flexibility|High priority|
-|A03|Fixed vs. searchable operator assignment|Investigate the contribution of evolutionary operator selection|High priority|
-|A04|Global KL vs. local reconstruction error|Diagnostic comparison of global and local objectives|Optional diagnostic|
-|A05|Evolutionary search configurations|Investigate sensitivity to population, offspring, and generations|Optional sensitivity analysis|
-|A06|Shared 5% vs. architecture-aware ladder|Compare compression allocation granularity|Not required; architecture-aware selected|
-|A07|Additional ablations|Include only when justified by findings and feasibility|Open|
-
-One final distinction: **the contract's existing priority labels are recommendations for experimental importance, not proof that**
-
-## **VIII. Model scope and generalization**
-
-|ID|Decision|Current decision / direction|Status|
-|---|---|---|---|
-|S01|Primary model|Qwen2.5-0.5B|Decided|
-|S02|Larger-model evaluation|Qwen2.5-1.5B scaling extension|Adviser approval|
-|S03|Cross-architecture evaluation|SmolLM-1.7B generalization extension|Adviser approval|
-|S04|Model adapters|Architecture-specific adapters with shared compression/search interfaces|Decided|
-|S05|Universal architecture support|Not required|Decided|
-
-## **IX. Implementation and feasibility**
-
-|ID|Decision|Current decision / direction|Status|
-|---|---|---|---|
-|I01|Hardware constraint|RTX 4060 8GB VRAM and 32GB RAM|Decided|
-|I02|Memory management|CPU offloading, chunked evaluation, lazy loading, and caching where practical|Decided|
-|I03|Software framework|PyTorch and Transformers|Decided|
-|I04|Candidate database|Offline generation and storage|Decided|
-|I05|Implementation separation|Model adapter, calibration, operators, database, search, reconstruction, evaluation|Decided|
-|I06|Reproducibility|Record model, datasets, configurations, seeds, MACs, chromosomes, versions, and resource usage|Decided|
-|I07|Peak resource profiling|Profile database generation, covariance collection, search, and inference separately|Decided|
-
-## **X. Decision matrix summary**
-
-This is the high-level view of where the thesis stands.
-
-|Category|Decision state|Remaining work|
+| Class | Meaning | What a panel may demand |
 |---|---|---|
-|Research formulation|Mostly decided|None major|
-|Compression methodology|Mostly decided|Numerical stabilization details|
-|MAC accounting|Partially decided|Exact counting formula and workload|
-|Candidate ladder|Direction selected|Define architecture-aware levels|
-|Evolutionary search|Core strategy decided|Hyperparameter experiments|
-|Calibration and data|Protocol decided|Sample sizes and context length|
-|Evaluation|Mostly decided|Benchmark approval and final configurations|
-|Ablations|Core ablations decided|Final prioritization|
-|Model scope|Primary model decided|Adviser approval for extensions|
-|Implementation|Mostly decided|Validate feasibility and profiling|
-## **Observations**
+| **LIT-A** | Literature-supported: explicit in a source at a checkable location | nothing beyond the citation |
+| **LIT-B** | Literature-inspired adaptation: published elements, our composition | that it be described as ours |
+| **OWN** | Own design choice, no direct source | a stated reason or invariant |
+| **OWN-E** | Own design choice justified by a measurement made here | the probe and its re-run command |
+| **ENG** | Engineering/feasibility constraint (disk, VRAM, RAM, runtime) | that it is labelled a constraint, not a principle |
+| **UNSUPPORTED** | Claimed without support, or contradicted by the cited source | removal or re-grounding |
 
-There are three particularly important distinctions:
+---
 
-1. **Methodological commitments are largely established.** We already know what operators, curvature approximation, search objective, and evolutionary strategy we intend to use.
-2. **Experimental parameters remain open.** Sample sizes, generations, population, and context length require practical validation.
-3. **Scope extensions require approval.** Larger models and additional architecture evaluation should not become implicit requirements.
+## Freeze snapshot (one screen)
 
-## **Implementation status after alignment-v2 (2026-12-09)**
+| Section | File | Freeze-ready? | What is still moving |
+|---|---|---|---|
+| Research formulation | [01](decision_matrix/01_RESEARCH_FORMULATION.md) | wording only | gap wording (R07), "jointly allocates" (R10), effect-size commitment (R04/R05) |
+| Model scope and geometry | [02](decision_matrix/02_MODEL_SCOPE_AND_GEOMETRY.md) | **yes** | 1.5B/SmolLM stay adviser-gated |
+| MAC accounting | [03](decision_matrix/03_MAC_ACCOUNTING.md) | **yes** | M07 decided; M09 decided 2026-12-13 (±0.05 pp = 2.15 head steps, 8.6 quanta); adviser signature only |
+| OBS operator | [04](decision_matrix/04_OPERATOR_OBS.md) | **yes** | forward-path reading (C44, wording only) |
+| SVD operator | [05](decision_matrix/05_OPERATOR_SVD.md) | **yes** | C53 closed 2026-12-12: under `G = I` no training-free repair exists to add |
+| Candidate ladder | [06](decision_matrix/06_CANDIDATE_LADDER.md) | **yes** | values applied and validated 2026-12-13 (F6); databases stale pending rebuild |
+| Database and proxy | [07](decision_matrix/07_DATABASE_AND_PROXY.md) | **yes** | — (`min_rank` wired, C57, 2026-12-14) |
+| Evolutionary search | [08](decision_matrix/08_SEARCH.md) | yes, modulo intensity | λ/generations **decided 2026-12-14** as inherited caps (200 binds, it is not convergence; λ = 16 untuned); mutation intensity (E12) declared but untuned; staged fitness (E14) Supported via F3, multi-seed confirmation pending |
+| Data splits and sampling | [09](decision_matrix/09_DATA_SPLITS_AND_SAMPLING.md) | partly | calibration-criterion wording and test protocol (signatures); `diag` retired by C80 |
+| Evaluation | [10](decision_matrix/10_EVALUATION.md) | **no** | test coverage/context (V13/D07) |
+| Baselines and statistics | [11](decision_matrix/11_BASELINES_AND_STATISTICS.md) | **yes** | B03/B08 decided 2026-12-13 (`audit/f7_uniform_and_matching_2026-12-13`); implementation pending |
+| Ablations | [12](decision_matrix/12_ABLATIONS_AND_EXTENSIONS.md) | **yes** | — statuses costed 2026-12-14: A01 *measured/reported*, A03 *no cost* (grid arm), A02 *optional, costed*; "High priority" retired |
+| Engineering and reproducibility | [13](decision_matrix/13_ENGINEERING_AND_REPRO.md) | **yes** | — |
+| Freeze gate | [14](decision_matrix/14_FREEZE_GATE.md) | — | F7 is the only blocking item (F1–F6 closed); its two halves are decided, implementation pending |
+| Source register | [15](decision_matrix/15_SOURCE_REGISTER.md) | — | — |
 
-This section records implementation evidence only; it does not approve an open decision.
+---
 
-|ID|Alignment-v2 status|Evidence / what changes if the decision changes|
+## Every row that is not yet closed
+
+The rows below are the *entire* actionable set. If a decision is not here, it is Locked, Decided or Supported
+in its section file.
+
+| ID | Decision | Status | Class | Blocking? |
+|---|---|---|---|---|
+| R07 | Gap statement wording must exclude LS-PRISM explicitly | Decided (adviser 2026-12-13) | LIT-A + OWN | proposal |
+| R10 | "Jointly allocates across attention and MLP" now licensed by E11 (closed 2026-12-12); report the split per run | Decided | OWN | no |
+| R15 | "≈30 % practical SVD limit" | **Withdraw** | UNSUPPORTED | proposal |
+| M07 | One budget string: 10/20/30 (40 % dropped 2026-12-13, C69) | Decided (adviser-accepted 2026-12-13) | OWN | signature |
+| M09 | Matched budgets: realised-MAC matching to the target midpoint at ±0.05 pp (2.15 head steps, 8.6 quanta), not the 0.5 pp band | **Decided (2026-12-13)** | OWN | no (implementation) |
+| C44 | Attention forward path is adapted, not stock HF | Decided (adviser 2026-12-13) | LIT-B + OWN | wording |
+| C52 | Documented √Σ factor split vs code's `UΣ` | Proposed | OWN-E | no |
+| C53 | SVD is SVD-LLM's (W) ablation while OBS is full strength | **Decided** (2026-12-12) | no training-free step is missing: `H̃ = I` ⇒ `δσ_S = 0` | no |
+| C57 | `ladder.svd.min_rank` is a dead field | **Applied 2026-12-14** — wired as a rank floor in `Config.svd_ranks`; no rebuild | ENG | no |
+| C68 | Assert `q_heads·head_dim == hidden` for exact pairing | **Applied 2026-12-13** — build start (`require_exact_attention_pairing`) | OWN-E + ENG | no |
+| E08 | `patience=40` is a cost guard, not a convergence criterion | **Open** | OWN | claims |
+| E10 | Random initial parent ×3 restarts (in code; changes `search_hash`) | Decided (adviser 2026-12-13) | OWN-E | wording |
+| E11 | Cross-type budget mutation | **Decided** (implemented 2026-12-12; KL-backed confirmation G7) | OWN | no |
+| E16 | Strict `<` in elitism | **Applied 2026-12-14** — `< f_parent − 1e-12` in `evolve` and `evolve_staged` | OWN | no |
+| E13 | Unsearched arms name their operator rule in the label; `alternate` not a reportable arm | **Decided (2026-12-13, hash-visible)** | OWN-E | no |
+| D02 | Calibration 128 → 256 windows | Decided (2026-12-13), lands with the rebuild | OWN-E | rebuild |
+| D07 | Test context 512 → 2,048 | Decided (adviser 2026-12-13) | OWN-E | **yes** |
+| D11 | 1 % Frobenius rule → error-drift rule | Decided (adviser 2026-12-13) | OWN-E | **yes** |
+| D12 | "< 3 %" per space, with the `L23.o_input` exception visible | Decided (2026-12-13) | OWN-E | **yes** |
+| D13 | Calibration context 512 vs 2,048 arm | **Closed** (6.5, 2026-12-13): keep 512; the 2,048 × 32 arm is the reported sensitivity check | ENG | no |
+| D14 | Fitness context 256 → 512 at the finalist stage | Proposed | OWN-E | no |
+| D15 | Decouple calibration/fitness/test contexts in the config | Proposed | ENG | **yes** (enables D07) |
+| V05/V06 | Zero-shot subset and its approval | Decided (adviser 2026-12-13) | LIT-B | scope |
+| V09 | Latency/throughput as supporting metrics | **Adviser-gated** | ENG | scope |
+| V12 | KL divided by the count it sums over | **Applied 2026-12-14** — summed over the T−1 scored positions, asserted equal to PPL's count | OWN-E | no |
+| V13 | Test coverage: 6.8 % prefix → whole stream | Decided (adviser 2026-12-13) | OWN-E | **yes** |
+| V15 | State the detection floor (~0.01 KL invisible to marginal CIs) | Proposed | OWN-E | claims |
+| V16 | PPL protocol statement (context, window placement) | Proposed | OWN-E | claims |
+| B03 | Uniform arm: shared-level initialization with budget repair — one shared fraction, floor snap, deterministic repair preserving the declared rule, recorded fields printed | **Decided (2026-12-13)** | OWN-E | no (implementation) |
+| B08 | Realised-MAC matching: anchor at the target midpoint, ±0.05 pp, deterministic fitness-blind single-block adjustment, unmatched pairs reported, per-pair residual diagnostic | **Decided (2026-12-13)** | OWN-E | no (implementation) |
+| B09 | DP-over-local-errors baseline | **Withdrawn — not run** (2026-12-13) | LIT-B | no |
+| B10 | 45 runs, not 42 or 55 (three static arms, not two); static arms 1 seed | **Decided** (count); 63-run equalisation Proposed | OWN-E | no |
+| A06 | Granularity ablation (5 % vs 10 % step) | Proposed | OWN-E | no |
+| I08 | Slow suite mandatory before the grid | Decided | OWN-E | no |
+
+**Closed 2026-12-14, no experiment commissioned:** E06 and E07. The decision in both cases is about
+what the thesis *claims*, not about what is optimal, so it is made from evidence already on disk:
+five 200-generation runs (`hybrid_t010_s0`, `hybrid_t030_s0`, `f61_flat8k_t020_s0`,
+`f61_staged_t020_s0`, `hybrid15_t020_s0`) are all still improving at the cap — 0.085–1.51 % relative
+gain over the last 50 generations against 11–43 % over generations 25–50 — and no run triggers the
+40-generation stagnation rule, so **200 generations is a cap that binds, not a converged value**, and
+the write-up says exactly that. λ = 16 is **inherited** (EvoPress Alg. 1, DarwinLM) and declared
+untuned: no run varies λ at a fixed budget, and none is commissioned. G2's per-arm curves remain a
+reporting artifact of the grid, not a study. Both curves predate E11's cross-type mutation and E16's
+strict elitism, so they are cited for the schedule, never as results.
+
+**Closed 2026-12-13 by F6 (ladder values applied and validated):** C61 (step 480 / 896),
+C62 (seven steps, 30 % retention), C63 (no remainder rung), C64 (derived `min_kept_channels`),
+C66 (`min_kept_heads = kv_heads`), C69 (40 % dropped). The rebuild that gives them a `build_hash`
+is still outstanding, which is why no pre-2026-12-13 number can be quoted against them.
+
+**Closed by the validation experiments (rows removed from the table above):** E14 and D05 — F3 closed
+2026-12-13 by experiment 6.1, so the staged schedule is *Supported*, not *Needs experiment*; the
+qualifier is one seed and the pre-E11 mutation set, and seeds 1–2 are the pre-grid confirmation.
+D13 — G6 closed 2026-12-13: keep 512-token calibration, report the 2,048 × 32 arm as the sensitivity
+check. M07 was accepted by the adviser on 2026-12-13, so only its Ch. 1/Ch. 3 prose edit remains.
+
+**Retired 2026-12-13:** D10 (the `diag` split) — superseded by C80, which removed the fourth split and
+reduced the local error to an in-sample diagnostic on `cov[:16]`. D10 is no longer an adviser item, no
+longer a rebuild item, and `n_diag` is no longer a config key.
+
+**Archived 2026-12-13:** A06b (independent SVD ranks) is *optional, not run* — freeze-board card G4 moved
+to the Archive column and the row left this table. C67 keeps paired ranks as the primary rule and is
+unaffected; pairing's cost therefore stays an estimate (`probe_23` step-size equality, one rank step
+≈9e-5 nats/token against a fitness SE of 4.3e-3), not a measurement.
+
+---
+
+## Master ID map
+
+| Prefix | Range | Meaning | File |
+|---|---|---|---|
+| R | 01–15 | research formulation, gap, contributions, falsifiability | 01 |
+| S | 01–11 | model scope, geometry, adapters | 02 |
+| M | 01–15 | MAC accounting, targets, band, reporting | 03 |
+| C | 01–03, 06–08, 13, 41–49 | OBS: objective, compensation, groups, GQA, numerics, forward path | 04 |
+| C | 04–05, 51–59 | SVD: whitening, rank, scope, completeness, factors | 05 |
+| C | 11–12, 61–69 | ladder: step rule, caps, rank↔rung pairing | 06 |
+| C | 09–10, 71–80 | database: schema, spaces, local diagnostic, splits, hashes | 07 |
+| E | 01–18 | search: strategy, mutations, band, init, stopping | 08 |
+| D | 01–16 | data splits, sample sizes, criteria, contexts | 09 |
+| V | 01–18 | evaluation metrics, coverage, intervals, supporting metrics | 10 |
+| B | 01–10 | baselines, matched budgets, statistics | 11 |
+| A | 01–10, 06b | ablations and deferred extensions | 12 |
+| I | 01–14 | engineering, resources, reproducibility | 13 |
+
+IDs are permanent. A retired row keeps its ID with status *Withdraw*; a replacement gets a new ID.
+
+---
+
+## The three things a reader should take away
+
+1. **What is solid.** The counted-MAC accounting (recomputed to the digit), the OBS operator (verified to 1e-17
+   against least squares), the data separation (three disjoint splits, tested; the fourth was retired on
+   2026-12-13), the rule-derived ladder (applied and validated, F6), and the reproducibility scaffolding
+   (three hashes, per-run JSON, deterministic builds).
+2. **What is not.** The SVD operator is the weak side of the comparison; the "uniform" baseline is still
+   neither uniform nor neutral (F7 open, with the realised-MAC equaliser unimplemented); the databases are
+   all ladder-stale pending the v4 rebuild; and C52 is decided-but-unimplemented in the code (E16, V12, V19
+   and C57 landed on 2026-12-14).
+   (The search *can* move budget between attention and MLP — E11 closed 2026-12-12 — and its staged fitness
+   is adopted; what remains unvalidated is the mutation intensity and the multi-seed confirmation of 6.1.)
+3. **What must happen before the proposal.** One blocking item in
+   [14_FREEZE_GATE.md](decision_matrix/14_FREEZE_GATE.md) §1 — F7 — plus the v4 rebuild; the adviser's
+   signatures were given on 2026-12-13 ([`ADVISER_PACK.md`](ADVISER_PACK.md) §7), leaving the chapter prose
+   edits listed there.
+
+## Change log
+
+| Date | Revision | Change |
 |---|---|---|
-|C11/C12|Implemented|Block-level architecture-aware ladder and actual-MAC metadata (`database.info`, accounting tests). Any ladder change rebuilds the database.|
-|D1|Selected direction implemented; approval gate|One-query-head rungs with an explicit original query-to-KV map; dense/uneven/KV-cache equivalence passes on the installed HF Qwen2 path. A strict stock-forward reading still needs adviser approval. Rebuild if the rung granularity changes.|
-|D3/D4|Provisional values implemented|Probe ladder: MLP 480-channel steps + 3648 cap, attention 1-head steps, SVD ranks solved to the prune MACs, minima 1216 channels / 2 heads. Storage 3.95 GB. Changing rungs/minima rebuilds the database; the built envelope is 0.5433 whole-model.|
-|D8|0.5 pp band implemented|Integer band enforced in every mutation; 10k-mutation fuzz test. A wider delta changes `search_hash`, not the database.|
-|D9|`uniform_operator_rule` is configurable|Truthful 20-generation probe at 20%: proxy prior starts all-SVD at KL 2.865 and reaches 1.327; fixed-rule prior starts at 0.567 and reaches 0.493. Default remains `proxy`; the option is search-time and hash-visible.|
-|D2/D5/D7|Not frozen|Targets 10/20/30 (40 conditional), 512-token test context, and 16/200 are configured but the pre-study and 3-seed grid have not been run. The 10-generation profile predicts ~0.82 h/run at 16/200.|
-
-Uniform/fixed-rule static arms use a minimal single-block rung repair to enter the 0.5 pp band because
-one rung on every block of a type moves the whole model by 0.42 pp (MLP) or 0.56 pp (attention).
-`search.allocation_repair=false` makes the pipeline fail loudly instead. This interpretation needs a
-sentence in Chapter 3 and adviser sign-off.
+| 2026-12-07 | 1 | MAC convention locked (`MAC_ACCOUNTING_AND_ARCHITECTURE_AWARE_LADDER.md` §11) |
+| 2026-12-09 | 2 | First full decision matrix; alignment-v2 status appended |
+| 2026-12-12 | **3** | Split into `decision_matrix/` (16 files); every row classified and sourced; audit findings C1–C3/H1–H6, ladder and sampling recommendations folded in; freeze gate and withdrawn-claims register added |
+| 2026-12-13 | 3 (amended) | **Adviser pack accepted**: R07/R08, S02, V05/V06, M07+C61–C66, E10, C44, D11/D12, V13/D07, D02. D10 withdrawn (the `diag` split was retired by C80). Item-by-item record: `ADVISER_PACK.md` §7 |
+| 2026-12-12 | 3 (amended) | E11 implemented and closed, R10 closed, F1 closed: cross-type budget mutation + attention/MLP split reporting; `search.p_cross_type` added, so `search_hash` changed. G7 (KL-backed confirmation) added to the freeze gate |
+| 2026-12-13 | 3 (amended 2) | F6 applied (ladder values + validation), M07/C69 decided, C68 applied; 42 → 45 runs; B09 withdrawn; A06b archived; **C80 retired the `diag` split** (D10 retired). Open-row table reconciled: E14/D05/D13 moved to *closed*, M07 to *decided — signature only*, D08/D10 rewritten for three splits |
+| 2026-12-14 | 3 (amended 3) | **Housekeeping bundle applied**: V12 (KL divided by the count it sums over), V19 (`noise_floor` → `dense_roundoff`), E16 (strict elitism at 1e-12), C57 (`min_rank` wired as a rank floor); B10's last prose defect closed in Ch. 3 §3.6.2 (12 → 9 allocations, 48 → 45 configurations). Tests in `tests/test_housekeeping.py`; no database rebuild |

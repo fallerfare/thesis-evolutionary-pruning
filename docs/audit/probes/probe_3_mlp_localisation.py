@@ -61,4 +61,4 @@ for rung in (1, 2, 4):
     print(f"   weight rel err gate {((g-Wg).norm()/g.norm()).item():.3e} up {((u-Wu).norm()/u.norm()).item():.3e} down {((d-Wd).norm()/d.norm()).item():.3e}")
     print(f"   block out rel err (float32 factors) {((yv2-yv).norm()/yv.norm()).item():.4f}")
     print(f"   block out rel err (executed bf16)   {((yb-yv).norm()/yv.norm()).item():.4f}")
-    print(f"   stored proxy {db.entry(f'L{L:02d}.mlp','svd',rung).proxy_error:.5f}")
+    print(f"   stored block_error {db.entry(f'L{L:02d}.mlp','svd',rung).block_error}")

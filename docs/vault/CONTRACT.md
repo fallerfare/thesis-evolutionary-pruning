@@ -94,18 +94,18 @@ Otherwise, if hybrid search performs better, you won't know whether that improve
 
 All comparisons must use identical MAC targets and evaluation protocols.
 
-An initial set of proposed targets is:
+The adopted target set is:
 
-$$R \in \{20\%, 30\%, 40\%\}$$
+$$R \in \{10\%, 20\%, 30\%\}$$
 
 where $R$ represents the realized reduction in total model MACs.
 
-These are proposed experimental targets, not finalized contract values.
-
-**Open decision (flagged 2026-12-07):** `AGENTS.md` and `0_DECISION_MATRIX.md` carry 10%, 20%, and 30%
-of whole-model counted MACs with 40% conditional, while this section lists 20%, 30%, and 40%. Chapter 3 is
-drafted on 10%, 20%, and 30%. One set has to be adopted before the adviser reads the chapter; see
-`docs/misc/CHAPTER3_DECISION_GUIDE.md`, P0 item 3.
+A 40% whole-model target was considered and **dropped on 2026-12-13** (decision C69). Reaching it at
+0.5B consumes roughly 86% of the MLP ladder depth and pins every attention block at its floor, which
+leaves the search almost no allocation freedom; the 30% MLP-retention floor that defines the ladder
+(C62) is incompatible with the eighth step an 8-step ladder would need. The feasibility arithmetic is
+recorded in `docs/audit/methodology_audit_2026-12-10.md` §F.2 and the decision register
+(`docs/vault/decisions/decision_matrix/06_CANDIDATE_LADDER.md`, C69).
 
 | **Experiment**         | **Description**                                  | **Answers** |
 | ---                    | ---                                              | --- |
@@ -153,7 +153,9 @@ The first two ablations are directly tied to the central methodology.
 
 The medium-priority items are useful explorations, but should not automatically become mandatory experiments before their computational cost is understood.
 
-The local reconstruction error versus global KL comparison is primarily diagnostic. It can help explain whether locally estimated compression quality corresponds to model-level behavior, but it is not a separate primary research objective.
+The local reconstruction error versus global KL comparison is primarily diagnostic. It can help explain whether locally estimated compression quality corresponds to model-level behavior, but it is not a separate primary research objective. It is measured on the first windows of the covariance split and is therefore in-sample with respect to the covariance that built the candidate; it must be reported as a diagnostic, never as validation or as a search criterion.
+
+Data separation is three-way: covariance calibration, search fitness, and held-out test. There is no separate diagnostic split, and no fourth role may be introduced without a re-proposal.
 
 ### C. Allocation Analysis (Strong Supporting Analysis)
 
@@ -218,6 +220,13 @@ An independent evaluation is therefore necessary.
 
 Use the same held-out test windows and context length for test KL and perplexity.
 
+**Test protocol (approved 2026-12-13; V13, D07).** The whole WikiText-2 test stream is segmented into
+146 non-overlapping 2,048-token windows (298,862 tokens). KL to the dense teacher and perplexity are
+computed on the same tokens at that context, and the context is stated in every table. The former
+40-window × 512-token prefix (6.8 % of the stream) is retired: it understates perplexity by 4–8 % for
+every configuration, understates arm differences by 17–27 %, and its KL bias changes sign with the
+allocation, so no correction can be applied to it.
+
 Keep three separate datasets:
 
 1. **Covariance calibration data:** Used to estimate activation statistics for OBS and whitened SVD.
@@ -281,6 +290,11 @@ A model could retain relatively good perplexity while losing some of its reasoni
 - Verify that the selected model is suitable for the intended zero-shot evaluation protocol.
 
 The exact benchmark subset remains subject to feasibility and adviser approval. Any reduction of the benchmark requirements in the existing binding contract must be explicitly approved rather than silently removed.
+
+**Approved 2026-12-13 (V05, V06).** ARC-Easy, ARC-Challenge, PIQA, HellaSwag and WinoGrande (MMLU
+optional), run through `lm-evaluation-harness` under one prompt template for dense and compressed models.
+Execution is deferred to after the methodology freeze so it cannot delay the grid; the harness is not yet
+a project dependency, so the approval authorises work, not a result.
 
 #### D.3 Compression Effectiveness
 
@@ -455,6 +469,8 @@ These are different research questions and should not be treated as interchangea
 
 **Important scope distinction:** Qwen2.5-0.5B is the binding primary model. The two larger models are proposed extensions, not automatic requirements.
 
+**Implementation status (2026-12-10):** the pipeline is geometry-parameterised. `contract.KNOWN_DIMS` registers both Qwen2.5 geometries, `model.dims` is part of the build hash, and every counted-MAC conversion, ladder step and SVD rank is derived from the geometry of the model being compressed, so there is no model default anywhere in the accounting path. Ladders exist for both models (`configs/qwen05_probe.json`, `configs/qwen15_probe.json` plus smoke variants), and the 1.5B database build has been exercised end to end. SmolLM-1.7B has no adapter yet: it remains a design target, not a runnable model. Whether 1.5B enters the thesis matrix is still the scope decision below.
+
 #### E.2 Why These Models?
 
 ##### 1. Qwen2.5-0.5B — Primary Experimental Model
@@ -603,6 +619,11 @@ For larger models, prioritize the main comparisons and resource measurements ove
 
 Adding Qwen2.5-1.5B and SmolLM-1.7B as formal thesis experiments constitutes a scope expansion. Obtain adviser approval before treating them as mandatory.
 
+**Decided 2026-12-13 (S02).** Qwen2.5-1.5B stays **out of the thesis matrix**: registered, buildable and
+geometry-complete, but no matrix runs. Any scaling claim is limited to one budget and one seed, and must
+state that the same whole-model percentage is a different block-level cut (20 % ⇒ 27.61 % of blocks at
+0.5B, 23.56 % at 1.5B). SmolLM-1.7B stays out of scope.
+
 
 ## IV. Methodological Constraints
 
@@ -696,14 +717,22 @@ counted total is 493,961,216 per token, of which the target attention and MLP bl
 
 The candidate database must provide a common basis for comparing compression configurations.
 
-Two possible ladder strategies remain under consideration:
+Two ladder strategies were considered:
 
 1. **Shared percentage ladder:** A common set of compression percentages, such as 5% increments.
 2. **Architecture-aware ladder:** Candidate levels determined by the structural characteristics and feasible dimensions of each module.
 
-The selected ladder must allow fair comparisons between OBS and SVD and must account for their actual MAC costs.
+**Resolved (F6, 2026-12-13):** an architecture-aware ladder whose *rule* is a shared percentage,
+realised on each geometry's 32-divisible width. MLP step `Δ = round32(0.10·I)` = 480 (0.5B) / 896
+(1.5B), seven steps, deepest rung = the largest multiple of Δ that keeps ≥ 30% of `intermediate`
+(3360 / 6272). Attention removes one query head per rung down to `min_kept_heads = kv_heads` (2 at
+both models). No remainder rung: every step is Δ, so a budget-neutral level swap stays neutral.
+`min_kept_channels` is derived as `I − deepest rung` (1504 / 2688), never declared independently.
+The 30% retention floor is a constraint on the search space, not a measured quality threshold.
+Both invariants are enforced by configuration validation (`src/evohybrid/config.py`).
 
-**TODO:** Finalize whether the shared 5% ladder is sufficiently granular or whether an architecture-aware ladder is necessary.
+The selected ladder allows fair comparisons between OBS and SVD because both operators are placed on
+the same rung indices with actual MAC costs recorded for every candidate.
 
 Regardless of the selected ladder, the total MAC budget must be based on actual model-level computational cost rather than nominal compression percentages.
 
@@ -731,10 +760,21 @@ $$\mathrm{MAC}(\mathbf{x}) \leq \mathrm{MAC}_{\mathrm{budget}}$$
 The search must:
 
 - Use an elitist $(1+\lambda)$ evolutionary strategy.
-- Support mutation of compression levels.
+- Support mutation of compression levels, within one block type (budget-neutral by construction) and across
+  the two block types (one rung up in one, one rung down in the other, with the band repair absorbing the
+  remainder).
 - Support independent operator mutation.
 - Preserve feasibility with respect to the MAC budget.
 - Evaluate candidate allocations using the search-fitness dataset.
+
+**Initial parent (approved 2026-12-13; E10).** The search starts from a uniformly random feasible
+allocation, drawn three times and keeping the lowest-fitness draw (`init: random`, `init_restarts: 3`).
+The proxy-steered start is withdrawn: at the 10 % budget it began at KL 2.865 against 0.626 for the
+random ×3 start and 0.567 for a fixed-rule start, i.e. initialisation dominated the result.
+
+The split of counted MACs between attention and MLP is a **searched quantity**, not a constant: the
+cross-type move changes it, and every run reports it (`per_type`, `init_per_type`,
+`attention_share_shift`).
 
 **No backpropagation or fine-tuning is performed inside the evolutionary search loop.**
 
@@ -843,7 +883,7 @@ The implementation should maintain separation between the following components:
 2. **Calibration module:** Collects input-activation statistics.
 3. **OBS implementation:** Generates structured pruning candidates.
 4. **Whitened SVD implementation:** Generates low-rank factorization candidates.
-5. **Database builder:** Stores candidate representations, MAC costs, and local errors.
+5. **Database builder:** Stores candidate representations, MAC costs, and (separately, as an in-sample diagnostic) local reconstruction errors.
 6. **Evolutionary search:** Selects candidate configurations under a shared MAC constraint.
 7. **Model reconstruction:** Builds the compressed model from selected candidates.
 8. **Evaluation module:** Measures quality, compression, and resource efficiency.
@@ -877,19 +917,24 @@ Where applicable, report results across at least three independent random seeds.
 
 The following decisions should be finalized before the experimental methodology is considered frozen.
 
+> **Maintained register:** `docs/vault/decisions/decision_matrix/` (revision 3, 2026-12-12) is the single
+> source of truth for every decision below and for the implementation-level decisions this table does not
+> list. Where the two disagree, the register records the disagreement explicitly; this table is the approval
+> surface, not the evidence base.
+
 | **Decision**                       | **Current Position**                                  | **Proposed Direction**                                                                                            | **Updated Status**          |
 | ---------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| Final MAC reduction targets        | Proposed 20%, 30%, 40%                                | Retain 20%, 30%, 40% as initial targets; verify feasibility using whole-model MAC accounting                      | Proposed                    |
+| Final MAC reduction targets        | Decided: 10%, 20%, 30% of whole-model counted MACs; 40% dropped (C69) | Keep 10%, 20%, 30%; feasibility verified with whole-model MAC accounting (envelopes 50.57% / 59.56%) | Decided (2026-12-13)        |
 | MAC accounting convention          | Locked: counted linear-projection MACs per token; `lm_head` included, attention score/value products and embedding lookup excluded | Whole-model counted MACs, 493,961,216 per token for Qwen2.5-0.5B; target blocks 72.44% of the total                          | Locked (2026-12-07)         |
-| Candidate compression ladder       | Shared 5% vs. architecture-aware                      | Architecture-aware ladder with actual MAC costs recorded for every candidate                                      | Direction selected          |
+| Candidate compression ladder       | Decided: architecture-aware, rule-derived (F6)         | Architecture-aware ladder with actual MAC costs recorded for every candidate; 10% step, seven steps, 30% retention floor, `min_kept_heads = kv_heads` | Decided (2026-12-13)        |
 | Number of evolutionary generations | To be determined experimentally                       | Determine through preliminary search experiments and convergence analysis                                         | Unresolved                  |
 | Population and offspring size      | To be determined experimentally                       | Determine through preliminary search experiments and computational feasibility                                    | Unresolved                  |
-| Search-fitness dataset size        | To be finalized                                       | Determine empirically through KL estimation stability and candidate-ranking consistency                           | Unresolved                  |
-| Covariance calibration sample size | To be finalized                                       | Determine empirically through covariance stability, numerical conditioning, and compression candidate consistency | Unresolved                  |
-| Final test context length          | To be finalized                                       | Initially investigate 2,048 tokens, subject to memory and evaluation feasibility                                  | Proposed                    |
-| Zero-shot benchmark subset         | Proposed five benchmarks; adviser confirmation        | Retain ARC-Easy, ARC-Challenge, PIQA, HellaSwag, and WinoGrande, subject to adviser confirmation                  | Adviser approval            |
+| Search-fitness dataset size | Decided: staged 8,192 → 32,768 → 65,536 tokens, 16 → 4 → 1 survivors, disjoint finalist block (D05, E14) | Flat 8,192 is the screening stage only: 6.1 measured 30.5 % of final-stage decisions differing and +0.0137 held-out KL for staging, at 3.77× wall clock | Decided (2026-12-13) |
+| Covariance calibration sample size | Decided: 256 × 512 = 131,072 tokens (D02) | 6.2: the 128→256 doubling halves the residual drift on 11 of 12 spaces at +4.5 s of collection; the 1 % Frobenius rule is withdrawn (D11) and the criterion is per-space error stability with the `L23.o_proj` exception named (D12) | Decided (2026-12-13) |
+| Final test context length | Decided: 2,048 tokens, whole test stream, 146 windows (V13, D07) | The 40 × 512 prefix was 6.8 % of the stream and understated PPL by 4–8 %; KL and PPL are computed on the same 298,862 tokens | Decided (2026-12-13) |
+| Zero-shot benchmark subset | Approved: ARC-Easy, ARC-Challenge, PIQA, HellaSwag, WinoGrande (MMLU optional) | Five tasks through `lm-evaluation-harness`, one prompt template for dense and compressed; execution deferred to after the freeze | Approved (2026-12-13) |
 | Number of random seeds             | At least three where applicable                       | Retain at least three independent seeds where computationally feasible                                            | Proposed                    |
-| Qwen2.5-1.5B inclusion             | Scaling extension                                     | Consider reduced comparative evaluation if hardware feasibility permits                                           | Adviser approval            |
+| Qwen2.5-1.5B inclusion | Decided: out of the thesis matrix (S02) | Registered, buildable and geometry-complete; a scaling claim only at one budget and one seed, stating that 20 % of the whole model is 27.61 % of blocks at 0.5B and 23.56 % at 1.5B | Decided (2026-12-13) |
 | SmolLM-1.7B inclusion              | Architecture generalization extension                 | Consider reduced evaluation to investigate cross-architecture applicability                                       | Adviser approval            |
 | Runtime evaluation protocol        | Prefill and decode measurements                       | Measure prefill latency, decode latency, and tokens per second under controlled conditions                        | Proposed (Adviser approval) |
 | Additional ablations               | Based on feasibility and experimental findings        | Prioritize essential methodological ablations; select supplementary ablations based on feasibility                | Unresolved                  |

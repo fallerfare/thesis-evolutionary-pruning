@@ -1,0 +1,151 @@
+{
+  "identity_checks": {
+    "same_init_chromosome": true,
+    "init_chromosome_key": "05000000020003000100030007000100040006000900000007000800040001000900000005000800070000000700030001000300050006000a000500020001000a000800080003000a0001000700040004000000040001000500010007000100010001020102020202020200010201010100020101000101010102020101010201010201010202010100010102020101",
+    "same_db_build_hash": true,
+    "same_target": true,
+    "same_seed": true,
+    "same_lambda": true,
+    "same_generations": true,
+    "same_search_hash": true,
+    "block_b_disjoint_from_a": true,
+    "test_windows_first": [
+      0,
+      1,
+      2
+    ]
+  },
+  "arms": {
+    "flat": {
+      "arm": "flat",
+      "whole_model_realized": 0.2043245111778168,
+      "target_block_realized": 0.28205950950091574,
+      "whole_model_cost": 393032832,
+      "operator_mix": {
+        "dense": 7,
+        "prune": 25,
+        "svd": 16
+      },
+      "test_kl": 1.1849006906647506,
+      "test_perplexity": 49.60699327820649,
+      "dense_perplexity": 16.52923323447691,
+      "test_tokens": 20440,
+      "finalist_fitness_by_stage": {
+        "screen": 1.1681877374649048,
+        "mid": 1.236290579661727,
+        "finalist": 1.0824579009786248
+      },
+      "search_s": 110.13696122169495,
+      "eval_median_s": 7.130415100000391,
+      "n_unique_evals": 20,
+      "n_evals_per_stage": [
+        9,
+        8,
+        3
+      ],
+      "stage_eval_seconds": {
+        "screen": {
+          "n_calls": 12,
+          "median_s": 1.0060206999987713
+        },
+        "mid": {
+          "n_calls": 8,
+          "median_s": 7.204916300001059
+        },
+        "finalist": {
+          "n_calls": 3,
+          "median_s": 14.284355699997832
+        }
+      },
+      "generations_run": 2,
+      "history_len": 3,
+      "history_first": 1.2823795536532998,
+      "history_last": 1.0824579009786248,
+      "convergence_90pct_gen": 2,
+      "peak_memory": {
+        "peak_working_set_gb": 9.707115173339844,
+        "peak_vram_alloc_gb": 5.29656457901001,
+        "peak_vram_reserved_gb": 5.6171875
+      }
+    },
+    "staged": {
+      "arm": "staged",
+      "whole_model_realized": 0.2043245111778168,
+      "target_block_realized": 0.28205950950091574,
+      "whole_model_cost": 393032832,
+      "operator_mix": {
+        "dense": 7,
+        "prune": 25,
+        "svd": 16
+      },
+      "test_kl": 1.1849006906647506,
+      "test_perplexity": 49.60699327820649,
+      "dense_perplexity": 16.52923323447691,
+      "test_tokens": 20440,
+      "finalist_fitness_by_stage": {
+        "screen": 1.1681877374649048,
+        "mid": 1.236290579661727,
+        "finalist": 1.0824579009786248
+      },
+      "search_s": 110.13696122169495,
+      "eval_median_s": 7.130415100000391,
+      "n_unique_evals": 20,
+      "n_evals_per_stage": [
+        9,
+        8,
+        3
+      ],
+      "stage_eval_seconds": {
+        "screen": {
+          "n_calls": 12,
+          "median_s": 1.0060206999987713
+        },
+        "mid": {
+          "n_calls": 8,
+          "median_s": 7.204916300001059
+        },
+        "finalist": {
+          "n_calls": 3,
+          "median_s": 14.284355699997832
+        }
+      },
+      "generations_run": 2,
+      "history_len": 3,
+      "history_first": 1.2823795536532998,
+      "history_last": 1.0824579009786248,
+      "convergence_90pct_gen": 2,
+      "peak_memory": {
+        "peak_working_set_gb": 9.707115173339844,
+        "peak_vram_alloc_gb": 5.29656457901001,
+        "peak_vram_reserved_gb": 5.6171875
+      }
+    }
+  },
+  "blocks_differing": [],
+  "n_blocks_differing": 0,
+  "n_blocks": 48,
+  "joint_operator_mix_flat": {
+    "dense": 7,
+    "prune": 25,
+    "svd": 16
+  },
+  "joint_operator_mix_staged": {
+    "dense": 7,
+    "prune": 25,
+    "svd": 16
+  },
+  "delta_test_kl_flat_minus_staged": 0.0,
+  "stage_statistics": {
+    "generations_recorded": 2,
+    "generations_with_screen_reference": 2,
+    "accept_rate_final_stage": 1.0,
+    "accepted_but_screen_would_reject": 0,
+    "rejected_but_screen_would_accept": 0,
+    "decisions_that_differ_from_8k": 0,
+    "fraction_decisions_differs_from_8k": 0.0,
+    "stage1_winner_lost_at_higher_fidelity": 0,
+    "fraction_stage1_winner_lost": 0.0,
+    "mean_finalist_minus_parent": 0.0,
+    "median_abs_finalist_minus_parent": 0.0
+  }
+}

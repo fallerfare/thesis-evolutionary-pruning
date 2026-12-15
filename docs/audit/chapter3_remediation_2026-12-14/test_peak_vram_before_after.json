@@ -1,0 +1,28 @@
+{
+  "experiment": "test-stage peak VRAM before and after the KL-chunk / early-free fix",
+  "date": "2026-12-14",
+  "config": "configs/qwen05_probe.json",
+  "database": "outputs/databases/qwen05_probe_v4",
+  "protocol": "146 windows x 2048 tokens, batch_size 1, allocation = best of f61_staged_retimed_t020_s0.json",
+  "before": {
+    "peak_vram_alloc_gb": 9.30214262008667,
+    "peak_vram_reserved_gb": 10.37109375,
+    "seconds": 122.7,
+    "note": "float32 logits of both models plus both full log-softmax tensors and the elementwise KL temporary alive at once"
+  },
+  "after": {
+    "peak_vram_alloc_gb": 5.8247599601745605,
+    "peak_vram_reserved_gb": 6.310546875,
+    "seconds": 50.4,
+    "note": "dense logits freed before the compressed forward; KL summed over 256-position chunks"
+  },
+  "metrics_unchanged": {
+    "kl_before": 0.3507714781502154,
+    "kl_after": 0.3507714809966044,
+    "ppl": 18.074945310486964,
+    "dense_ppl": 13.076255521474769,
+    "n_tokens": 298862,
+    "abs_kl_difference": 2.8e-09
+  },
+  "interpretation": "The 9.30 GB peak recorded in f61_staged_retimed_t020_s0.json was produced by the test stage before this fix; current code peaks at 5.82 GB on the same protocol, inside the 8 GB constraint."
+}

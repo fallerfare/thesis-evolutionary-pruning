@@ -16,6 +16,10 @@ adversarial panelist. Nothing below assumes the current methodology is correct b
 Two conventions in this document: **(i)** *measured* means I ran it; **(ii)** a claim attributed to a paper
 was checked against the PDF text. Where I could not verify page/equation numbers I say so instead of guessing.
 
+**Remediation tracker.** §K records which Stage I items have landed in the code base since this audit, with
+re-runnable evidence, and which are deliberately deferred to the writing pass. §I Stage 1 carries a status
+column as well. Numbers in §K.2 supersede the Appendix's S2 table.
+
 ---
 
 ## A. Executive audit report
@@ -363,6 +367,15 @@ zeroing the corresponding `o` columns. The 13 real-checkpoint tests (skipped by 
 - 40% budget: the ladder envelope is `max_whole_reduction = 0.5433` (*measured* from the manifest), so 40% is
   reachable — but only with attention ≥ 6 heads removed *and* MLP ≥ 1920 channels on average. The band repair
   must be checked at 40% explicitly.
+  **Correction (2026-12-13, F6):** `max_whole_reduction` is a fraction of the **whole model** (saved /
+  `whole_model`), not of the target blocks — do not compare it with `target_block_reduction`, which is the
+  larger block-level requirement implied by a whole-model target. In consistent units: the old ladder's
+  ceiling was 54.33 % whole-model and the seven-step ladder's is 50.57 % (0.5B) / 59.56 % (1.5B); a 40 %
+  whole-model target needs 55.22 % block reduction at 0.5B, and the maxed seven-step ladder already yields
+  43.88 % whole-model with attention untouched. **40 % is therefore reachable, not infeasible** — the reason
+  it was dropped (C69) is that at 0.5B it consumes ~86 % of the MLP ladder depth and pins attention at its
+  floor, leaving the allocation space the thesis measures almost no freedom. The band-repair check at 55.22 %
+  is consequently not run.
 - Raising the fitness sample to 64K tokens multiplies eval time by ~3.6–8× (prefill-dominated), i.e.
   ~3–7 s/eval and ~3–7 h per 200-generation run, ~100–180 h for the grid. **That is the real feasibility
   question, and it is answerable now**: measure one 64K-token eval before committing.
@@ -564,15 +577,17 @@ Format: **Q** (as a panelist would ask) → *why they ask* → **strongest avail
 
 ### Stage 1 — before the proposal defence (blocking; ~2–3 days)
 
-| # | Task | Depends on | Output |
-| --- | --- | --- | --- |
-| 1.1 | **Fix C1**: add `mlp_input` covariance (hook `gate_proj`), use for `gate`/`up` SVD **and** proxy; rebuild the probe DB | — | New `build_hash`; assert `tr H_mlp` ≈ 368 for L00 |
-| 1.2 | **Fix H1**: define the local proxy as the block-output error only; store `proxy_error_block` alongside the old value | 1.1 | Corrected `error_table()` |
-| 1.3 | Add the two missing tests (covariance-space identity; proxy vs executed block error) | 1.1 | Red test on the old DB, green on the new |
-| 1.4 | Re-run the operator-only ladder sweep (attention / MLP × prune / SVD × rungs 1,2,4) → the effect-size table in §F.3 | 1.1 | One CSV; becomes Table 4.x |
-| 1.5 | **Withdraw** the 20-generation probe and every prune-vs-SVD sentence in HANDOFF/Ch. 2–3 | 1.4 | Corrected prose |
-| 1.6 | Decide the initialisation rule (H3): random feasible init, or ≥3 inits per seed | — | `search.uniform_operator_rule` replaced by `init: {random, proxy, fixed}` |
-| 1.7 | Resolve the budget string 10/20/30 vs 20/30/40 in Ch. 1, Ch. 3 and CONTRACT | — | One string everywhere |
+Status column added 2026-12-12; details and evidence in §K.
+
+| # | Task | Depends on | Output | Status |
+| --- | --- | --- | --- | --- |
+| 1.1 | **Fix C1**: add `mlp_input` covariance (hook `gate_proj`), use for `gate`/`up` SVD **and** proxy; rebuild the probe DB | — | New `build_hash`; assert `tr H_mlp` ≈ 368 for L00 | **Done** — code in `4ce5dac`, probe DB rebuilt (`build_hash 5f62dc21…`) |
+| 1.2 | **Fix H1**: define the local proxy as the block-output error only; store `proxy_error_block` alongside the old value | 1.1 | Corrected `error_table()` | **Done** — executed block-output error for all 960 candidates (`a44b76e`) |
+| 1.3 | Add the two missing tests (covariance-space identity; proxy vs executed block error) | 1.1 | Red test on the old DB, green on the new | **Done** — `test_covariance_space.py`, `test_block_error_proxy.py` |
+| 1.4 | Re-run the operator-only ladder sweep (attention / MLP × prune / SVD × rungs 1,2,4) → the effect-size table in §F.3 | 1.1 | One CSV; becomes Table 4.x | **Done** — `outputs/results/operator_ladder_sweep.csv`; §K.2 |
+| 1.5 | **Withdraw** the 20-generation probe and every prune-vs-SVD sentence in HANDOFF/Ch. 2–3 | 1.4 | Corrected prose | **Deferred** to the writing pass (deliberate: code-only pass) |
+| 1.6 | Decide the initialisation rule (H3): random feasible init, or ≥3 inits per seed | — | `search.uniform_operator_rule` replaced by `init: {random, proxy, fixed}` | **Done in code, decided**: `search.init` + `search.init_restarts`; configs set to `random`, 3 restarts. Adviser-gated (M08) |
+| 1.7 | Resolve the budget string 10/20/30 vs 20/30/40 in Ch. 1, Ch. 3 and CONTRACT | — | One string everywhere | **Deferred** to the writing pass |
 
 ### Stage 2 — before methodology freeze (~1 week)
 
@@ -633,6 +648,111 @@ contract's frozen items.
 
 ---
 
+## K. Remediation status — Stage I (living tracker)
+
+**Last updated:** 2026-12-12 · **Branch:** `1.5b` · **Scope of this pass: code base only.** Paper and HANDOFF
+prose (tasks 1.5, 1.7) is queued for the writing pass and is *not* claimed as done. Append an entry here
+whenever a task moves; do not delete the withdrawn numbers, mark them.
+
+### K.1 What landed
+
+| # | Change | Where | Evidence it can be re-run |
+| --- | --- | --- | --- |
+| 1.1 | `mlp_input` covariance space: `post_attention_layernorm` output, used for `gate`/`up` whitening and for their proxy | `adapters/qwen.py:195-272`, `database.py:233` | `tests/test_covariance_space.py` (4 tests; the slow one compares the collected Gram against a `post_attention_layernorm` hook and asserts `tr H_mlp / tr H_att > 5`) |
+| 1.2 | `proxy_error_block`: executed block-output error `‖y_cand − y_dense‖_F / ‖y_dense‖_F` on `diag`, one block at a time, through the real HF forward; stored in `block_errors.json` (derived data, not in `build_hash`) | `database.py:measure_block_errors`, `adapters/base.py` | `python -m evohybrid.database annotate --config … --db …`; `python -m evohybrid.database info --db …` prints both tables |
+| 1.2 | The operator prior (`_best_op`, used by the uniform proxy arm and the `proxy` init) reads `proxy_error_block` when it exists and falls back to the analytic proxy otherwise | `algorithm.py:_best_op` | `tests/test_block_error_proxy.py::test_best_op_*` |
+| 1.3 | Two test classes: covariance-space identity, and stored-vs-fresh-forward agreement for the block error | `tests/test_covariance_space.py`, `tests/test_block_error_proxy.py` | `pytest tests -q` (64 pass) and `EVOHYBRID_SLOW=1 pytest tests -q` |
+| 1.4 | Ladder sweep rewritten to emit a CSV and the attention prize per rung | `docs/audit/probes/probe_2_operator_ladder.py` | `outputs/results/operator_ladder_sweep.csv` |
+| 1.6 | `search.init` ∈ {`uniform`, `proxy`, `fixed`, `random`} and `search.init_restarts`; random feasible starts use the same band repair; `init_restarts > 1` keeps the best start on fitness | `algorithm.py:random_allocation/init_chromosome/start_chromosome`, `config.py` | `tests/test_block_error_proxy.py::test_random_init_*`, `test_init_restarts_*` |
+
+**Database rebuilt** (task 1.1's last step): `outputs/databases/qwen05_probe_v2`, `build_hash 5f62dc21…`,
+3.951 GB written, 988 s build + 285 s block-error measurement on the RTX 4060. All 960 non-dense candidates
+carry `proxy_error_block`. The old database (`build_hash 9a4d0c9e…`) is gone; every number measured against it
+is withdrawn.
+
+**Initialisation decision (H3, task 1.6).** The configs now say `search.init: "random"`,
+`search.init_restarts: 3`: the search starts from a uniform random feasible allocation, drawn three times,
+keeping the lowest-fitness draw. This removes the local proxy from the start of the search entirely (the audit's
+measurement was 2.865 vs 0.567 starting KL). It is **adviser-gated** — M08 flags "initialisation" as frozen —
+and it changes `search_hash`, so it must be declared in Ch. 3. Reverting is a two-key config change back to
+`"init": "uniform"`. *Measured* start on the rebuilt database, 10% target, 32×256 fitness:
+`random x3 -> 0.62568` (`outputs/results/init_random_smoke.json`, 2 generations only — a wiring check, not a
+result). The old proxy start on the broken database was 2.865.
+
+### K.2 Operator ladder after C1 — replaces the Appendix's S2
+
+All 24 layers of one block type at one rung, one operator; KL to the dense model on `test` windows
+`[0:8] × 256` = 2,048 tokens (the audit's S2 protocol, so the two tables are directly comparable).
+`build_hash 5f62dc21…`; source `outputs/results/operator_ladder_sweep.csv` (regenerate with
+`probe_2_operator_ladder.py`; `outputs/` is gitignored, so the CSV is an artefact of the run, not a
+tracked file).
+
+| scope | operator | rung | KL | whole-model realised | target-block realised |
+| --- | --- | --- | --- | --- | --- |
+| attention | prune | 1 | 0.01080 | 0.56% | 0.77% |
+| attention | svd | 1 | **0.01065** | 0.56% | 0.77% |
+| attention | prune | 2 | 0.02105 | 1.11% | 1.54% |
+| attention | svd | 2 | **0.01433** | 1.11% | 1.54% |
+| attention | prune | 4 | 0.40925 | 2.23% | 3.08% |
+| attention | svd | 4 | **0.02511** | 2.23% | 3.08% |
+| mlp | prune | 1 | **0.15713** | 6.27% | 8.65% |
+| mlp | svd | 1 | 0.62117 | 6.27% | 8.65% |
+| mlp | prune | 2 | **0.34480** | 12.54% | 17.31% |
+| mlp | svd | 2 | 0.93102 | 12.56% | 17.34% |
+| mlp | prune | 4 | **0.75154** | 25.08% | 34.62% |
+| mlp | svd | 4 | 1.85359 | 25.07% | 34.61% |
+| all | prune | 2 | **0.35634** | 13.65% | 18.85% |
+| all | svd | 2 | 0.91913 | 13.68% | 18.88% |
+
+Executed block-output error, mean over the 24 blocks of each type, `diag` 8,192 tokens (from
+`database info`):
+
+| block type | operator | rung 1 | rung 2 | rung 4 |
+| --- | --- | --- | --- | --- |
+| attention | prune | **0.0698** | **0.1098** | 0.1820 |
+| attention | svd | 0.1004 | 0.1150 | **0.1501** |
+| mlp | prune | **0.1502** | **0.2207** | **0.3314** |
+| mlp | svd | 0.2334 | 0.2964 | 0.4174 |
+
+### K.3 What this changes in the audit's verdicts
+
+1. **C1 is closed in the artefacts, not just the code.** The audit's counterfactual (S5: all 24 MLP blocks at
+   rung 1, correct covariance, predicted KL **0.622**) is reproduced at **0.62117**. The all-SVD arm moves from
+   KL 2.54 to **0.919** at rung 2; the 327 / 298,139 perplexity figures are dead and must never be quoted.
+2. **H1 is confirmed and quantified.** At attention rung 1 the analytic proxy ranks SVD 5.5× better than prune
+   (0.0061 vs 0.0334) while the executed block-output error ranks **prune 30% better** (0.070 vs 0.100). The
+   "proxy prefers SVD" observation in HANDOFF is a property of the proxy, not of the operators, and the prior
+   now reads the executed number.
+3. **The effect-size profile in §F.3 survives.** Attention prune-vs-SVD prize: 0.0002 at rung 1, 0.0067 at rung 2,
+   0.384 at rung 4 (audit: 0.0072 and 0.388 — attention was never affected by C1). The 10% budget remains a
+   null-result regime by construction; the signal lives at 30–40%.
+4. **The one-sidedness has flipped, and that is the thesis-relevant fact.** Pruning now wins *every* MLP rung and
+   every attention rung ≥ 2 on KL, and wins every rung on the executed block error. "Pruning dominates" is a
+   live, honest outcome (AGENTS.md accepts it) — but it is now measured with a working SVD arm.
+5. **H2 is untouched.** SVD here is still SVD-LLM (W) without the singular-value repair; the 0.62 vs 0.16 MLP gap
+   at rung 1 is exactly the kind of gap SVD-Surgeon claims to close. Task 2.5 remains the decision point.
+
+### K.4 Still open in Stage I
+
+- **1.5** (withdraw the 20-generation probe and every prune-vs-SVD sentence) and **1.7** (one budget string in
+  Ch. 1/3 and CONTRACT): both are prose. Ch. 2–3 and `HANDOFF.md` still contain the withdrawn claims
+  (`the local proxy ranking is a poor global prior`, "prune dominates", PPL 327). They must be corrected in the
+  writing pass **before** the proposal defence; nothing in them is safe to quote today.
+- **Adviser sign-off** is needed for two items in this pass: `search.init`/`init_restarts` (M08) and, if the
+  stock-forward question stays open, the attention forward path (unchanged by this pass).
+- The executed error is measured with one block compressed at a time (dense prefix). It is a *local* diagnostic;
+  it says nothing about interaction between blocks, and it is not a substitute for the model-level KL used as
+  fitness.
+- **Known flake, now diagnosed (not a code defect):** `tests/test_attention_d1.py::test_uneven_pruned_equivalence`
+  failed for 3 of 5 parametrisations on one full slow run and passed 80/80 twice after. Cause: the input ids
+  were drawn unseeded *and* the `atol=1e-5` bound on final logits sits below the bf16 noise floor of a 23-layer
+  cascade (a 1-ulp layer-0 block change becomes 0.24–1.09 in the logits). The head-removal identity itself is
+  exact — bitwise in float64. Fixed in a separate test-only change: seeded inputs, and the assertion moved to
+  the layer-0 block output (≤ 1e-3, measured floor 6.1e-5, smallest structural signal 4.9e-2). Full evidence,
+  including negative controls, in `docs/audit/d1_tolerance_investigation_2026-12-12.md`.
+
+---
+
 ## Appendix — executed probes (reproducible)
 
 All runs used `.venv/Scripts/python.exe` (torch 2.15.0+cu132, transformers 5.23.0), the real
@@ -657,7 +777,9 @@ RESULT: PASS
 
 **S1. MAC arithmetic** (`execute_code`) — reproduced every constant in `contract.py` and every target conversion.
 
-**S2. Operator ladder sweep** (all 24 layers of one type at one rung, 8×256 test tokens, KL vs dense):
+**S2. Operator ladder sweep — *superseded 2026-12-12*.** These numbers were measured on the database with the
+`gate`/`up` covariance bug (`build_hash 9a4d0c9e…`); every MLP-SVD row and the all-SVD row are artefacts of C1
+and must not be quoted. Kept as the record of what the bug did. The re-measured table is §K.2.
 ```
 attention svd    rung 1   KL 0.01061      attention prune  rung 1   KL 0.01095
 attention svd    rung 2   KL 0.01414      attention prune  rung 2   KL 0.02129

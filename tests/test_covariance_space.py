@@ -26,6 +26,12 @@ def _rng(seed: int) -> torch.Generator:
     return torch.Generator().manual_seed(seed)
 
 
+def _dims(hidden: int, inter: int, q_heads: int = 2, head_dim: int | None = None):
+    return contract.ModelDims(hidden=hidden, intermediate=inter, vocab=32, layers=2,
+                              q_heads=q_heads, kv_heads=1,
+                              head_dim=head_dim or hidden // q_heads)
+
+
 def _mlp_layer(hidden: int, inter: int, seed: int):
     g = _rng(seed)
     return SimpleNamespace(mlp=SimpleNamespace(
@@ -50,9 +56,10 @@ def _attention_layer(width: int, seed: int):
 
 def test_mlp_svd_factors_use_mlp_input_covariance():
     hidden, inter, damp = 32, 64, 0.01
+    dims = _dims(hidden, inter)
     layer = _mlp_layer(hidden, inter, seed=0)
     block = BlockSpec("L00.mlp", "mlp", ("gate_proj", "up_proj", "down_proj"),
-                      contract.MLP_BLOCK, layer=0)
+                      dims.mlp_block, layer=0)
 
     # Two distinct 896-wide-scale spaces, as measured on the real model.
     H_mlp = _spd(hidden, 368.0 / 896, seed=0)
@@ -60,8 +67,8 @@ def test_mlp_svd_factors_use_mlp_input_covariance():
     H_int = _spd(inter, 1.0, seed=2)
     cov = {"L00.mlp_input": H_mlp, "L00.layer_input": H_att, "L00.intermediate": H_int}
 
-    cfg = SimpleNamespace(mlp_rungs=[0, 32], svd_ranks=lambda kind: [32, 16])
-    entries, tensors = build_mlp_block(block, layer, cov, cov, cfg, torch.float32, damp)
+    cfg = SimpleNamespace(mlp_rungs=[0, 32], svd_ranks=lambda kind, dims=None: [32, 16])
+    entries, tensors = build_mlp_block(block, layer, cov, cfg, torch.float32, damp, dims)
 
     rmax = 32
     for name in ("gate_proj", "up_proj"):
@@ -81,47 +88,53 @@ def test_mlp_svd_factors_use_mlp_input_covariance():
     A, B = whitened_svd_factors(W, damped_hessian(H_int, damp))
     assert torch.allclose(tensors["svd.down_proj.A"].float(), A[:, :rmax].float(), atol=1e-5)
 
-    # The stored SVD proxy error must be the discarded energy in the true space.
-    rung1 = next(e for e in entries if e.operator == "svd" and e.rung == 1)
-    errs = []
+    # Whitened-SVD error must equal the discarded singular energy in the true
+    # space.  The stored per-matrix error field was retired on 2026-12-13 along
+    # with the analytic proxy; the identity is checked directly against the
+    # stored factors, which is what the contract test has always been about.
     for name in ("gate_proj", "up_proj", "down_proj"):
-        W = getattr(layer.mlp, name).weight.detach().float()
-        H_d = (H_mlp if name != "down_proj" else H_int).float()
-        A, B = tensors[f"svd.{name}.A"].float(), tensors[f"svd.{name}.B"].float()
-        errs.append(((W - A[:, :16] @ B[:16]) @ H_d * (W - A[:, :16] @ B[:16])).sum()
-                    / ((W @ H_d) * W).sum())
-    expected = float(sum(e * contract.MLP_BLOCK / 3 for e in errs) / contract.MLP_BLOCK)
-    assert rung1.proxy_error == pytest.approx(expected, rel=1e-4)
+        W = getattr(layer.mlp, name).weight.detach().double()
+        Hd = damped_hessian(H_mlp if name != "down_proj" else H_int, damp).double()
+        L = torch.linalg.cholesky(((Hd + Hd.t()) * 0.5))
+        sigma = torch.linalg.svdvals(W @ L)
+        discarded = float(sigma[16:].pow(2).sum() / sigma.pow(2).sum())
+        A = tensors[f"svd.{name}.A"].double()
+        B = tensors[f"svd.{name}.B"].double()
+        residual = (W - A[:, :16] @ B[:16]) @ L
+        observed = float(residual.pow(2).sum() / (W @ L).pow(2).sum())
+        assert observed == pytest.approx(discarded, rel=1e-4, abs=1e-9), name
 
 
 def test_mlp_builder_rejects_missing_mlp_input_covariance():
     """A covariance dict without ``mlp_input`` must not fall back to ``layer_input``."""
     hidden, inter = 32, 64
+    dims = _dims(hidden, inter)
     layer = _mlp_layer(hidden, inter, seed=0)
     block = BlockSpec("L00.mlp", "mlp", ("gate_proj", "up_proj", "down_proj"),
-                      contract.MLP_BLOCK, layer=0)
+                      dims.mlp_block, layer=0)
     cov = {"L00.layer_input": _spd(hidden, 1.0, 0), "L00.intermediate": _spd(inter, 1.0, 1)}
-    cfg = SimpleNamespace(mlp_rungs=[0, 32], svd_ranks=lambda kind: [32, 16])
+    cfg = SimpleNamespace(mlp_rungs=[0, 32], svd_ranks=lambda kind, dims=None: [32, 16])
     with pytest.raises(KeyError):
-        build_mlp_block(block, layer, cov, cov, cfg, torch.float32, 0.01)
+        build_mlp_block(block, layer, cov, cfg, torch.float32, 0.01, dims)
 
 
 def test_attention_block_ignores_mlp_input_covariance():
     """Changing ``mlp_input`` must not move a single attention candidate."""
     width = 64
+    dims = _dims(width, 64, q_heads=2, head_dim=32)
     layer = _attention_layer(width, seed=0)
     block = BlockSpec("L00.attention", "attention", ("q_proj", "o_proj"),
-                      contract.ATTENTION_BLOCK, layer=0)
+                      dims.attention_block, layer=0)
     H_lin, H_o, H_mlp = _spd(width, 1.0, 0), _spd(width, 2.0, 1), _spd(width, 3.0, 2)
     base = {"L00.layer_input": H_lin, "L00.o_input": H_o}
-    cfg = SimpleNamespace(attention_rungs=[0], svd_ranks=lambda kind: [0, 16])
+    cfg = SimpleNamespace(attention_rungs=[0], svd_ranks=lambda kind, dims=None: [0, 16])
 
-    e1, t1 = build_attention_block(block, layer, {**base, "L00.mlp_input": H_mlp}, base,
-                                   cfg, torch.float32, 0.01)
+    e1, t1 = build_attention_block(block, layer, {**base, "L00.mlp_input": H_mlp},
+                                   cfg, torch.float32, 0.01, dims)
     e2, t2 = build_attention_block(block, layer, {**base, "L00.mlp_input": _spd(width, 4.0, 9)},
-                                   base, cfg, torch.float32, 0.01)
-    assert [(e.operator, e.rung, e.proxy_error) for e in e1] == \
-           [(e.operator, e.rung, e.proxy_error) for e in e2]
+                                   cfg, torch.float32, 0.01, dims)
+    assert [(e.operator, e.rung, e.actual_macs) for e in e1] == \
+           [(e.operator, e.rung, e.actual_macs) for e in e2]
     for k in t1:
         assert torch.equal(t1[k], t2[k])
 
