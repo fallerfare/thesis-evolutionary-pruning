@@ -78,14 +78,14 @@ recorded in `docs/audit/methodology/methodology_audit_2026-12-10.md` §B and `do
 
 ## 6. Misuse register (claims the sources do **not** support)
 
-| Claim | Source it cites | What the source actually says | Action |
-|---|---|---|---|
-| "≈30 % is the practical SVD limit" | ASVD | "can compress a network by 10%-30%" — a demonstrated range | R15: withdraw |
-| "OBS is second-order in the model loss" | Hassibi & Stork | OBS is second-order at a loss minimum with the full Hessian; our use is second-order in a *layer-wise reconstruction* proxy | R13: requalify every time |
-| "EvoPress guarantees convergence for our search" | EvoPress Thm 3.1 | proven for **linear** fitness and uniform level steps | E01: cite the theorem only as a statement about the family it covers |
-| "DarwinLM evaluates on WikiText-2" | — | DarwinLM uses FineWeb-Edu (40 × 4,096); no WikiText-2 anywhere | do not attribute our protocol to it |
-| "ASVD/SVD-LLM report PPL at 512 tokens" | — | context not reported / 2,048; our 512 number is not comparable | V16 |
-| "The field uses 512-token calibration windows" | — | the field uses the model maximum; 512 is our cost choice | D13 |
+| Claim                                            | Source it cites  | What the source actually says                                                                                               | Action                                                               |
+| ------------------------------------------------ | ---------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| "≈30 % is the practical SVD limit"               | ASVD             | "can compress a network by 10%-30%" — a demonstrated range                                                                  | R15: withdraw                                                        |
+| "OBS is second-order in the model loss"          | Hassibi & Stork  | OBS is second-order at a loss minimum with the full Hessian; our use is second-order in a *layer-wise reconstruction* proxy | R13: requalify every time                                            |
+| "EvoPress guarantees convergence for our search" | EvoPress Thm 3.1 | proven for **linear** fitness and uniform level steps                                                                       | E01: cite the theorem only as a statement about the family it covers |
+| "DarwinLM evaluates on WikiText-2"               | —                | DarwinLM uses FineWeb-Edu (40 × 4,096); no WikiText-2 anywhere                                                              | do not attribute our protocol to it                                  |
+| "ASVD/SVD-LLM report PPL at 512 tokens"          | —                | context not reported / 2,048; our 512 number is not comparable                                                              | V16                                                                  |
+| "The field uses 512-token calibration windows"   | —                | the field uses the model maximum; 512 is our cost choice                                                                    | D13                                                                  |
 
 ## 7. Local corpus, by role
 
