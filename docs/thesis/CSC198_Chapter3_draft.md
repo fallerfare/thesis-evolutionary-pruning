@@ -58,7 +58,7 @@ Because both operators only remove or factorize weight matrices, and because bia
 
 ### 3.2.3 Budgets
 
-Budgets are stated as reductions of whole-model counted MACs: **10%, 20%, and 30%**. These budgets lie inside the range over which training-free low-rank compression has been demonstrated (10–30% in Yuan et al., 2023; 20% and above in Wang et al., 2024) and over which evolutionary structured pruning has been evaluated (Tang et al., 2025); they are a coverage choice, not a claimed limit of either operator. Budgets stop at 30% because on the 0.5B model a deeper target would consume most of the MLP ladder's depth and pin the attention blocks near their floor, leaving the search almost no allocation freedom: the study would then demonstrate the extent of the ladder rather than the allocation it is built to compare.
+Budgets are stated as reductions of whole-model counted MACs: 10%, 20%, and 30%. These targets were selected to evaluate the proposed method across increasing compression levels, consistent with the ranges examined in prior work on training-free low-rank compression (Yuan et al., 2023; Wang et al., 2024) and evolutionary structured pruning (Tang et al., 2025). The 30% upper bound defines the experimental scope of this study and does not represent a compression limit of the proposed method.
 
 The language-model head is included in the whole-model count but is never compressed, so a whole-model target *R* requires a larger reduction inside the searchable blocks. With *M* the dense whole-model count, *L* the head count, and *B* the dense block total, the target ceiling and the implied block reduction are given by Equation 3.2, and Table 3.3 gives both conversions for each registered geometry.
 
@@ -74,9 +74,11 @@ $$ M_{\max} = \lfloor (1-R)\,M \rfloor, \qquad \rho_{\mathrm{blocks}} = 1 - (M_{
 
 Because the head is a larger share of the 0.5B model, the same whole-model target is a harsher block-level cut on 0.5B than on 1.5B. Every comparison across the two geometries states both numbers, and no result is described as "the same budget" across models without this qualification.
 
-A candidate allocation is **feasible** when its realized whole-model count lies in the band of Equation 3.3 — at most the ceiling and at most *δM* below it — with the band width *δ* set to 0.5 percentage points of the dense whole-model count. The upper bound enforces the budget: no allocation may count more MACs than the ceiling, so no condition can win on quality by compressing less than its target. The lower bound caps over-compression at *δM*, so every arm is evaluated at the counted cost its label claims. The band is a design choice of this study and a feasibility envelope only: Section 3.6.3 governs comparability, which is a separate and tighter requirement. Feasibility is always evaluated on the actual MACs recorded for each stored candidate, never on nominal levels.
+A candidate allocation is **feasible** when its realized whole-model count lies in the band of Equation 3.3 – at most the ceiling and at most  *δ* · *M* below it – with the band width *δ* set to 0.5 percentage points of the dense whole-model count. The upper bound enforces the budget: no allocation may count more MACs than the ceiling, so no condition can win on quality by compressing less than its target. The lower bound caps overcompression at *δ* · *M*, so every arm is evaluated at the counted cost its label claims. The band is a design choice of this study and a feasibility envelope only: Section 3.6.3 governs comparability, which is a separate and tighter requirement. Feasibility is always evaluated on the actual MACs recorded for each stored candidate, never on nominal levels.
 
 $$ M_{\max} - \delta M \;\le\; L + \sum_i M_i(g_i) \;\le\; M_{\max} \qquad (3.3) $$
+
+The width *δ* is fixed by what the chromosome has to be able to express, not by a quality criterion. A repair stops at the first legal single-block move, so it leaves an allocation at most one MLP rung below the ceiling, 0.2612 percentage points on the 0.5B model, and a cross-type mutation – the only mutation that moves counted MACs between attention and MLP, and therefore the only one that can change the attention/MLP split the search reports – shifts the whole-model count by 0.2380 percentage points, one MLP rung less one query head. A band narrower than 0.2612 + 0.2380 = 0.4992 percentage points cannot hold that pair: measured from the repaired uniform start, the cross-type draw survives every attempt at *δ* = 0.49 percentage points and about 46% of them at 0.48 on the 0.5B model at the 20% budget. In the other direction the band must stay below the spacing of the uniform staircase, 0.5572 percentage points, because one shared fraction moves every attention block together, so two different uniform levels would both be admissible in a wider band. The widths that keep the mutation alive and still identify a single uniform level are therefore 0.499 < *δ* < 0.557 percentage points, and *δ* = 0.5 percentage points is used throughout; the same figure is the granularity at which a realized level is reported as off target in this literature (Sieberling et al., 2024, mark sparsity more than 0.5 percentage points below nominal). The price of the width is measured rather than assumed: a 0.5-point slip is worth 0.011, 0.020 and 0.016 nats of KL at the 10%, 20% and 30% budgets (Section 3.6.2), which at 10% exceeds the 0.009-nat resolution of the paired test, so membership in the band is never reported as a budget match and Section 3.6.3 enforces comparability at 0.05 percentage points, one tenth of the band.
 
 ## 3.3 Data Preparation and Split Isolation
 
@@ -84,7 +86,7 @@ $$ M_{\max} - \delta M \;\le\; L + \sum_i M_i(g_i) \;\le\; M_{\max} \qquad (3.3)
 
 The corpus is WikiText-2 (Merity et al., 2017), raw version. Calibrating on held-out training text and reporting on the test split is the standard protocol for training-free compression (Frantar & Alistarh, 2023; Wang et al., 2024; van der Ouderaa et al., 2023). The training text is joined, tokenized with the Qwen2.5 tokenizer, and cut into non-overlapping 512-token windows; the window order is permuted once with a recorded seed, and consecutive blocks of that permutation are assigned to the covariance and search-fitness splits, so no window can appear in two splits. The test text is tokenized the same way and read only during the final evaluation. No additional filtering or deduplication is applied, preserving the original corpus content for the experimental procedure. Table 3.4 lists the resulting splits with their sizes and roles.
 
-The experimental corpus is organized into three disjoint data splits: covariance, search fitness, and test. The search-fitness split is further divided into screening, mid-stage, and finalist evaluation stages, as detailed in Table 3.4. The block-error diagnostic does not constitute an additional data split; it is computed using the first 16 windows of the covariance split. Consequently, this diagnostic is in-sample with respect to the activation covariance used to construct the corresponding candidates. This limitation is explicitly acknowledged wherever the diagnostic is reported (Section 3.4.6).
+The experimental corpus is organized into three disjoint data splits: covariance, search fitness, and test. The search-fitness split is further divided into screening, mid-stage, and finalist evaluation stages, as detailed in Table 3.4.
 
 Separating the splits is a design requirement, not a convenience: if the search optimized a model on the same windows used to report its quality, the reported number would measure how well the search fit its own objective. Evolutionary compression methods keep their search data separate from evaluation data for the same reason (Sieberling et al., 2024; Tang et al., 2025), and Tang et al. (2025) report that a search scored on the evaluation metric overfits it.
 
@@ -92,7 +94,7 @@ Separating the splits is a design requirement, not a convenience: if the search 
 
 | Split | Source and windows | Tokens | Role |
 |---|---|---|---|
-| Covariance | WikiText-2 train, 256 windows × 512, one recorded permutation | 131,072 | Input-activation covariances for both operators; the first 16 windows also carry the in-sample block-error diagnostic (Section 3.4.6) |
+| Covariance | WikiText-2 train, 256 windows × 512, one recorded permutation | 131,072 | Input-activation covariances for both operators |
 | Search fitness, screening | The first 32 of the 64 fitness windows, 256-token context | 8,192 | KL fitness for every offspring in every generation |
 | Search fitness, mid | The same 64 windows at 512-token context | 32,768 | KL fitness for the four survivors |
 | Search fitness, finalist | Disjoint block, 128 windows × 512 | 65,536 | KL fitness for the parent-versus-finalist decision |
@@ -103,8 +105,6 @@ Separating the splits is a design requirement, not a convenience: if the search 
 The test split is the whole WikiText-2 test stream, segmented into non-overlapping 2,048-token windows with no context carried across windows. Evaluating the entire test set follows Sieberling et al. (2024), and the 2,048-token context follows the evaluation settings of Frantar et al. (2022) and Frantar and Alistarh (2023). Test KL divergence and perplexity are computed on the same scored positions at the same context length, in a single streamed pass, so that a difference between them cannot come from different data.
 
 The context length is stated in every table because it changes absolute perplexity substantially. Published results often use strided windows at the model's maximum context, so comparisons are interpreted with differences in evaluation context and windowing protocol taken into account.
-
-A prefix of the stream is not used: the bias of a prefix is not a constant that can be corrected. On this model it moves perplexity by -3.5 to -4.0 for every configuration and moves KL by 0 to +0.014 nats depending on the allocation (pilot measurement of this study), so no single correction transfers.
 
 ### 3.3.3 Calibration Size and Acceptance Criterion
 
@@ -124,7 +124,7 @@ The calibration window is 512 tokens. A matched-token comparison of 512-token an
 
 ### 3.4.1 Shared Local Objective
 
-Both operators minimize the same layer-wise reconstruction error of a weight matrix *W* on its calibration inputs *X* (Equation 3.4), where *Ŵ* is the compressed matrix. This objective is used by the source methods of both operators (Tang et al., 2025; Wang et al., 2024). Its curvature is the input Gram matrix *H* = *XX*T, which is the Hessian of this layer-wise problem (Frantar & Alistarh, 2023), with the output-side curvature taken as the identity. Calling OBS "second-order" in this study therefore means second-order in this layer-wise objective, not in the model loss. The approximation is shared by both operators, so it gives them the same objective rather than one that favours either; the SVD side attains the optimum of that objective at its rank, while the OBS mask is greedy (Section 3.4.3); loss-aware curvature (van der Ouderaa et al., 2023; Li et al., 2026) is outside the scope of the study and is named as future work.
+Both operators minimize the same layer-wise reconstruction error of a weight matrix W on its calibration inputs X (Equation 3.4), where Ŵ is the compressed matrix. This objective is used by the source methods of both operators (Tang et al., 2025; Wang et al., 2024). Its curvature is the input Gram matrix H = XXT, which is the Hessian of this layer-wise problem (Frantar & Alistarh, 2023), with the output-side curvature taken as the identity. Calling OBS "second-order" in this study therefore means second-order in this layer-wise objective, not in the model loss. The approximation is shared by both operators, so it gives them the same objective rather than one that favours either; the SVD side attains the optimum of that objective at its rank, while the OBS mask is greedy (Section 3.4.3); loss-aware curvature (van der Ouderaa et al., 2023; Li et al., 2026) is outside the scope of the study and is named as future work.
 
 $$ \min_{\hat{W}} \lVert WX - \hat{W}X \rVert_F^2 \qquad (3.4) $$
 
@@ -148,7 +148,7 @@ For each matrix in scope (*q* and *o* in attention; *gate*, *up*, and *down* in 
 
 $$ A = U_r \Sigma_r, \qquad B = V_r^{\top} S^{-1}, \qquad \hat{W} = AB \qquad (3.7) $$
 
-The split of Σ between the two stored factors is a storage convention rather than part of the method: the source method stores the balanced form *U**r**Σ**r*1/2 and *Σ**r*1/2*V**r*TS-1, and this build stores *A* = *U**r**Σ**r* and *B* = *V**r*TS-1, which reconstructs the same matrix at every rank; the split therefore changes conditioning, not the approximation. Both factors are stored in bfloat16 and the factorization is computed in float64.
+The split of Σ between the two stored factors is a storage convention rather than part of the method: the source method stores the balanced form UrΣr1/2 and Σr1/2VrTS-1, and this build stores A = UrΣr and B = VrTS-1, which reconstructs the same matrix at every rank; the split therefore changes conditioning, not the approximation. Both factors are stored in bfloat16 and the factorization is computed in float64.
 
 No sequential parameter update and no low-rank adaptation are applied. This is not a weakened variant: with identity output curvature the whitened basis already diagonalizes the objective, so the training-free singular-value correction of Safari and Hutter (2026) is identically zero here. Each operator is used in its source method's strongest training-free form under this objective: the truncated whitened decomposition is optimal for the shared layer-wise loss, while the OBS mask is greedy (Section 3.4.3), which Section 3.7 records as a limitation.
 
@@ -179,7 +179,7 @@ The largest reachable reduction exceeds the 30% budget in both geometries, so no
 
 ### 3.4.6 Stored Entries and Verification
 
-Each entry stores its block, operator, rung, kept indices or rank, the compressed payload, and the actual counted MACs computed from the executable shapes. One local number is recorded per candidate, in a separate derived file rather than as an entry field: the **executed block-output error**, measured by rebuilding one block at a time inside the real forward pass on the first 16 windows of the covariance split, so it is in-sample with respect to the covariance that built the candidate. It is a diagnostic of individual candidates, and neither the search nor the evaluation reads it: the search's objective is model-level KL (Section 3.5.2), and local errors are not comparable across the two operators, as a pilot measurement showed — the executed number ranks pruning ahead of SVD on attention blocks while model-level KL ranks SVD ahead.
+Each entry stores its block, operator, rung, kept indices or rank, the compressed payload, and the actual counted MACs computed from the executable shapes.
 
 The database is written atomically and carries a version covering the geometry, the ladder, the covariance split, and the operator settings; any change to these produces a new version, and a database whose version does not match the configuration is refused rather than silently reused. Algorithm 1 summarizes the construction.
 
@@ -225,9 +225,34 @@ All evaluations run through the Hugging Face Transformers (Wolf et al., 2020) Qw
 
 **Purpose.** The search selects, for every block, one operator and one rung from the database, under the band of Equation 3.3, using forward passes only. It is an elitist (1+λ) evolutionary search with level-switch mutation (Sieberling et al., 2024; Tang et al., 2025), extended with an operator gene and a mutation that moves budget between block types. The convergence guarantee of Sieberling et al. (2024) assumes a linear fitness and uniform steps; neither holds here, so it is not invoked.
 
-### 3.5.1 Representation and Constraint
+### 3.5.1 Chromosome Representation and Candidate Mapping
 
-An allocation (chromosome) is a vector of *N* genes, one per block (*N* = 48 for the 0.5B model). Each gene *g*i = (*o*i, *k*i) holds an operator *o*i ∈ {OBS, SVD} and a rung *k*i; rung 0 means the block is dense. The cost of an allocation is the language-model head count plus the stored actual MACs of the chosen entries (Equation 3.8), and an allocation is feasible when that cost satisfies Equation 3.3.
+An allocation (chromosome) is a vector of *N* genes, one per block — *N* = 48 for the 0.5B model, one attention block and one MLP block in each of its 24 layers. Each gene *g*i = (*o*i, *k*i) holds an operator *o*i ∈ {OBS, SVD} and a rung *k*i. Rung 0 means that the block is left dense, and a dense gene's operator slot is set to dense as well, so a block that is not compressed carries no operator choice.
+
+The chromosome stores configuration choices and nothing else. No weight matrix, factor pair, kept-index list or payload is copied into it: gene *i* is an index into the candidate database of Section 3.4, and the compressed weights are read from the database only when a block is instantiated for evaluation. Two integers per block are therefore enough to describe a compressed model, which is why a chromosome can be copied, compared and cached by value. The implementation holds the *N* genes as two parallel integer arrays, one of operator codes and one of rungs.
+
+Gene order follows the layer order of the checkpoint, attention block first: gene 2*l* is the attention block of layer *l* and gene 2*l* + 1 is that layer's MLP block, so gene 0 is the first attention block and gene 47 the last MLP block. The order is the database's own block order, so a gene index and a block name determine each other and no lookup table is needed.
+
+Figure 3.2 follows one chromosome from its genes to the compressed model, and Table 3.6 works through the first six genes of one chromosome. The values in the table are illustrative — they are taken from the 0.5B ladder to show both operators and different rungs side by side — and they are not the output of a search run.
+
+![Figure 3.2](figures/fig3_2.png)
+
+**Figure 3.2.** Chromosome structure and candidate mapping. A chromosome is a vector of 48 genes, one (operator, rung) pair per block. Each gene is resolved through the candidate database to one stored candidate — a payload with its kept dimensions or rank, and its actual counted MACs — and the 48 resolved blocks, together with the uncompressed language-model head, are the compressed model configuration whose cost Equation 3.8 measures.
+
+**Table 3.6.** Gene-to-Candidate Mapping for the First Six Genes of an Illustrative Chromosome
+
+| Gene | Block | Block type | Operator | Rung | Selected candidate (counted MACs) |
+|---|---|---|---|---|---|
+| g0 | L00 | attention | OBS | 3 | 1,490,944 |
+| g1 | L00 | MLP | SVD | 1 | 11,784,960 |
+| g2 | L01 | attention | OBS | 2 | 1,605,632 |
+| g3 | L01 | MLP | SVD | 2 | 10,488,960 |
+| g4 | L02 | attention | OBS | 4 | 1,376,256 |
+| g5 | L02 | MLP | SVD | 1 | 11,784,960 |
+
+Two ladder properties fix what a gene may hold. The rung range is the block's own ladder: 0 to 12 for an attention block of the 0.5B model, where each rung removes one of its fourteen query heads, and 0 to 7 for an MLP block, where each rung removes 480 intermediate channels (Section 3.4.5). The operator range is what the arm allows — both operators in every block of the searchable arms, one operator in the prune-only and SVD-only arms — so an arm's operator scope restricts the same data structure rather than replacing it.
+
+The cost of an allocation is the language-model head count plus the stored actual MACs of the chosen entries (Equation 3.8), and an allocation is feasible when that cost satisfies Equation 3.3. Cost is always read from the entries the genes select and never from a nominal level: two genes of the same block type and the same rung can differ in cost when their operators differ, because the paired SVD rank is solved from the prune rung (Section 3.4.5) and can land a few thousand MACs away. At the 20% target, for example, the ceiling is 395,168,972 counted MACs per token and the floor 392,699,165, so a feasible allocation must count between those two values.
 
 $$ M(c) = M_{\mathrm{fixed}} + \sum_i M_i(c_i) \qquad (3.8) $$
 
@@ -239,25 +264,52 @@ $$ F(c) = \frac{1}{|T|}\sum_{t\in T}\sum_{v} P(v \mid x_{<t}) \log \frac{P(v \mi
 
 ### 3.5.3 Staged Fitness Schedule
 
-A one-rung change typically moves the KL by about 0.0014 nats per token, which a single 8,192-token sample ranks correctly only about 80% of the time. Measuring every child on a large sample would make the search unaffordable, so the fitness is staged, following the multi-fidelity selection of Sieberling et al. (2024) and Tang et al. (2025), who grow the token count as candidates are eliminated: all λ children are screened on 8,192 tokens (32 windows at 256-token context); the best four are re-scored on 32,768 tokens (the same windows at 512-token context); and the best of those is compared with the parent on 65,536 tokens of a disjoint finalist block. The stage sizes are this study's, set from pilot measurements. On the 0.5B model, these three fidelities rank a one-rung change correctly 80%, 93%, and 100% of the time (measured as 16, 64, and 128 windows of 512 tokens; the production screening stage reaches the same 8,192 tokens as 32 windows of 256). The parent-versus-finalist decision is therefore made on data the screening stage never saw.
+A one-rung change typically moves the KL by about 0.0014 nats per token, which a single 8,192-token sample ranks correctly only about 80% of the time (measured as 16, 64, and 128 windows of 512 tokens; the production screening stage reaches the same 8,192 tokens as 32 windows of 256). Measuring every child on a large sample would make the search unaffordable, so the fitness is staged, following the multi-fidelity selection of Sieberling et al. (2024) and Tang et al. (2025), who grow the token count as candidates are eliminated: all λ children are screened on 8,192 tokens (32 windows at 256-token context); the best four are re-scored on 32,768 tokens (the same windows at 512-token context); and the best of those is compared with the parent on 65,536 tokens of a disjoint finalist block. The stage sizes are this study's, set from pilot measurements. On the 0.5B model, these three fidelities rank a one-rung change correctly 80%, 93%, and 100% of the time. The parent-versus-finalist decision is therefore made on data the screening stage never saw.
 
 ### 3.5.4 Initialization, Mutation, and Selection
 
-**Initialization.** Three random feasible allocations are drawn: a random rung and a random operator for every block, moved into the band by the repair procedure below. The draw with the lowest fitness becomes the first parent. Sampling the initial allocation at random follows Sieberling et al. (2024), and the restart count is this study's.
+Every operation in this subsection acts on the same object, the two-array chromosome of Section 3.5.1, and none of them creates a different representation: an offspring is a copy of its parent in which a few gene values have been rewritten. The operations run in the order below, and Table 3.7 states, for each of them, what it receives, what it changes and what it produces.
 
-**Mutation.** Each child is produced from the parent by three mutation types, applied in sequence; the level switch may repeat within one child, the other two are attempted once each:
+Initialization. Three random feasible allocations are drawn. For every block a rung is drawn uniformly from that block's ladder, and wherever the rung is above zero an operator is drawn at random from the operators the arm allows. A raw draw rarely lands inside the band — one MLP rung moves the whole model by about 6.27 percentage points and one attention rung by about 0.56, against a band half a percentage point wide — so each draw is passed through the band repair described below before it counts as a candidate. The three repaired chromosomes are then scored at the screening fidelity of Section 3.5.3, and the draw with the lowest screening fitness becomes the first parent, whose final-stage fitness is measured once. Sampling the initial allocation at random follows Sieberling et al. (2024), and the restart count of three is this study's. The constructed conditions of Section 3.6.1 do not start this way — each is built by its own rule — so their restart count is recorded as one.
 
-•  **Level switch:** one block is raised one rung and another block of the same type is lowered one rung. Because steps are equal within a block type, this is cost-neutral, which is the construction of Sieberling et al. (2024) and Tang et al. (2025). The number of switches per child is drawn from a Poisson(2) distribution, clipped to 1–3.
+Mutation. Each child is produced from the parent by three mutation types, applied in sequence to the same copy: within-type level switches, whose number is drawn from a Poisson(2) distribution clipped to 1–3; a cross-type move, attempted once with probability 0.3; and an operator switch, attempted once with probability 0.3. Each mutation receives the chromosome produced by the previous one and returns a chromosome of the same length in the same two-array form, so one child can carry several changed genes and still be a chromosome of the same kind. No crossover and no recombination are used: the only source of variation is mutation of a single parent, which makes the method a (1+λ) evolution strategy rather than a genetic algorithm. Each attempt is also bounded in redraws — an operation that cannot find a legal change within 40 tries is skipped rather than forced — so a child can carry fewer mutations than were drawn, and, in the limit, none, in which case it is an exact copy of its parent and loses the elitist comparison. The realised counts of each mutation type are recorded per run.
 
-•  **Cross-type move** (probability 0.3): one block type is raised one rung and the other lowered one rung, and the band repair absorbs the difference. The move is kept only if it actually changes the MAC total of the block types, so the split of the budget between attention and MLP is itself searched.
+•  Level switch: the mutation receives the current child and one block type, drawn with equal probability. It picks one block of that type whose rung can still rise and a different block of the same type whose rung is above zero, raises the first gene's rung by one and lowers the second's by one. What changes is two rung values, plus the operator of a raised block that was dense, which is drawn at random among the arm's allowed operators; a lowered block whose rung reaches zero has its operator slot set to dense. Because steps are equal within a block type — one attention rung is 114,688 counted MACs and one MLP rung 1,290,240 at 0.5B — the raise and the lower cancel, which is the cost-neutral construction of Sieberling et al. (2024) and Tang et al. (2025). Where the raised block also takes a different operator, the paired SVD rank can differ from the prune entry by up to 6,528 MACs, so the child is checked against the band and rejected if it falls outside it.
 
-•  **Operator switch** (probability 0.3): one compressed block changes operator at the same rung. Because rungs are cost-matched, the budget is essentially unchanged.
+•  Cross-type move (probability 0.3): the mutation raises one block type one rung and lowers the other one rung, so it moves counted MACs between attention and MLP. Input is the current child; changed are the two rung values, and then any further genes the band repair moves. One MLP rung is about eleven attention rungs at 0.5B, so the pair does not cancel: the child lands outside the band and the repair absorbs the remainder, which is why this is the only mutation whose output can differ from its parent in more than the two chosen genes. The move is kept only if the MAC total of the raised block type actually changed; if the repair undid the cross-type part of the move, the child is discarded and redrawn, because a within-type result is cheaper to obtain from the level switch and should not consume an evaluation. The split of the budget between attention and MLP is therefore searched rather than fixed, and every run records it at the start and at the end.
 
-The cross-type move and the operator switch are this study's additions; the level switch is the published mutation.
+•  Operator switch (probability 0.3): one compressed block changes operator at the same rung — before (OBS, 2), after (SVD, 2). Exactly one operator value changes; every rung, and therefore the budget, is preserved, and every other gene is untouched. Two conditions decide whether a switch is made. The first is the pairing condition: for every block type and rung the database stores the largest cost difference between its two operators, and the switch is offered only where that difference is at most 0.1% of the block's dense count — exact at every attention rung of the 0.5B model, at most 0.05% in the MLP (Section 3.4.5) — so a switch cannot move the model further than that fraction of a block. The second is feasibility: the child is checked against the band, and a block whose switch would leave the band is skipped in favour of another candidate block, so an operator switch that cannot be paid for is not applied. In the prune-only and SVD-only arms no block has two allowed operators, so the switch never fires there.
 
-**Band repair.** If a child leaves the band, the fewest single-rung moves needed to return to it are applied, keeping each block's operator. A child that cannot be repaired is discarded and redrawn.
+The cross-type move and the operator switch are this study's additions; the level switch is the published mutation. Figure 3.3 shows the three mutations as before-and-after pairs, shading only the genes that change.
 
-**Selection.** Elitist (1+λ): the finalist replaces the parent only if its final-stage fitness is strictly lower by more than 10−12; otherwise the parent survives, so the search does not drift along flat regions. Every evaluated allocation is cached by its gene vector, so it is never evaluated twice at the same fidelity. The run stops after 200 generations, or earlier if 40 consecutive generations bring no improvement. The 40-generation rule only caps cost; it is not evidence of convergence, and convergence is judged from the fitness curve each run records. Algorithm 2 gives the full procedure, and Table 3.6 lists every setting with its basis. The 200-generation cap binds: on every 200-generation run recorded so far the best fitness was still falling at the cap, so the cap is reported as a cost limit and no claim of convergence is made.
+![Figure 3.3](figures/fig3_3.png)
+
+**Figure 3.3.** The three mutation operations, before and after. Only the genes that change are shaded. (a) Within-type level switch: two rung values are exchanged inside one block type. (b) Operator switch: one compressed block changes operator at a fixed rung. (c) Cross-type move: one block type rises and the other falls, and the band repair absorbs the remainder.
+
+Band repair. Repair receives a chromosome and returns a chromosome inside the band, or nothing. Its steps are single-rung moves on one block, keeping that block's operator: while the child is above the ceiling a rung is raised, while it is below the floor a rung is lowered, and each step takes the block whose new cost lands closest to the ceiling without crossing either bound. Repair is applied to every random start and to every cross-type child; level-switch and operator-switch children are checked against the band instead, because both are designed to be cost-neutral and a repair would hide whether they were. The procedure is bounded at 4*N* single-rung moves, and a child that still cannot be brought inside is discarded and redrawn.
+
+Offspring and feasibility. A child is a chromosome of the same 48 genes as its parent; mutation rewrites a few values and never adds, removes or reorders a gene. What a child inherits is the parent's whole configuration, so a generation compares complete compressed models that differ in a handful of blocks, and every child that reaches evaluation is inside the band by construction — repaired into it, or rejected before it is scored.
+
+Selection. Elitist (1+λ): the sixteen children of one parent compete, and the finalist — the survivor of the staged schedule — replaces the parent only if its final-stage fitness is strictly lower by more than 10−12; otherwise the parent survives, so the search does not drift along flat regions. Every evaluated allocation is cached by its gene vector, so it is never evaluated twice at the same fidelity. The run stops after 200 generations, or earlier if 40 consecutive generations bring no improvement. The 40-generation rule only caps cost; it is not evidence of convergence, and convergence is judged from the fitness curve each run records. Algorithm 2 gives the full procedure, and Table 3.8 lists every setting with its basis. The 200-generation cap binds: on every 200-generation run recorded so far the best fitness was still falling at the cap, so the cap is reported as a cost limit and no claim of convergence is made.
+
+Table 3.7 states the same operations as data transformations, and Figure 3.4 places them in the order a generation runs them.
+
+**Table 3.7.** Operation-to-Data Mapping of the Search
+
+| Operation | Input | Modification | Output |
+|---|---|---|---|
+| Initialization | Candidate database, MAC budget | Draw a rung, and an operator above rung 0, for every block; repair each draw into the band | Three feasible parent candidates; the lowest screening fitness becomes the parent |
+| Level switch | Child chromosome, one block type | Raise one rung and lower another rung of the same type | Cost-neutral child, or a redraw if it leaves the band |
+| Operator switch | Child chromosome | Replace one compressed block's operator at its rung | Child with an unchanged budget, or a skipped switch |
+| Cross-type move | Child chromosome | Raise one block type, lower the other, then repair | Child whose attention/MLP split changed, or a redraw |
+| Band repair | Child chromosome, band | Apply single-rung moves until the cost is inside the band | Feasible child, or a discarded child |
+| Candidate mapping | Feasible child | Resolve each gene to its database entry | 48 entries plus the fixed head, with the cost of Equation 3.8 |
+| Fitness | Mapped configuration | Score the KL to the dense model on 8,192, then 32,768, then 65,536 tokens | Final-stage fitness of the finalist |
+| Elitist selection | Parent, evaluated finalist | Compare final-stage fitness with a 10⁻¹² margin | Parent for the next generation |
+
+![Figure 3.4](figures/fig3_4.png)
+
+**Figure 3.4.** The evolutionary search workflow. A generation copies the parent into 16 offspring, mutates each copy, checks or repairs each child into the band, maps the genes to database entries, scores the children at three increasing fidelities, and lets only a strictly better finalist replace the parent. The loop returns to offspring generation; there is no crossover.
 
 **Algorithm 2** EvoHybrid-SLM Staged (1+λ) Evolutionary Search
 
@@ -289,7 +341,7 @@ The cross-type move and the operator switch are this study's additions; the leve
 | 21: | c* ← c |
 | 22: | return c* |
 
-**Table 3.6.** Search Configuration
+**Table 3.8.** Search Configuration
 
 | Setting | Value | Basis |
 |---|---|---|
@@ -312,7 +364,7 @@ The cross-type move and the operator switch are this study's additions; the leve
 
 All conditions are restrictions of the same database and use the same band, splits, and evaluation protocol. The searching conditions also share the fitness schedule, λ, the number of generations, and the seeds; the constructed rows have no search, so the fitness schedule does not apply to them. No baseline gets a wider or narrower operator scope than the hybrid; the SVD-only search uses exactly the hybrid's SVD candidates. The fixed-rule row is a shared-level allocation as well as an operator assignment, so the hybrid-versus-fixed-rule pair answers whether search improves on that assignment, not what the operator assignment alone is worth; the hybrid-versus-OBS-only pair is the one that isolates the operator gene at a searched allocation. The SVD-only search is supporting rather than confirmatory because the MLP ladder cannot be traversed by SVD at these ratios without a rank collapse, so the binding single-operator comparator is OBS-only.
 
-**Table 3.7.** Comparison Conditions
+**Table 3.9.** Comparison Conditions
 
 | Condition | Operator choice | Level choice | Search | Purpose |
 |---|---|---|---|---|
@@ -333,7 +385,7 @@ Budget repair is necessary because applying a common fraction across all blocks 
 
 ### 3.6.2 Experiments and Runs
 
-**Experiment 1 (main comparison, RQ1).** All conditions of Table 3.7 at 10%, 20%, and 30% whole-model budgets. **Experiment 2 (allocation analysis, RQ2).** For every hybrid run, the operator and rung of each block are tabulated by depth and block type, together with the attention/MLP split of the counted MACs at the start and at the end of the search and its shift; the final allocations are compared block by block with the fixed rule to show where the search agrees with it and where it departs. **Experiment 3 (search effectiveness, RQ3).** The hybrid is compared with the OBS-only and SVD-only searches, which differ from it only by the operator gene, and with random search; the fitness curve of every run is reported. Every operator map is reported next to the attention/MLP split it produced (per_type, init_per_type, attention_share_shift), because the reachable share range of Section 3.4.5 bounds how far the allocation can move.
+**Experiment 1 (main comparison, RQ1).** All conditions of Table 3.9 at 10%, 20%, and 30% whole-model budgets. **Experiment 2 (allocation analysis, RQ2).** For every hybrid run, the operator and rung of each block are tabulated by depth and block type, together with the attention/MLP split of the counted MACs at the start and at the end of the search and its shift; the final allocations are compared block by block with the fixed rule to show where the search agrees with it and where it departs. **Experiment 3 (search effectiveness, RQ3).** The hybrid is compared with the OBS-only and SVD-only searches, which differ from it only by the operator gene, and with random search; the fitness curve of every run is reported. Every operator map is reported next to the attention/MLP split it produced (per_type, init_per_type, attention_share_shift), because the reachable share range of Section 3.4.5 bounds how far the allocation can move.
 
 On Qwen2.5-0.5B, the four searching conditions run with three seeds at each budget (36 runs). The three constructed conditions are deterministic and therefore run once per budget (9 runs), for 45 compressed configurations plus the dense reference. The scale check adds the 20% budget on Qwen2.5-1.5B with one seed: the hybrid, OBS-only, and SVD-only searches plus the fixed rule, four configurations, 49 in total. Based on the measured runtime of a 200-generation staged search on Qwen2.5-0.5B (3.12 hours, re-timed on the current database and code revision), the 36 planned searching runs are estimated at approximately 112 hours on the target machine. The 1.5B scale check adds three searching runs at roughly nine hours each, so the total searching compute is about 140 hours. The per-run figure is a measurement on one seed; the totals are indications of what the grid will cost, not measurements of it.
 
@@ -355,9 +407,9 @@ As a diagnostic applied to every pair at every budget, the KL attributable to th
 
 ### 3.6.4 Metrics
 
-Table 3.8 defines each metric and the role it plays in the comparison.
+Table 3.10 defines each metric and the role it plays in the comparison.
 
-**Table 3.8.** Evaluation Metrics
+**Table 3.10.** Evaluation Metrics
 
 | Metric | Definition | Role |
 |---|---|---|
@@ -369,7 +421,7 @@ Table 3.8 defines each metric and the role it plays in the comparison.
 | Operator map | Operator and rung per block, by depth and type | Allocation analysis (RQ2) |
 | Parameter reduction | Retained weight parameters, both SVD factors counted | Compression |
 | Checkpoint size | Serialized bytes of the compressed model | Compression |
-| Resource use | Wall-clock time and peak GPU and host memory recorded with each search run | Feasibility record; not a speed claim |
+| Resource use | Wall-clock time and peak GPU and host memory with each search run | Feasibility record; not a speed claim |
 
 Test KL and test perplexity are always computed together on identical scored positions, and the search never sees the test windows. As a check that the evaluation is wired correctly, the dense Qwen2.5-0.5B model must reproduce its known test perplexity under this protocol (13.08 at a 2,048-token context) before any compressed result is read.
 
@@ -409,9 +461,9 @@ All analysis is computed in Python with NumPy directly from the run records, rat
 
 **Privacy and consent.** This study will comply with the Data Privacy Act of 2012 (Republic Act 10173), which it does trivially: no human participants are recruited, no personal data are collected, and no survey, interview, or observation of persons forms part of the method. The inputs are a publicly released model checkpoint and a public text corpus used under their licences, and the outputs are model weights and run records. Informed consent is therefore not applicable. Run records and databases contain no personal identifiers and will be retained for verification of the reported numbers.
 
-**Limitations.** Table 3.9 lists the limitations of the method and how each is handled.
+**Limitations.** Table 3.11 lists the limitations of the method and how each is handled.
 
-**Table 3.9.** Limitations and How They Will Be Handled
+**Table 3.11.** Limitations and How They Will Be Handled
 
 | Limitation | How it will be handled |
 |---|---|
@@ -425,7 +477,6 @@ All analysis is computed in Python with NumPy directly from the run records, rat
 | The shared-level uniform rows are not strictly uniform after repair | The repair is forced, not chosen; the rows are named accordingly, and the initial fraction, repair count, and rung histogram are printed with each |
 | The three constructed rows are not necessarily cost-identical | They share one nominal allocation but report their own realized reductions, so the comparison isolates operator assignment at that allocation |
 | Some arm comparisons may be unmatched | The margin occupies 0.05 of the 0.50-point band, so an unadjusted arm lands inside it by chance about one time in ten; unmatched cells are listed with the grid and carry no comparative claim |
-| The local error measure is in-sample and not comparable across operators | Recorded as a diagnostic for implementation checks only, in a derived file; no ranking, objective, or initialization reads it |
 | KL to the dense model is a proxy for quality | Paired with perplexity on the same positions; search-split KL is never headlined |
 | Evaluation runs in bfloat16 | The dense reference and all compressed models are evaluated in the same precision, so rounding noise is shared |
 | Three seeds | Used to report spread; claims rely on paired per-window intervals for each seed |
@@ -451,6 +502,8 @@ Efron, B., & Tibshirani, R. J. (1993). *An introduction to the bootstrap*. Chapm
 Frantar, E., & Alistarh, D. (2023). *SparseGPT: Massive language models can be accurately pruned in one-shot* (arXiv:2301.00774). arXiv.
 
 Frantar, E., Ashkboos, S., Hoefler, T., & Alistarh, D. (2022). *GPTQ: Accurate post-training quantization for generative pre-trained transformers* (arXiv:2210.17323). arXiv.
+
+Friedman, M. (1937). The use of ranks to avoid the assumption of normality implicit in the analysis of variance. *Journal of the American Statistical Association, 32*(200), 675–701.
 
 Gao, L., Tow, J., Abbasi, B., Biderman, S., Black, S., DiPofi, A., Foster, C., Golding, L., Hsu, J., Le Noac'h, A., Li, H., McDonell, K., Muennighoff, N., Ociepa, C., Phang, J., Reynolds, L., Schoelkopf, H., Skowron, A., Sutawika, L., ... Zou, A. (2024). *A framework for few-shot language model evaluation* [Computer software]. Zenodo.
 

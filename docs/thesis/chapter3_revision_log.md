@@ -6,6 +6,145 @@ Append-only. Every change to the draft gets an entry here, newest pass first. Cu
 
 ---
 
+## Revision pass 9 — 2026-12-16 (external copy promoted to the master; block-error diagnostic removed)
+
+Two things happened in one pass: the tracked master was rebuilt from the adviser-annotated copy so
+that the whole chapter is in one file, and the block-error diagnostic was taken out of the chapter
+text (part B).
+
+### A. Port of the external copy into the tracked master
+
+- [x] ported to docx
+
+**Change (summarised, as requested).** `CSC198_Chapter3.docx` was rebuilt from
+`CSC198_Chapter3_external.docx`, which carried revision pass 6 (see the entry above) plus the
+adviser's 31 comment threads, and the result was reconciled against the latest export,
+`CSC198_Chapter3_external.pdf` (Google Docs render, 2026-12-16 20:04). The port itself is the pass 6
+change set, which is documented section by section in the entry above: §3.5.1 retitled *Chromosome
+Representation and Candidate Mapping*, §3.5.4 rewritten as input → change → output per operation,
+Tables 3.6–3.9 renumbered 3.8–3.11, Figures 3.2–3.4 embedded. Nothing about the method changed in
+the port.
+
+**Reconciliation against the PDF.** The PDF differs from the external `.docx` in exactly two
+substantive places (everything else in a text diff is hyphenation at PDF line breaks and repeated
+table-header rows). Both PDF readings were adopted, because the PDF is the later export:
+
+| Where | Before (external `.docx`) | After (PDF, now in the master) |
+|---|---|---|
+| §3.2.3 | "These budgets lie inside the range over which training-free low-rank compression has been demonstrated (10–30% in Yuan et al., 2023; 20% and above in Wang et al., 2024) and over which evolutionary structured pruning has been evaluated (Tang et al., 2025); they are a coverage choice, not a claimed limit of either operator. Budgets stop at 30% because on the 0.5B model a deeper target would consume most of the MLP ladder's depth and pin the attention blocks near their floor, leaving the search almost no allocation freedom: the study would then demonstrate the extent of the ladder rather than the allocation it is built to compare." | "These targets were selected to evaluate the proposed method across increasing compression levels, consistent with the ranges examined in prior work on training-free low-rank compression (Yuan et al., 2023; Wang et al., 2024) and evolutionary structured pruning (Tang et al., 2025). The 30% upper bound defines the experimental scope of this study and does not represent a compression limit of the proposed method." |
+| §3.3.2 | a paragraph beginning "A prefix of the stream is not used: the bias of a prefix is not a constant that can be corrected …" | absent; the paragraph was deleted |
+
+**Two defects fixed while promoting.**
+
+- The adviser's margin note had been pasted into the body as a paragraph at the top of §3.2 ("Add
+  separate discussion under Research Design for experimental setup before Section 3.1 …"). It was
+  a note, not chapter text, and both the PDF and the `.docx` carried it. Deleted.
+- The external copy had lost the Künsch (1989) reference entry while its body still cites
+  "(Efron & Tibshirani, 1993; Künsch, 1989)" in §3.6.5. The entry was restored from the pre-port
+  master, in its alphabetical position.
+
+**Files removed.** `CSC198_Chapter3_external.docx` and `CSC198_Chapter3_external.pdf` are deleted
+after the port; both are recoverable at commit `9767e21`. The 31 comment threads were not carried
+into the master: the deliverable carries no comment balloons, and the threads remain in that
+commit's history.
+
+### B. Block-error diagnostic removed from the chapter
+
+- [x] ported to docx
+
+#### §3.3.1, Table 3.4, §3.4.6, Table 3.9
+
+**Change:** the executed block-output error was removed from the chapter text. It is a derived file
+(`block_errors.json`) that no rule, objective, initialization or ranking reads — the code path is
+`algorithm._operator_for`, whose docstring says so, and two tests assert the search is invariant when
+the stored value is inverted. It was measured in-sample on `cov[:16]`, and the one claim it was
+carried to support — that the executed number ranks pruning ahead of SVD on attention blocks while
+model-level KL ranks SVD ahead — holds only at attention rungs 1–2 and reverses from rung 3
+(`docs/audit/chapter3/arbitrary_decision_values_audit_2026-12-16.md`, F4). A diagnostic that no
+reported number depends on, stated as a limitation, was therefore removed from the methodology. The
+implementation keeps measuring it as an internal check; no reported number changes.
+
+**Before** (§3.3.1):
+
+The experimental corpus is organized into three disjoint data splits: covariance, search fitness, and test. The search-fitness split is further divided into screening, mid-stage, and finalist evaluation stages, as detailed in Table 3.4. The block-error diagnostic does not constitute an additional data split; it is computed using the first 16 windows of the covariance split. Consequently, this diagnostic is in-sample with respect to the activation covariance used to construct the corresponding candidates. This limitation is explicitly acknowledged wherever the diagnostic is reported (Section 3.4.6).
+
+**Before** (§3.4.6):
+
+Each entry stores its block, operator, rung, kept indices or rank, the compressed payload, and the actual counted MACs computed from the executable shapes. One local number is recorded per candidate, in a separate derived file rather than as an entry field: the **executed block-output error**, measured by rebuilding one block at a time inside the real forward pass on the first 16 windows of the covariance split, so it is in-sample with respect to the covariance that built the candidate. It is a diagnostic of individual candidates, and neither the search nor the evaluation reads it: the search's objective is model-level KL (Section 3.5.2), and local errors are not comparable across the two operators, as a pilot measurement showed — the executed number ranks pruning ahead of SVD on attention blocks while model-level KL ranks SVD ahead.
+
+**After** (§3.3.1 keeps the two split sentences; §3.4.6 keeps the entry-field sentence; the Table 3.4
+Role cell keeps only the covariance role; the Table 3.9 row is deleted):
+
+The experimental corpus is organized into three disjoint data splits: covariance, search fitness, and test. The search-fitness split is further divided into screening, mid-stage, and finalist evaluation stages, as detailed in Table 3.4.
+
+Each entry stores its block, operator, rung, kept indices or rank, the compressed payload, and the actual counted MACs computed from the executable shapes.
+
+Word-level fragments (`replace` = old text replaced by new, `insert` = new text only, `delete` = old text dropped):
+
+- `delete` §3.3.1 "The block-error diagnostic does not constitute an additional data split; it is computed using the first 16 windows of the covariance split. Consequently, this diagnostic is in-sample with respect to the activation covariance used to construct the corresponding candidates. This limitation is explicitly acknowledged wherever the diagnostic is reported (Section 3.4.6)."
+- `replace` Table 3.4, Covariance row, Role cell "Input-activation covariances for both operators; the first 16 windows also carry the in-sample block-error diagnostic (Section 3.4.6)" => "Input-activation covariances for both operators"
+- `delete` §3.4.6 "One local number is recorded per candidate, in a separate derived file rather than as an entry field: the **executed block-output error**, measured by rebuilding one block at a time inside the real forward pass on the first 16 windows of the covariance split, so it is in-sample with respect to the covariance that built the candidate. It is a diagnostic of individual candidates, and neither the search nor the evaluation reads it: the search's objective is model-level KL (Section 3.5.2), and local errors are not comparable across the two operators, as a pilot measurement showed — the executed number ranks pruning ahead of SVD on attention blocks while model-level KL ranks SVD ahead."
+- `delete` Table 3.9 row "The local error measure is in-sample and not comparable across operators | Recorded as a diagnostic for implementation checks only, in a derived file; no ranking, objective, or initialization reads it"
+
+**Not touched by this pass:** the measurement itself (`database.measure_block_errors`), the derived
+file, the `block_error` field in the per-block run record, and the four tests that pin the
+no-rule-reads-it property. The two decision-register rows that cite the chapter as the wording's
+home (C72/C77/C80) still describe the code, not the chapter; they should be read as code-internal.
+
+---
+
+## Revision pass 8 — 2026-12-16 (§3.2.3: where the 0.5-point band width comes from)
+
+#### §3.2.3
+
+- [x] ported to docx
+
+**Change:** §3.2.3 defined the band of Equation 3.3 and stated that its width is 0.5 percentage points
+of the dense whole model, but gave no reason for that number: a reader could only treat it as an
+arbitrary constant. The revision adds one paragraph after Equation 3.3 that derives the interval the
+width may occupy from two exact step sizes of the chromosome, and reports the measured price of the
+choice.
+
+Nothing about the method changed: no operator, ladder, budget, band bound, repair rule or matching
+margin was altered, and no new measurement was taken for this pass. Every number in the new paragraph
+is read from the built probe database (build hash `1c7c0d02…`, `configs/qwen05_probe.json`,
+`outputs/databases/qwen05_probe_v4`) via `contract.budget_band`, `contract.attention_prune_macs`,
+`contract.mlp_prune_macs` and `algorithm._cross_type_swap`, or from the probes catalogued in
+`docs/audit/methodology/feasibility_band_0p5_defense_2026-12-16.md` §4.
+
+**Before** (end of the feasibility paragraph)
+
+> … with the band width *δ* set to 0.5 percentage points of the dense whole-model count. The upper
+> bound enforces the budget … Feasibility is always evaluated on the actual MACs recorded for each
+> stored candidate, never on nominal levels.
+
+**After** — the same paragraph, followed by
+
+> The width *δ* is fixed by what the chromosome has to be able to express, not by a quality criterion.
+> A repair stops at the first legal single-block move, so it leaves an allocation at most one MLP rung
+> below the ceiling, 0.2612 percentage points on the 0.5B model, and a cross-type mutation – the only
+> mutation that moves counted MACs between attention and MLP, and therefore the only one that can
+> change the attention/MLP split the search reports – shifts the whole-model count by 0.2380
+> percentage points, one MLP rung less one query head. A band narrower than 0.2612 + 0.2380 = 0.4992
+> percentage points cannot hold that pair: measured from the repaired uniform start, the cross-type
+> draw survives every attempt at *δ* = 0.49 percentage points and about 46% of them at 0.48 on the 0.5B
+> model at the 20% budget. In the other direction the band must stay below the spacing of the uniform
+> staircase, 0.5572 percentage points, because one shared fraction moves every attention block
+> together, so two different uniform levels would both be admissible in a wider band. The widths that
+> keep the mutation alive and still identify a single uniform level are therefore 0.499 < *δ* < 0.557
+> percentage points, and *δ* = 0.5 percentage points is used throughout; the same figure is the
+> granularity at which a realized level is reported as off target in this literature (Sieberling et
+> al., 2024, mark sparsity more than 0.5 percentage points below nominal). The price of the width is
+> measured rather than assumed: a 0.5-point slip is worth 0.011, 0.020 and 0.016 nats of KL at the
+> 10%, 20% and 30% budgets (Section 3.6.2), which at 10% exceeds the 0.009-nat resolution of the paired
+> test, so membership in the band is never reported as a budget match and Section 3.6.3 enforces
+> comparability at 0.05 percentage points, one tenth of the band.
+
+Word-level fragments: one paragraph added to §3.2.3 (315 words), no deletions; §3.2.3 word count
+372 → 687; §3.6.3 unchanged.
+
+---
+
 ## Revision pass 6 — 2026-12-16 (§3.5: the chromosome as a data structure, and one mapping per operation)
 
 #### §3.5.1 and §3.5.4
@@ -27,13 +166,13 @@ for this pass.
 
 **Structure after the pass**
 
-| Location | Change |
-|---|---|
-| 3.5.1 | Retitled *Chromosome Representation and Candidate Mapping*; one paragraph became six, plus Figure 3.2 and Table 3.6 |
-| 3.5.2, 3.5.3 | unchanged |
-| 3.5.4 | New opening paragraph; *Initialization* and *Mutation* rewritten; the three mutation bullets rewritten so each states input, genes changed, genes unchanged, output and the check applied; new *Offspring and feasibility* paragraph; *Selection* rewritten; Figure 3.3, Table 3.7 and Figure 3.4 added |
-| Tables 3.6–3.9 | renumbered 3.8–3.11, with their in-text references, because the two new tables take 3.6 and 3.7 |
-| Figures | 3.2 chromosome and candidate mapping, 3.3 the three mutations before/after, 3.4 the search workflow. Vector sources: `docs/thesis/figures/fig3_2_chromosome.svg`, `fig3_3_mutations.svg`, `fig3_4_workflow.svg` |
+| Location       | Change                                                                                                                                                                                                                                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 3.5.1          | Retitled *Chromosome Representation and Candidate Mapping*; one paragraph became six, plus Figure 3.2 and Table 3.6                                                                                                                                                                                     |
+| 3.5.2, 3.5.3   | unchanged                                                                                                                                                                                                                                                                                               |
+| 3.5.4          | New opening paragraph; *Initialization* and *Mutation* rewritten; the three mutation bullets rewritten so each states input, genes changed, genes unchanged, output and the check applied; new *Offspring and feasibility* paragraph; *Selection* rewritten; Figure 3.3, Table 3.7 and Figure 3.4 added |
+| Tables 3.6–3.9 | renumbered 3.8–3.11, with their in-text references, because the two new tables take 3.6 and 3.7                                                                                                                                                                                                         |
+| Figures        | 3.2 chromosome and candidate mapping, 3.3 the three mutations before/after, 3.4 the search workflow. Vector sources: `docs/thesis/figures/fig3_2_chromosome.svg`, `fig3_3_mutations.svg`, `fig3_4_workflow.svg`                                                                                         |
 
 **Before** (the whole of §3.5.1, and the operations part of §3.5.4)
 
