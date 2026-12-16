@@ -426,8 +426,57 @@ def validate_config(cfg: Config, dims: contract.ModelDims | None = None) -> None
          "evaluation.test.context_len must be in (0, build.calibration.test_seq_len] "
          "(defaults to seq_len); a longer context requires building the test split at that length")
 
+    _validate_runtime(raw.get("runtime") or {}, need)
+
     if problems:
         raise ConfigError("Invalid configuration:\n  - " + "\n  - ".join(problems))
+
+
+RUNTIME_BACKENDS = ("local", "ray")
+RAY_KEYS = {"address", "num_workers", "gpus_per_worker", "task_timeout_s", "startup_timeout_s",
+            "max_retries", "max_worker_failures", "require_same_code", "poll_s"}
+
+
+def _validate_runtime(runtime: Dict[str, Any], need) -> None:
+    """``runtime`` holds execution settings only (backend, cluster, checkpoints).
+
+    It is outside ``search_hash`` on purpose: where fitness is evaluated is not
+    part of the search protocol, so a local and a distributed run of the same
+    search carry the same hash.  Nothing in this section may change what the
+    search computes.
+    """
+    backend = runtime.get("backend", "local")
+    need(backend in RUNTIME_BACKENDS,
+         f"runtime.backend must be one of {list(RUNTIME_BACKENDS)}")
+    ray = runtime.get("ray")
+    if ray is None:
+        return
+    if not isinstance(ray, dict):
+        need(False, "runtime.ray must be an object")
+        return
+    unknown = sorted(set(ray) - RAY_KEYS)
+    need(not unknown, f"runtime.ray has unknown keys {unknown}; allowed {sorted(RAY_KEYS)}")
+    addr = ray.get("address")
+    need(addr is None or isinstance(addr, str), "runtime.ray.address must be a string or null")
+    nw = ray.get("num_workers")
+    need(nw is None or (isinstance(nw, int) and nw >= 1),
+         "runtime.ray.num_workers must be null or an integer >= 1")
+    gpw = ray.get("gpus_per_worker", 1)
+    need(isinstance(gpw, (int, float)) and 0 <= float(gpw) <= 8,
+         "runtime.ray.gpus_per_worker must be in [0, 8]")
+    tt = ray.get("task_timeout_s", 1800)
+    tts = tt if isinstance(tt, list) else [tt]
+    need(len(tts) > 0 and all(isinstance(t, (int, float)) and float(t) > 0 for t in tts),
+         "runtime.ray.task_timeout_s must be a positive number or a list of them (one per stage)")
+    for key in ("startup_timeout_s", "poll_s"):
+        v = ray.get(key, 1)
+        need(isinstance(v, (int, float)) and float(v) > 0, f"runtime.ray.{key} must be positive")
+    for key in ("max_retries", "max_worker_failures"):
+        v = ray.get(key, 1)
+        need(isinstance(v, int) and v >= (0 if key == "max_retries" else 1),
+             f"runtime.ray.{key} must be an integer >= {0 if key == 'max_retries' else 1}")
+    need(isinstance(ray.get("require_same_code", True), bool),
+         "runtime.ray.require_same_code must be a boolean")
 
 
 def dumps(cfg: Config) -> str:

@@ -40,6 +40,7 @@ from . import stages as stage_mod
 from .adapters import qwen as qm
 from .config import load_config
 from .database import HybridDatabase
+from .fitness_backend import BACKENDS
 
 
 def parse_args(argv=None):
@@ -64,6 +65,16 @@ def parse_args(argv=None):
     ap.add_argument("--log-every", type=int, default=10)
     ap.add_argument("--device", default=None)
     ap.add_argument("--no-test", action="store_true")
+    ap.add_argument("--backend", choices=BACKENDS, default=None,
+                    help="where fitness is evaluated: this process (local) or a Ray cluster of "
+                         "GPU workers (ray, staged mode only); default runtime.backend, else local")
+    ap.add_argument("--address", default=None,
+                    help="Ray cluster address, e.g. 192.168.1.100:6379 or auto "
+                         "(default runtime.ray.address)")
+    ap.add_argument("--num-workers", type=int, default=None,
+                    help="Ray workers to start (default: one per GPU in the cluster)")
+    ap.add_argument("--allow-code-mismatch", action="store_true",
+                    help="Ray: accept workers whose git revision differs from the coordinator's")
     return ap.parse_args(argv)
 
 
@@ -86,43 +97,73 @@ def main(argv=None) -> int:
     schedule = [int(x) for x in args.schedule.split(",")]
     survivors = [int(x) for x in args.survivors.split(",")]
 
-    device = args.device or ("cuda" if torch.cuda.is_available() else "cpu")
-    t = time.time()
-    model = qm.load_model(cfg.model["id"], device, cfg.model["dtype"], cfg.model.get("revision"))
-    adapter = qm.Qwen2Adapter(model, cfg)
-    compressor = qm.Qwen2BlockCompressor(model, adapter)
-    print(f"[{time.time() - t:6.1f}s] model + compressor", flush=True)
-    t = time.time()
-    db.preload("cpu")
-    print(f"[{time.time() - t:6.1f}s] database preload", flush=True)
-    tokenizer = qm.load_tokenizer(cfg.model["id"], cfg.model.get("revision"))
+    backend_name = args.backend or cfg.runtime.get("backend", "local")
+    if backend_name not in BACKENDS:
+        raise SystemExit(f"runtime.backend must be one of {BACKENDS}; got {backend_name!r}")
+    if backend_name == "ray" and args.mode != "staged":
+        raise SystemExit("the Ray backend runs --mode staged only (flat is the local diagnostic)")
+    backend = None  # the Ray backend, when used
+    model = compressor = None
 
-    t = time.time()
-    blocks = stage_mod.fitness_blocks(cfg, tokenizer, db, args.n_fitness)
-    print(f"[{time.time() - t:6.1f}s] splits rebuilt and verified against the database", flush=True)
-    stages = stage_mod.stage_tensors(blocks["splits"], schedule)
+    if backend_name == "local":
+        device = args.device or ("cuda" if torch.cuda.is_available() else "cpu")
+        t = time.time()
+        model = qm.load_model(cfg.model["id"], device, cfg.model["dtype"], cfg.model.get("revision"))
+        adapter = qm.Qwen2Adapter(model, cfg)
+        compressor = qm.Qwen2BlockCompressor(model, adapter)
+        print(f"[{time.time() - t:6.1f}s] model + compressor", flush=True)
+        t = time.time()
+        db.preload("cpu")
+        print(f"[{time.time() - t:6.1f}s] database preload", flush=True)
+        tokenizer = qm.load_tokenizer(cfg.model["id"], cfg.model.get("revision"))
+
+        t = time.time()
+        blocks = stage_mod.fitness_blocks(cfg, tokenizer, db, args.n_fitness)
+        print(f"[{time.time() - t:6.1f}s] splits rebuilt and verified against the database",
+              flush=True)
+        stages = stage_mod.stage_tensors(blocks["splits"], schedule)
+    else:
+        from . import ray_backend as rb
+        t = time.time()
+        stages, blocks = rb.coordinator_stages(cfg, db, args.n_fitness, schedule)
+        print(f"[{time.time() - t:6.1f}s] splits rebuilt and verified against the database "
+              f"(coordinator, CPU)", flush=True)
     print("stage blocks: " + ", ".join(f"{s['name']} {s['windows']}x{s['context_len']} = "
                                       f"{s['tokens']:,} tok" for s in stages), flush=True)
 
-    # the high-fidelity stages hold a chunk reference plus two float32 softmax
-    # buffers at 152k vocab; two windows per batch keeps the peak near 4 GB
-    bs_screen = int(cfg.search["fitness"]["batch_size"])
-    fns = []
-    for i, s in enumerate(stages):
-        cached = (i == 0)
-        bs = bs_screen if cached else max(1, bs_screen // 2)
+    if backend_name == "local":
+        # the high-fidelity stages hold a chunk reference plus two float32 softmax
+        # buffers at 152k vocab; two windows per batch keeps the peak near 4 GB
         t = time.time()
-        fns.append(qm.KLFitness(model, compressor, db, s["ids"], batch_size=bs,
-                                cache_device=cfg.search["fitness"]["cache_device"],
-                                cache_dtype=cfg.search["fitness"]["cache_dtype"],
-                                cache=cached, chunk_tokens=args.chunk_tokens,
-                                dense_roundoff=(fns[0].dense_roundoff if fns else None)))
-        print(f"  stage {s['name']:8s} ready ({'cached' if cached else 'streamed'}) "
-              f"[{time.time() - t:.1f}s]", flush=True)
-    print(f"fitness dense round-off {fns[0].dense_roundoff:.3e} (8,192-token sample)", flush=True)
+        fns = stage_mod.make_stage_fns(cfg, model, compressor, db, stages,
+                                       chunk_tokens=args.chunk_tokens)
+        print(f"  stages ready (screen cached, others streamed) [{time.time() - t:.1f}s]",
+              flush=True)
+        stage_callables = list(fns)
+    else:
+        settings = rb.ray_settings(cfg.runtime, address=args.address,
+                                   num_workers=args.num_workers,
+                                   require_same_code=(False if args.allow_code_mismatch else None))
+        backend = rb.make_ray_backend(cfg, db, stages, blocks, schedule=schedule,
+                                      n_fitness=args.n_fitness, chunk_tokens=args.chunk_tokens,
+                                      settings=settings)
+        fns = backend
+        stage_callables = [backend.stage_fn(k) for k in range(backend.n_stages)]
+    try:
+        return _search(args, cfg, db, seed, generations, lam, patience, schedule, survivors,
+                       stages, blocks, fns, stage_callables, backend, model, compressor)
+    finally:
+        if backend is not None:
+            backend.close()
+
+
+def _search(args, cfg, db, seed, generations, lam, patience, schedule, survivors,
+            stages, blocks, fns, stage_callables, backend, model, compressor) -> int:
+    screen = stage_callables[0]
+    print(f"fitness dense round-off {screen.dense_roundoff:.3e} (8,192-token sample)", flush=True)
 
     problem = algorithm.build_problem(cfg, db, float(args.target), "hybrid")
-    init, init_meta = problem.start_chromosome(np.random.default_rng([seed, 0x1F17]), fns[0])
+    init, init_meta = problem.start_chromosome(np.random.default_rng([seed, 0x1F17]), screen)
     init_key = init.key().hex()
     print(f"init chromosome {init_key[:32]}… ({init_meta})", flush=True)
 
@@ -151,8 +192,9 @@ def main(argv=None) -> int:
         "test_windows": blocks["test_windows"],
         "calibration_checksums": blocks["checksums"],
         "n_fitness_stored": int(args.n_fitness),
-        "dense_roundoff": fns[0].dense_roundoff,
+        "dense_roundoff": screen.dense_roundoff,
         "versions": ev.versions(),
+        "backend": backend.describe() if backend is not None else {"backend": "local"},
     }
 
     holder: dict = {}
@@ -166,7 +208,7 @@ def main(argv=None) -> int:
     t0 = time.time()
     records = None
     if args.mode == "flat":
-        res = algorithm.evolve(problem, fns[0], generations=generations, lam=lam, seed=seed,
+        res = algorithm.evolve(problem, screen, generations=generations, lam=lam, seed=seed,
                                patience=patience, log_every=args.log_every,
                                callback=checkpoint, initial=init)
         n_evals_per_stage = [res.n_unique_evals]
@@ -187,17 +229,25 @@ def main(argv=None) -> int:
                                   "survivors": survivors if args.mode == "staged" else [],
                                   "stage_names": [s["name"] for s in stages]}
     payload["n_evals_per_stage"] = n_evals_per_stage
-    payload["stage_eval_seconds"] = {
-        s["name"]: {"n_calls": f.n_calls,
-                    "median_s": float(np.median([sum(d.values()) for d in f.timings]))
-                    if f.timings else None}
-        for s, f in zip(stages, fns)}
+    if backend is None:
+        payload["stage_eval_seconds"] = {
+            s["name"]: {"n_calls": f.n_calls,
+                        "median_s": float(np.median([sum(d.values()) for d in f.timings]))
+                        if f.timings else None}
+            for s, f in zip(stages, fns)}
+    else:
+        ok = [r for r in backend.task_log if r.get("status") == "ok"]
+        payload["stage_eval_seconds"] = {
+            s["name"]: {"n_calls": sum(1 for r in ok if r["stage"] == k),
+                        "median_s": (float(np.median([r["seconds"] for r in ok if r["stage"] == k]))
+                                     if any(r["stage"] == k for r in ok) else None)}
+            for k, s in enumerate(stages)}
 
     # every finalist is scored on all three fidelities so the two arms can be
     # compared on a common metric afterwards (the histories are not comparable
     # numbers on their own: flat's is 8K, staged's is 64K).
     by_stage = {}
-    for s, f in zip(stages, fns):
+    for s, f in zip(stages, stage_callables):
         t = time.time()
         by_stage[s["name"]] = float(f(problem.entries(res.best)))
         print(f"  finalist on {s['name']:8s} ({s['tokens']:>6,} tok): {by_stage[s['name']]:.5f}"
@@ -206,10 +256,16 @@ def main(argv=None) -> int:
 
     if not args.no_test:
         print("Final test evaluation (streamed, existing 40x512 protocol) ...")
-        payload["test"] = ev.evaluate_test(
-            model, compressor, problem.entries(res.best), blocks["splits"]["test"],
-            db=db, context_len=int(cfg.evaluation["test"]["context_len"]),
-            batch_size=int(cfg.evaluation["test"]["batch_size"]))
+        if backend is None:
+            payload["test"] = ev.evaluate_test(
+                model, compressor, problem.entries(res.best), blocks["splits"]["test"],
+                db=db, context_len=int(cfg.evaluation["test"]["context_len"]),
+                batch_size=int(cfg.evaluation["test"]["batch_size"]))
+        else:
+            payload["test"] = backend.evaluate_test(
+                problem.entries(res.best), source="rebuilt",
+                context_len=int(cfg.evaluation["test"]["context_len"]),
+                batch_size=int(cfg.evaluation["test"]["batch_size"]))
         payload["test_kl"] = payload["test"]["kl"]
         payload["test_perplexity"] = payload["test"]["ppl"]
         payload["dense_perplexity"] = payload["test"]["dense_ppl"]
@@ -217,13 +273,27 @@ def main(argv=None) -> int:
         print(f"  test KL {payload['test_kl']:.5f} | test PPL {payload['test_perplexity']:.3f} | "
               f"dense PPL {payload['dense_perplexity']:.3f}")
 
-    compressor.set_dense()
+    if compressor is not None:
+        compressor.set_dense()
     payload["timings"] = {"search_s": search_s,
                           "n_eval_times": len(res.eval_seconds),
                           "eval_median_s": float(np.median(res.eval_seconds))
                           if res.eval_seconds else None,
-                          "per_stage": {s["name"]: f.n_calls for s, f in zip(stages, fns)}}
+                          "per_stage": ({s["name"]: f.n_calls for s, f in zip(stages, fns)}
+                                        if backend is None else
+                                        {s["name"]: payload["stage_eval_seconds"][s["name"]]["n_calls"]
+                                         for s in stages})}
     payload["peak_memory"] = provenance.peak_memory()
+    if backend is not None:
+        payload["backend"] = backend.describe()
+        payload["worker_stats"] = backend.worker_stats()
+        rows = backend.pop_task_log()
+        tasks_path = Path(args.out).with_suffix(".tasks.jsonl")
+        tasks_path.parent.mkdir(parents=True, exist_ok=True)
+        with open(tasks_path, "w", encoding="utf-8") as f:
+            for r in rows:
+                f.write(json.dumps(r, default=str) + "\n")
+        print(f"task log: {tasks_path} ({len(rows)} rows)")
     if records is not None:
         payload["stage_records"] = records
     _write(args.out, payload)

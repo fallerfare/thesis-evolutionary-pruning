@@ -24,6 +24,7 @@ import numpy as np
 
 from . import contract
 from .adapters.base import BlockEntry, BlockSpec
+from .fitness_backend import FitnessBackend, as_backend, evaluate_many
 
 DENSE, PRUNE, SVD = 0, 1, 2
 OP_NAMES = {DENSE: "dense", PRUNE: "prune", SVD: "svd"}
@@ -548,14 +549,18 @@ class SearchProblem:
         ``init_restarts > 1`` draws that many random feasible starts and keeps the
         one with the lowest fitness; the other modes are deterministic, so the
         restart count is reported as 1 for them.
+
+        The restarts are drawn first (the draw uses only ``rng``) and then scored
+        as one batch, so a distributed backend can evaluate them in parallel; the
+        first strictly-lowest draw wins, exactly as in the sequential loop.
         """
         if self.init_mode != "random" or self.init_restarts <= 1 or fitness is None:
             return self.init_chromosome(rng=rng), {"init": self.init_mode,
                                                    "init_restarts": 1, "init_fitness": None}
+        draws = [self.random_allocation(rng) for _ in range(self.init_restarts)]
+        fits = evaluate_many(fitness, [self.entries(ch) for ch in draws])
         best, best_fit = None, float("inf")
-        for _ in range(self.init_restarts):
-            ch = self.random_allocation(rng)
-            f = float(fitness(self.entries(ch)))
+        for ch, f in zip(draws, fits):
             if best is None or f < best_fit:
                 best, best_fit = ch, f
         assert best is not None
@@ -640,7 +645,8 @@ def evolve(problem: SearchProblem, fitness_fn: FitnessFn, *, generations: int = 
                         dict(mutation_counts))
 
 
-def evolve_staged(problem: SearchProblem, stages: Sequence[FitnessFn], survivors: Sequence[int],
+def evolve_staged(problem: SearchProblem, stages: "Sequence[FitnessFn] | FitnessBackend",
+                  survivors: Sequence[int],
                   *, generations: int = 200, lam: int = 16, seed: int = 0,
                   patience: Optional[int] = None, log_every: int = 0,
                   callback: Optional[Callable] = None,
@@ -659,26 +665,52 @@ def evolve_staged(problem: SearchProblem, stages: Sequence[FitnessFn], survivors
     parent is not re-measured at the final stage until it changes.  The return
     value is a dict: the :class:`SearchResult` plus the per-generation record of
     stage-1 ranking, survivors, finalist and the accept decision.
+
+    ``stages`` may be a list of fitness callables or a
+    :class:`~evohybrid.fitness_backend.FitnessBackend`.  Each stage of a
+    generation is sent as **one batch** of the not-yet-cached candidates (in
+    candidate order, duplicates removed) and the stage waits for all of them
+    before ranking: a barrier.  Ranking, the ``(fitness, index)`` tie-break,
+    the caches and the accept rule stay here, so the order in which a
+    distributed backend finishes tasks cannot change the search.  With the
+    local backend the candidates are evaluated in the same order as the former
+    one-at-a-time loop, so results are identical.
     """
-    if len(stages) < 1:
+    backend = as_backend(stages)
+    n_stages = backend.n_stages
+    if n_stages < 1:
         raise ValueError("a staged search needs at least one stage")
-    if len(survivors) != len(stages) - 1:
+    if len(survivors) != n_stages - 1:
         raise ValueError("survivors must have one entry per stage transition")
     rng = np.random.default_rng(seed)
-    caches: List[Dict[bytes, float]] = [{} for _ in stages]
-    n_evals = [0] * len(stages)
+    caches: List[Dict[bytes, float]] = [{} for _ in range(n_stages)]
+    n_evals = [0] * n_stages
     eval_seconds: List[float] = []
     mutation_counts = {"level": 0, "operator": 0, "cross_type": 0}
-    last = len(stages) - 1
+    last = n_stages - 1
+
+    def fit_batch(k: int, chs: Sequence[Chromosome]) -> None:
+        """Fill ``caches[k]`` for every chromosome in ``chs``; one barrier."""
+        todo: List[Chromosome] = []
+        seen = set()
+        for ch in chs:
+            key = ch.key()
+            if key not in caches[k] and key not in seen:
+                seen.add(key)
+                todo.append(ch)
+        if not todo:
+            return
+        results = backend.evaluate(k, [problem.entries(ch) for ch in todo])
+        if len(results) != len(todo):
+            raise RuntimeError(f"backend returned {len(results)} results for {len(todo)} tasks")
+        for ch, r in zip(todo, results):
+            caches[k][ch.key()] = float(r.fitness)
+            eval_seconds.append(float(r.seconds))
+            n_evals[k] += 1
 
     def fit(k: int, ch: Chromosome) -> float:
-        key = ch.key()
-        if key not in caches[k]:
-            t0 = time.perf_counter()
-            caches[k][key] = float(stages[k](problem.entries(ch)))
-            eval_seconds.append(time.perf_counter() - t0)
-            n_evals[k] += 1
-        return caches[k][key]
+        fit_batch(k, [ch])
+        return caches[k][ch.key()]
 
     parent = initial.copy() if initial is not None else problem.init_chromosome()
     parent_fit = fit(last, parent)
@@ -705,7 +737,8 @@ def evolve_staged(problem: SearchProblem, stages: Sequence[FitnessFn], survivors
         cur = cand
         stage_rows = []
         for k in range(0, last + 1):
-            fk = {i: fit(k, kids[i]) for i in cur}
+            fit_batch(k, [kids[i] for i in cur])
+            fk = {i: caches[k][kids[i].key()] for i in cur}
             n_keep = survivors[k] if k < len(survivors) else 1
             cur = sorted(cur, key=lambda i: (fk[i], i))[:n_keep]
             stage_rows.append({"stage": k + 1, "n_candidates": len(fk),
@@ -748,7 +781,7 @@ def evolve_staged(problem: SearchProblem, stages: Sequence[FitnessFn], survivors
     res = SearchResult(parent, parent_fit, history, int(sum(n_evals)), gen, eval_seconds,
                        dict(mutation_counts))
     return {"result": res, "records": records, "n_evals_per_stage": n_evals,
-            "stages": len(stages), "survivors": list(survivors)}
+            "stages": n_stages, "survivors": list(survivors)}
 
 
 def random_search(problem: SearchProblem, fitness_fn: FitnessFn, *, generations: int = 200,
@@ -787,7 +820,7 @@ def random_search(problem: SearchProblem, fitness_fn: FitnessFn, *, generations:
                         dict(mutation_counts))
 
 
-def random_search_staged(problem: SearchProblem, stages: Sequence[FitnessFn], *,
+def random_search_staged(problem: SearchProblem, stages: "Sequence[FitnessFn] | FitnessBackend", *,
                          generations: int = 200, lam: int = 16, seed: int = 0,
                          initial: Optional[Chromosome] = None, log_every: int = 0) -> dict:
     """No-selection control under the same staged schedule as `evolve_staged`.
@@ -803,22 +836,42 @@ def random_search_staged(problem: SearchProblem, stages: Sequence[FitnessFn], *,
     compared against.
 
     Returns the same envelope as `evolve_staged`, so `run` can serialise either.
+
+    The ``lam`` children of a generation are drawn first (mutation reads only
+    ``rng``, never a fitness value) and screened as one batch; the running best
+    is then updated in child order with the same strict ``<``, so the result is
+    identical to screening them one at a time.
     """
-    if len(stages) < 1:
+    backend = as_backend(stages)
+    n_stages = backend.n_stages
+    if n_stages < 1:
         raise ValueError("random_search_staged needs at least one stage")
     rng = np.random.default_rng(seed)
-    caches: List[Dict[bytes, float]] = [dict() for _ in stages]
+    caches: List[Dict[bytes, float]] = [dict() for _ in range(n_stages)]
     eval_seconds: List[float] = []
-    n_evals = [0] * len(stages)
+    n_evals = [0] * n_stages
+
+    def fit_batch(k: int, chs: Sequence[Chromosome]) -> None:
+        todo: List[Chromosome] = []
+        seen = set()
+        for ch in chs:
+            key = ch.key()
+            if key not in caches[k] and key not in seen:
+                seen.add(key)
+                todo.append(ch)
+        if not todo:
+            return
+        results = backend.evaluate(k, [problem.entries(ch) for ch in todo])
+        if len(results) != len(todo):
+            raise RuntimeError(f"backend returned {len(results)} results for {len(todo)} tasks")
+        for ch, r in zip(todo, results):
+            caches[k][ch.key()] = float(r.fitness)
+            eval_seconds.append(float(r.seconds))
+            n_evals[k] += 1
 
     def fit(k: int, ch: Chromosome) -> float:
-        key = ch.key()
-        if key not in caches[k]:
-            t0 = time.perf_counter()
-            caches[k][key] = float(stages[k](problem.entries(ch)))
-            eval_seconds.append(time.perf_counter() - t0)
-            n_evals[k] += 1
-        return caches[k][key]
+        fit_batch(k, [ch])
+        return caches[k][ch.key()]
 
     base = initial.copy() if initial is not None else problem.init_chromosome()
     base_screen = fit(0, base)
@@ -827,11 +880,15 @@ def random_search_staged(problem: SearchProblem, stages: Sequence[FitnessFn], *,
     mutation_counts = {"level": 0, "operator": 0, "cross_type": 0}
     records = []
     for gen in range(1, generations + 1):
+        children = []
         for _ in range(lam):
             child, mc = problem.mutate(base, rng)
             for k, v in mc.items():
                 mutation_counts[k] += v
-            f = fit(0, child)
+            children.append(child)
+        fit_batch(0, children)
+        for child in children:
+            f = caches[0][child.key()]
             if f < best_screen:
                 best, best_screen = child, f
         history.append(best_screen)
@@ -843,13 +900,13 @@ def random_search_staged(problem: SearchProblem, stages: Sequence[FitnessFn], *,
 
     escalated = {0: best_screen}
     final = best_screen
-    for k in range(1, len(stages)):
+    for k in range(1, n_stages):
         final = fit(k, best)
         escalated[k] = final
     res = SearchResult(best, final, history, int(sum(n_evals)), generations, eval_seconds,
                        dict(mutation_counts))
     return {"result": res, "records": records, "n_evals_per_stage": n_evals,
-            "stages": len(stages), "escalated_fitness": escalated,
+            "stages": n_stages, "escalated_fitness": escalated,
             "survivors": []}
 
 
@@ -1011,7 +1068,7 @@ def run(cfg, db, target: float, strategy: str, seed: int = 0, *,
         lam: int | None = None, patience: int | None = None, p_op_switch: float | None = None,
         p_cross_type: float | None = None,
         log_every: int = 0, callback=None, holder: dict | None = None,
-        stage_fns: Optional[Sequence[FitnessFn]] = None,
+        stage_fns: "Optional[Sequence[FitnessFn] | FitnessBackend]" = None,
         survivors: Optional[Sequence[int]] = None,
         stage_meta: Optional[dict] = None,
         ) -> Tuple[SearchProblem, SearchResult, dict]:
@@ -1026,8 +1083,11 @@ def run(cfg, db, target: float, strategy: str, seed: int = 0, *,
                          if p_cross_type is None else p_cross_type)
     problem = build_problem(cfg, db, target, strategy, p_op_switch=p_op_switch,
                             p_cross_type=p_cross_type)
-    if fitness is None and stage_fns:
-        fitness = stage_fns[0]
+    if stage_fns is not None and not isinstance(stage_fns, FitnessBackend) and len(stage_fns) == 0:
+        stage_fns = None
+    if fitness is None and stage_fns is not None:
+        fitness = (stage_fns.stage_fn(0) if isinstance(stage_fns, FitnessBackend)
+                   else stage_fns[0])
     meta = {
         "db": str(db.path),
         "build_hash": db.build_hash,
@@ -1048,7 +1108,7 @@ def run(cfg, db, target: float, strategy: str, seed: int = 0, *,
             else strategy.split("_", 1)[1] if strategy.startswith("uniform_")
             else problem.operator_rule),
         "dense_roundoff": getattr(fitness, "dense_roundoff", None),
-        "staged": bool(stage_fns) and strategy not in ("fixed_rule", "uniform_prune",
+        "staged": stage_fns is not None and strategy not in ("fixed_rule", "uniform_prune",
                                                        "uniform_svd", "uniform"),
         "provenance": provenance.git_state(),
         "versions": ev.versions(),
@@ -1080,7 +1140,7 @@ def run(cfg, db, target: float, strategy: str, seed: int = 0, *,
         if fitness is not None and init_meta["init_fitness"] is not None:
             print(f"  init: {init_meta['init']} x{init_meta['init_restarts']} "
                   f"-> start fitness {init_meta['init_fitness']:.5f}")
-        if stage_fns:
+        if stage_fns is not None:
             # E14/D05: the production search is the staged one.  The flat path below
             # is kept only for `--flat` diagnostics and for callers that pass a
             # single fitness object on purpose; it is never reached by the grid.

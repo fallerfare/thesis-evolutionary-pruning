@@ -26,6 +26,7 @@ import torch
 from .adapters import qwen as qm
 from .config import Config
 from .database import HybridDatabase
+from .fitness_backend import LocalBackend
 
 DEFAULT_SCHEDULE = (8192, 32768, 65536)
 DEFAULT_SURVIVORS = (4, 1)
@@ -106,13 +107,20 @@ def describe_stages(stages, survivors, blocks_meta: dict | None = None) -> dict:
     return out
 
 
-def make_stage_fns(cfg: Config, model, compressor, db: HybridDatabase, stages) -> list:
+def make_stage_fns(cfg: Config, model, compressor, db: HybridDatabase, stages, *,
+                   chunk_tokens: int | None = None) -> LocalBackend:
     """One KLFitness per stage: cached at the screening fidelity, streamed above it.
 
     The high-fidelity stages hold a chunk reference plus two float32 softmax
     buffers at 152k vocabulary; half the screen batch keeps the peak near 4 GB.
+
+    Returns a :class:`~evohybrid.fitness_backend.LocalBackend`, which is also a
+    sequence of the per-stage ``KLFitness`` objects (``fns[0]``, ``len(fns)``).
+    ``chunk_tokens`` only groups the streamed dense reference; it changes memory,
+    not the estimator (the KL sum is accumulated per batch either way).
     """
     bs_screen = int(cfg.search["fitness"]["batch_size"])
+    extra = {} if chunk_tokens is None else {"chunk_tokens": int(chunk_tokens)}
     fns = []
     for i, s in enumerate(stages):
         cached = (i == 0)
@@ -121,5 +129,23 @@ def make_stage_fns(cfg: Config, model, compressor, db: HybridDatabase, stages) -
                                 cache_device=cfg.search["fitness"]["cache_device"],
                                 cache_dtype=cfg.search["fitness"]["cache_dtype"],
                                 cache=cached,
-                                dense_roundoff=(fns[0].dense_roundoff if fns else None)))
-    return fns
+                                dense_roundoff=(fns[0].dense_roundoff if fns else None),
+                                **extra))
+    return LocalBackend(fns)
+
+
+def stage_signature(stages, blocks_meta: dict) -> dict:
+    """What two machines must agree on before their fitness numbers can be mixed.
+
+    Window indices, shapes and the calibration checksums of the rebuilt split.
+    The coordinator computes it from its own copy; every distributed worker
+    computes it from *its* copy and is refused if the two differ.
+    """
+    return {
+        "stage_names": [s["name"] for s in stages],
+        "stage_shapes": [[int(s["windows"]), int(s["context_len"])] for s in stages],
+        "stage_tokens": [int(s["tokens"]) for s in stages],
+        "block_a_windows": [int(w) for w in blocks_meta["block_a_windows"]],
+        "block_b_windows": [int(w) for w in blocks_meta["block_b_windows"]],
+        "calibration_checksums": dict(blocks_meta.get("checksums") or {}),
+    }

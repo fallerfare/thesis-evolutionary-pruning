@@ -45,6 +45,8 @@ https://pytorch.org/get-started/locally/.
 | `evohybrid.evaluate` | Streamed test KL and PPL on the same windows/context |
 | `evohybrid.baselines` | Dense / fixed-rule / uniform / saved-result table |
 | `evohybrid.experiments` | Arms × targets × seeds grid with matched-realized summary |
+| `evohybrid.fitness_backend` | Fitness-evaluation interface; `LocalBackend` (this process, the default) |
+| `evohybrid.ray_backend` | Optional Ray backend: one persistent worker per GPU over LAN or a private VPN |
 | `evohybrid.benchmark` | Runtime and memory profiler, flat-search prediction |
 
 Old per-linear modules (`qwen_model.py`, `LevelGrid`, the v1 manifest reader) are deliberately gone.
@@ -75,6 +77,14 @@ Each generation screens offspring on 8,192 fitness tokens, re-scores the best fo
 and scores one finalist on a disjoint 65,536-token fitness block. This last stage is still search,
 not test evaluation. `--test-finalists` adds test KL and perplexity; omit it for search only.
 Check `staged` in `outputs/results/staged_single/hybrid_t0.20_s0.json`: it should be `true`.
+
+### Spread fitness evaluation over several GPU machines (optional)
+
+`--backend ray --address <head-ip>:6379` on `evohybrid.experiments` or `evohybrid.staged_run`
+evaluates each stage's candidates on a Ray cluster, one worker per GPU, with the same search
+semantics and `search_hash` as a local run. Install with `pip install -e ".[ray]"`. Setup, the
+cluster check, failure handling and what has and has not been validated are in
+`docs/distributed/SETUP.md`.
 
 ### Run the full staged grid
 

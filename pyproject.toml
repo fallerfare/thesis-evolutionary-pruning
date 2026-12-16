@@ -18,6 +18,9 @@ dependencies = [
 
 [project.optional-dependencies]
 wikitext = ["datasets"]
+# distributed fitness evaluation over several GPU machines (docs/distributed/SETUP.md);
+# every node of one cluster must run the same Ray and Python versions
+ray = ["ray>=2.9"]
 dev = ["pytest", "ruff"]
 
 [tool.setuptools.packages.find]

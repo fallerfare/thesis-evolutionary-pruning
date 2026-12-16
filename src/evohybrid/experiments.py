@@ -20,6 +20,7 @@ from . import stages as stage_mod
 from .adapters import qwen as qm
 from .config import load_config
 from .database import HybridDatabase
+from .fitness_backend import BACKENDS, BackendError
 
 SEARCHING = {"hybrid", "prune", "svd", "fixed_operator", "random"}
 STATIC = {"fixed_rule", "uniform", "uniform_prune", "uniform_svd"}
@@ -46,6 +47,16 @@ def parse_args(argv=None):
                     help="fitness windows to rebuild the split with (block A + finalist block B)")
     ap.add_argument("--force", action="store_true",
                     help="re-run cells whose result JSON already exists (otherwise they are skipped)")
+    ap.add_argument("--backend", choices=BACKENDS, default=None,
+                    help="where fitness is evaluated: this process (local) or a Ray cluster of "
+                         "GPU workers (ray); default runtime.backend, else local")
+    ap.add_argument("--address", default=None,
+                    help="Ray cluster address, e.g. 192.168.1.100:6379 or auto "
+                         "(default runtime.ray.address)")
+    ap.add_argument("--num-workers", type=int, default=None,
+                    help="Ray workers to start (default: one per GPU in the cluster)")
+    ap.add_argument("--allow-code-mismatch", action="store_true",
+                    help="Ray: accept workers whose git revision differs from the coordinator's")
     return ap.parse_args(argv)
 
 
@@ -96,6 +107,14 @@ def main(argv=None):
     targets = args.targets or [float(t) for t in cfg.search["targets"]]
     seeds = args.seeds or [int(s) for s in cfg.search["seeds"]]
 
+    backend_name = args.backend or cfg.runtime.get("backend", "local")
+    if backend_name not in BACKENDS:
+        raise SystemExit(f"runtime.backend must be one of {BACKENDS}; got {backend_name!r}")
+    if backend_name == "ray":
+        if args.flat:
+            raise SystemExit("--flat is a local diagnostic; the Ray backend runs the staged search")
+        return _main_ray(args, cfg, db, out, arms, targets, seeds, prov)
+
     device = args.device or ("cuda" if torch.cuda.is_available() else "cpu")
     model = qm.load_model(args.model or cfg.model["id"], device,
                           args.dtype or cfg.model["dtype"], cfg.model.get("revision"))
@@ -127,6 +146,56 @@ def main(argv=None):
             f"{s['name']} {s['windows']}x{s['context_len']} = {s['tokens']:,} tok"
             for s in stage_list))
 
+    def test_eval(entries):
+        return ev.evaluate_test(model, compressor, entries, splits["test"], db=db,
+                                context_len=int(cfg.evaluation["test"]["context_len"]),
+                                batch_size=int(cfg.evaluation["test"]["batch_size"]))
+
+    _run_grid(args, cfg, db, out, arms, targets, seeds, prov, fitness=fitness,
+              stage_fns=stage_fns, stage_meta=stage_meta, test_eval=test_eval,
+              reset=compressor.set_dense, backend=None)
+
+
+def _main_ray(args, cfg, db, out: Path, arms, targets, seeds, prov) -> None:
+    """The same grid with fitness on a Ray cluster (``docs/distributed/SETUP.md``).
+
+    The coordinator never loads the model: it rebuilds the split on the CPU to
+    know what every worker must reproduce, then lets the workers score.  The
+    start chromosome and the static arms are scored on the screening stage,
+    which is the same 32 x 256 sample as the local flat ``fitness`` object
+    (checked by ``check_flat_matches_screen``).
+    """
+    from . import ray_backend as rb
+
+    settings = rb.ray_settings(cfg.runtime, address=args.address, num_workers=args.num_workers,
+                               require_same_code=(False if args.allow_code_mismatch else None))
+    stage_list, blocks_meta = rb.coordinator_stages(cfg, db, args.n_fitness,
+                                                    stage_mod.DEFAULT_SCHEDULE)
+    rb.check_flat_matches_screen(cfg, stage_list)
+    stage_meta = stage_mod.describe_stages(stage_list, stage_mod.DEFAULT_SURVIVORS, blocks_meta)
+    print("staged fitness: " + ", ".join(
+        f"{s['name']} {s['windows']}x{s['context_len']} = {s['tokens']:,} tok" for s in stage_list))
+    backend = rb.make_ray_backend(cfg, db, stage_list, blocks_meta,
+                                  schedule=stage_mod.DEFAULT_SCHEDULE, n_fitness=args.n_fitness,
+                                  model_id=args.model, dtype=args.dtype, settings=settings)
+    try:
+        fitness = backend.stage_fn(0)
+        print(f"fitness dense round-off {fitness.dense_roundoff:.3e} (worker 0)")
+
+        def test_eval(entries):
+            return backend.evaluate_test(entries,
+                                         context_len=int(cfg.evaluation["test"]["context_len"]),
+                                         batch_size=int(cfg.evaluation["test"]["batch_size"]))
+
+        _run_grid(args, cfg, db, out, arms, targets, seeds, prov, fitness=fitness,
+                  stage_fns=backend, stage_meta=stage_meta, test_eval=test_eval,
+                  reset=lambda: None, backend=backend)
+    finally:
+        backend.close()
+
+
+def _run_grid(args, cfg, db, out: Path, arms, targets, seeds, prov, *, fitness, stage_fns,
+              stage_meta, test_eval, reset, backend) -> None:
     summary = []
     for arm in arms:
         for target in targets:
@@ -147,19 +216,27 @@ def main(argv=None):
                 searching = arm not in STATIC
                 try:
                     problem, res, meta = algorithm.run(
-                        cfg, db, target, arm, seed, model=model, compressor=compressor,
+                        cfg, db, target, arm, seed,
                         fitness=fitness, generations=args.generations, lam=args.lam, log_every=0,
                         stage_fns=(stage_fns if searching else None),
-                        survivors=(stage_mod.DEFAULT_SURVIVORS if searching and stage_fns else None),
+                        survivors=(stage_mod.DEFAULT_SURVIVORS
+                                   if searching and stage_fns is not None else None),
                         stage_meta=(stage_meta if searching else None))
                 except Exception as exc:  # N6: a failed run leaves a record, never silence
                     path = write_failure(out, tag, arm=arm, seed=seed, target=float(target),
                                          cfg=cfg, db=db, provenance_state=prov, exc=exc,
-                                         staged=bool(stage_fns))
+                                         staged=stage_fns is not None)
                     print(f"  FAILED: {type(exc).__name__}: {exc} -> {path.name}")
                     summary.append({"arm": arm, "target": float(target), "seed": seed,
                                     "status": "failed", "error": f"{type(exc).__name__}: {exc}",
                                     "file": str(path)})
+                    if backend is not None:
+                        _write_task_log(out, tag, backend)
+                    if isinstance(exc, BackendError):
+                        # the cluster could not complete a required evaluation: stop the
+                        # grid rather than fail every remaining cell the same way
+                        _write_summary(out, args, db, stage_meta, prov, summary, cfg)
+                        raise
                     continue
                 meta["timings"] = {"search_s": time.time() - t0,
                                    "eval_median_s": float(np.median(res.eval_seconds))
@@ -169,10 +246,7 @@ def main(argv=None):
                 print(f"  whole {whole:.4f} target-block {tblock:.4f} fitness {res.best_fitness:.5f} "
                       f"evals {res.n_unique_evals}")
                 if args.test_finalists:
-                    payload["test"] = ev.evaluate_test(model, compressor, problem.entries(res.best),
-                                                       splits["test"], db=db,
-                                                       context_len=int(cfg.evaluation["test"]["context_len"]),
-                                                       batch_size=int(cfg.evaluation["test"]["batch_size"]))
+                    payload["test"] = test_eval(problem.entries(res.best))
                     payload["test_kl"] = payload["test"]["kl"]
                     payload["test_perplexity"] = payload["test"]["ppl"]
                     payload["dense_perplexity"] = payload["test"]["dense_ppl"]
@@ -180,8 +254,13 @@ def main(argv=None):
                     # V19: the dense-vs-dense round-off belongs with every test record,
                     # so a reader can see the float floor the comparison sits above.
                     payload["test"]["dense_roundoff"] = fitness.dense_roundoff
-                compressor.set_dense()
+                reset()
                 payload["peak_memory"] = provenance.peak_memory()  # E.3/H4: same field as 6.1
+                if backend is not None:
+                    # coordinator memory above; the GPUs are on the workers
+                    payload["backend"] = backend.describe()
+                    payload["worker_stats"] = backend.worker_stats()
+                    _write_task_log(out, tag, backend)
                 path = out / f"{tag}.json"
                 with open(path, "w", encoding="utf-8") as f:
                     json.dump(payload, f, indent=2, allow_nan=False)
@@ -208,6 +287,20 @@ def main(argv=None):
                     "file": str(path),
                 })
 
+    _write_summary(out, args, db, stage_meta, prov, summary, cfg)
+    print(f"\nWrote {len(summary)} runs and summary.json to {out}")
+
+
+def _write_task_log(out: Path, tag: str, backend) -> None:
+    """Per-run task assignments, timings and failures of the distributed backend."""
+    rows = backend.pop_task_log()
+    if rows:
+        with open(out / f"{tag}.tasks.jsonl", "w", encoding="utf-8") as f:
+            for r in rows:
+                f.write(json.dumps(r, default=str) + "\n")
+
+
+def _write_summary(out: Path, args, db, stage_meta, prov, summary, cfg) -> None:
     # Matched-realized summary (mean and spread across seeds for searching arms).
     failed = [r for r in summary if r.get("status") == "failed"]
     groups = {}
@@ -251,7 +344,6 @@ def main(argv=None):
                    "failed": [{"arm": r["arm"], "target": r["target"], "seed": r["seed"],
                                "error": r.get("error")} for r in failed],
                    "rows": summary, "matched_table": table}, f, indent=2)
-    print(f"\nWrote {len(summary)} runs and summary.json to {out}")
 
 
 if __name__ == "__main__":
