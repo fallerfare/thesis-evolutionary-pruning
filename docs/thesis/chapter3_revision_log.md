@@ -6,6 +6,101 @@ Append-only. Every change to the draft gets an entry here, newest pass first. Cu
 
 ---
 
+## Revision pass 6 — 2026-12-16 (§3.5: the chromosome as a data structure, and one mapping per operation)
+
+#### §3.5.1 and §3.5.4
+
+- [x] ported to docx (`CSC198_Chapter3_external.docx` only — the adviser-annotated copy)
+
+**Change:** The adviser's comment on §3.5.4 (comment id 11, J. J. Montemayor, 2026-12-15) asked the
+chapter to *show what the data structure looks like and how it is mapped for each operation of the
+Evolutionary Search Algorithm*. The old §3.5.1 described the chromosome in a single paragraph and
+§3.5.4 listed the mutations as three bullets, so a panel member had to infer the object a mutation
+acts on. The revision states the data structure first, then states every operation as the same
+input → change → output transformation on it.
+
+Nothing about the method changed: no operator, ladder, budget definition, fitness, selection rule,
+or mutation was altered, and no crossover was introduced. Every number added to the prose is read
+from the built probe database (`outputs/databases/qwen05_probe_v4/manifest.json`: ladder MACs, the
+`switch_table` pairing deltas, the 48-block order) or from `contract.budget_band`; none was measured
+for this pass.
+
+**Structure after the pass**
+
+| Location | Change |
+|---|---|
+| 3.5.1 | Retitled *Chromosome Representation and Candidate Mapping*; one paragraph became six, plus Figure 3.2 and Table 3.6 |
+| 3.5.2, 3.5.3 | unchanged |
+| 3.5.4 | New opening paragraph; *Initialization* and *Mutation* rewritten; the three mutation bullets rewritten so each states input, genes changed, genes unchanged, output and the check applied; new *Offspring and feasibility* paragraph; *Selection* rewritten; Figure 3.3, Table 3.7 and Figure 3.4 added |
+| Tables 3.6–3.9 | renumbered 3.8–3.11, with their in-text references, because the two new tables take 3.6 and 3.7 |
+| Figures | 3.2 chromosome and candidate mapping, 3.3 the three mutations before/after, 3.4 the search workflow. Vector sources: `docs/thesis/figures/fig3_2_chromosome.svg`, `fig3_3_mutations.svg`, `fig3_4_workflow.svg` |
+
+**Before** (the whole of §3.5.1, and the operations part of §3.5.4)
+
+An allocation (chromosome) is a vector of *N* genes, one per block (*N* = 48 for the 0.5B model). Each gene *g*i = (*o*i, *k*i) holds an operator *o*i ∈ {OBS, SVD} and a rung *k*i; rung 0 means the block is dense. The cost of an allocation is the language-model head count plus the stored actual MACs of the chosen entries (Equation 3.8), and an allocation is feasible when that cost satisfies Equation 3.3.
+
+Mutation. Each child is produced from the parent by three mutation types, applied in sequence; the level switch may repeat within one child, the other two are attempted once each:
+
+•  Level switch: one block is raised one rung and another block of the same type is lowered one rung. Because steps are equal within a block type, this is cost-neutral, which is the construction of Sieberling et al. (2024) and Tang et al. (2025). The number of switches per child is drawn from a Poisson(2) distribution, clipped to 1–3.
+
+•  Cross-type move (probability 0.3): one block type is raised one rung and the other lowered one rung, and the band repair absorbs the difference. The move is kept only if it actually changes the MAC total of the block types, so the split of the budget between attention and MLP is itself searched.
+
+•  Operator switch (probability 0.3): one compressed block changes operator at the same rung. Because rungs are cost-matched, the budget is essentially unchanged.
+
+Band repair. If a child leaves the band, the fewest single-rung moves needed to return to it are applied, keeping each block's operator. A child that cannot be repaired is discarded and redrawn.
+
+Selection. Elitist (1+λ): the finalist replaces the parent only if its final-stage fitness is strictly lower by more than 10−12; otherwise the parent survives, so the search does not drift along flat regions. Every evaluated allocation is cached by its gene vector, so it is never evaluated twice at the same fidelity. The run stops after 200 generations, or earlier if 40 consecutive generations bring no improvement. The 40-generation rule only caps cost; it is not evidence of convergence, and convergence is judged from the fitness curve each run records. Algorithm 2 gives the full procedure, and Table 3.6 lists every setting with its basis. The 200-generation cap binds: on every 200-generation run recorded so far the best fitness was still falling at the cap, so the cap is reported as a cost limit and no claim of convergence is made.
+
+**After** — §3.5.1 now says, in order: (i) what a gene is and that a dense gene carries no operator
+choice; (ii) that the chromosome stores choices only, as two parallel integer arrays, and that the
+weights stay in the database; (iii) the gene order, gene 2*l* attention and 2*l* + 1 MLP, matching the
+database's own block order; (iv) the pointer to Figure 3.2 and Table 3.6, with the values labelled
+illustrative; (v) the rung range per block type and the operator range per arm; (vi) cost and
+feasibility, with one worked band (20%: ceiling 395,168,972, floor 392,699,165). §3.5.4 now opens by
+naming the object every operation acts on, and each bullet states what it receives, what changes, what
+does not, what it returns and which check decides — the level switch (two rungs, same type, band
+check, 114,688 and 1,290,240 MACs per rung), the cross-type move (two types, repair absorbs, kept only
+if the split moved), the operator switch (rung fixed, `pairing_ok` at 0.1% of a block, band check, and
+inert in the single-operator arms), the repair (single-rung moves, 4*N* bound), and selection (16
+children, 10−12 margin). Table 3.7 restates all of it as an input/modification/output table, and
+Figure 3.4 places it in generation order.
+
+Word-level fragments (`replace` = old text replaced by new, `insert` = new text only, `delete` = old text dropped):
+
+- `replace` heading "3.5.1 Representation and Constraint" => "3.5.1 Chromosome Representation and Candidate Mapping"
+
+- `replace` the single §3.5.1 paragraph => six paragraphs plus Figure 3.2, Table 3.6 and captions (the paragraph is quoted in full above; the six replacements are new text)
+
+- `replace` "Each child is produced from the parent by three mutation types, applied in sequence; the level switch may repeat within one child, the other two are attempted once each:" => "…applied in sequence to the same copy: within-type level switches, whose number is drawn from a Poisson(2) distribution clipped to 1–3; a cross-type move, attempted once with probability 0.3; and an operator switch, attempted once with probability 0.3."
+
+- `insert` "No crossover and no recombination are used: the only source of variation is mutation of a single parent, which makes the method a (1+λ) evolution strategy rather than a genetic algorithm."
+
+- `insert` "Each attempt is also bounded in redraws — an operation that cannot find a legal change within 40 tries is skipped rather than forced — so a child can carry fewer mutations than were drawn…"
+
+- `delete` the level-switch bullet's closing sentence "The number of switches per child is drawn from a Poisson(2) distribution, clipped to 1–3." (it moved into the *Mutation* lead, to avoid stating the count twice)
+
+- `insert` "Offspring and feasibility." paragraph (a child is the same 48 genes; mutation never adds, removes or reorders a gene)
+
+- `replace` Selection's opening "the finalist replaces the parent only if its final-stage fitness is strictly lower by more than 10−12" => "the sixteen children of one parent compete, and the finalist — the survivor of the staged schedule — replaces the parent only if…"
+
+- `replace` "Table 3.6 lists every setting" => "Table 3.8 lists every setting"
+
+- `insert` Table 3.7 (Operation / Input / Modification / Output) and its lead sentence; `insert` Figure 3.3 and Figure 3.4 with captions
+
+- `insert` Figure 3.2 caption, Table 3.6 (six illustrative genes with their counted MACs)
+
+- `replace` the renumbering: Table 3.6 => 3.8, 3.7 => 3.9, 3.8 => 3.10, 3.9 => 3.11, captions and every in-text reference (2 occurrences each)
+
+Equations 3.1–3.13, every citation, and every other section are untouched; §3.5.2 and §3.5.3 are
+byte-identical to pass 5.
+
+**Not done here.** `docs/thesis/CSC198_Chapter3.docx` (the tracked deliverable) was not modified, and
+`CSC198_Chapter3_draft.md` was not regenerated: this pass was applied to the adviser-annotated
+`_external.docx` copy, which carries the comment being answered. If the revision is accepted, the same
+two sections have to be ported to the tracked docx before it is handed in.
+
+---
+
 ## Revision pass 5 — 2026-12-16 (§3.2.3: the band's two bounds, and the "one-sided" label)
 
 #### Paragraph
