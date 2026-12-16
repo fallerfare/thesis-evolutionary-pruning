@@ -27,7 +27,7 @@ Friedman, multiple comparisons, matched-MAC, reproducibility).
 | `pyproject.toml:11-17` | declared dependencies (torch, transformers, safetensors, numpy, packaging) |
 | `docs/audit/probes/out/probe_25_test_protocol.json` | 4 configurations × per-window KL/NLL at 40×512, 584×512, 146×2,048 |
 | `docs/audit/probes/out/probe_18_near_tied.json` | source of the quoted 4e-4 paired SE |
-| `docs/audit/sampling_and_evaluation_audit_2026-12-12.md` §3.2-3.3 | original derivations of 0.0127 / 0.00043 / the 0.01 floor |
+| `docs/audit/methodology/sampling_and_evaluation_audit_2026-12-12.md` §3.2-3.3 | original derivations of 0.0127 / 0.00043 / the 0.01 floor |
 | `docs/vault/decisions/decision_matrix/{10,11,08,01,02,14}.md`, `FREEZE_BOARD.md:21` | the decision rows §3.6.5 implements |
 | `docs/audit/probes/probe_statistics_365.py` (new, this audit) | reproduces every number below; output in §8 |
 

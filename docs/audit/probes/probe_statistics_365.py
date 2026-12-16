@@ -1,7 +1,7 @@
 """Statistics audit for Chapter 3 section 3.6.5 (paired evaluation and decision rule).
 
 Reads only artefacts already on disk -- no model, no GPU, no database -- and prints every
-number quoted in ``docs/audit/statistics_365_audit.md``.
+number quoted in ``docs/audit/statistics/statistics_365_audit.md``.
 
 Inputs
 ------

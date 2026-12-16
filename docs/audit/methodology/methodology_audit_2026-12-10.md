@@ -749,7 +749,7 @@ Executed block-output error, mean over the 24 blocks of each type, `diag` 8,192 
   cascade (a 1-ulp layer-0 block change becomes 0.24–1.09 in the logits). The head-removal identity itself is
   exact — bitwise in float64. Fixed in a separate test-only change: seeded inputs, and the assertion moved to
   the layer-0 block output (≤ 1e-3, measured floor 6.1e-5, smallest structural signal 4.9e-2). Full evidence,
-  including negative controls, in `docs/audit/d1_tolerance_investigation_2026-12-12.md`.
+  including negative controls, in `docs/audit/codebase/d1_tolerance_investigation_2026-12-12.md`.
 
 ---
 

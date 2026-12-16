@@ -3,7 +3,7 @@
 Ladder audit (2026-12-11). Computes, with the repository's own contract/config/
 storage functions, what each candidate MLP rung rule yields on both registered
 geometries, plus the facts behind the attention and SVD sections of
-``docs/audit/ladder_granularity_audit_2026-12-11.md``.
+``docs/audit/methodology/ladder_granularity_audit_2026-12-11.md``.
 
 Run from the repository root:
 

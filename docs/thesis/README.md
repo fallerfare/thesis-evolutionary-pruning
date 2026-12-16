@@ -56,7 +56,7 @@ copy before a structural edit.
 ## Status of the current text
 
 `CSC198_Chapter3.docx` is the output of the 2026-12-14 defensibility-audit remediation
-(`docs/audit/chapter3_remediation_report_2026-12-14.md`, items W1–W6 / C1–C16 / G1–G5), plus one
+(`docs/audit/chapter3/chapter3_remediation_report_2026-12-14.md`, items W1–W6 / C1–C16 / G1–G5), plus one
 later wording fix in §3.2.2: the two attention products are now excluded "because they depend on
 sequence length", while normalization, activations, softmax, RoPE and residual additions are
 excluded "because neither operator edits them". That removes the contradiction with the paragraph

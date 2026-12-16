@@ -10,7 +10,7 @@ to produce this document. Every recommendation that would touch a frozen decisio
 | Source class | What was read / executed |
 |---|---|
 | Binding documents | `AGENTS.md` (l.50–64, 83–86), `docs/vault/CONTRACT.md` (§III.A–B, IV.C–E, VII), `docs/vault/decisions/MAC_ACCOUNTING_AND_ARCHITECTURE_AWARE_LADDER.md` (§7–§11) |
-| Prior audit material | `docs/misc/ARCHITECTURE_AWARE_LADDER.md` (all), `docs/audit/methodology_audit_2026-12-10.md` (§A, B, C, §E.1, §E.5, §F.3) |
+| Prior audit material | `docs/misc/ARCHITECTURE_AWARE_LADDER.md` (all), `docs/audit/methodology/methodology_audit_2026-12-10.md` (§A, B, C, §E.1, §E.5, §F.3) |
 | Implementation | `contract.py` (all), `config.py` (ladder schema/validation, `svd_ranks`, envelope), `database.py` (`obs_group_snapshots`, `predict_storage`, block builders), `algorithm.py` (`_level_swap`, `_op_swap`), `baselines.py` / `benchmark.py` (preload) |
 | Configurations | `configs/qwen05_probe.json`, `configs/qwen15_probe.json` |
 | Literature | Full text of DarwinLM, EvoPress, SVD-LLM, SVD-LLM V2, ASVD, LAPF, SVD-Surgeon, OBD-LLM (local PDFs, `…/pruning/sources`) |
@@ -453,6 +453,6 @@ MACs is ours, and it is a small, auditable engineering contribution rather than 
 | `docs/vault/CONTRACT.md` | §III.A–B, §IV.C–E, §VII open decisions |
 | `docs/vault/decisions/MAC_ACCOUNTING_AND_ARCHITECTURE_AWARE_LADDER.md` | §7 ladder direction, §10 open rows |
 | `docs/misc/ARCHITECTURE_AWARE_LADDER.md` | the as-built description; §8.3–8.5 already flag the 1.5B deviation |
-| `docs/audit/methodology_audit_2026-12-10.md` | measured KL per rung (§S2), fitness SE (§F.3), proxy bias (§H1) |
+| `docs/audit/methodology/methodology_audit_2026-12-10.md` | measured KL per rung (§S2), fitness SE (§F.3), proxy bias (§H1) |
 | `docs/audit/probes/probe_12_ladder_granularity.py` | every §1–§3 number |
 | `docs/audit/probes/probe_13_ladder_cap_variants.py` | the 70 % vs 80 % cap decision |

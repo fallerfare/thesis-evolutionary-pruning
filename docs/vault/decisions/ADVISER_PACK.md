@@ -9,7 +9,7 @@ source named beside it.
 F6 applied.
 
 **Sources.** [`decision_matrix/14_FREEZE_GATE.md`](decision_matrix/14_FREEZE_GATE.md) §3 is the list this
-replaces; [`../../audit/validation_experiments_audit.md`](../../audit/validation_experiments_audit.md) §VIII
+replaces; [`../../audit/experiments/validation_experiments_audit.md`](../../audit/experiments/validation_experiments_audit.md) §VIII
 carries the measurements that closed F3–F6 and G6; the decision rows are cited per item.
 
 ---

@@ -926,7 +926,7 @@ Word-level fragments (`replace` = old text replaced by new, `insert` = new text 
 
 5. **Reference repairs verified.** In v1, Friedman (1937) had no in-text citation anywhere (entry only) and is removed in v2 — correct. Künsch (1989) *was* cited in the interval paragraph in v1 with no entry, and v2 adds the entry — correct. The other 24 entries were not re-audited against the body.
 
-6. **The remediation report's own count of Table 3.9 is slightly off.** `docs/audit/chapter3_remediation_report_2026-12-14.md` says Table 3.9 is "21 rows (4 new, 2 amended)" and, earlier, "five Table 3.9 rows added". Measured here: 17 → 21 rows, so **4 added** and **3 amended** (the ladder/band row, the unmatched-arms row, the 8 GB row). The chapter is fine; the working report's count should be corrected.
+6. **The remediation report's own count of Table 3.9 is slightly off.** `docs/audit/chapter3/chapter3_remediation_report_2026-12-14.md` says Table 3.9 is "21 rows (4 new, 2 amended)" and, earlier, "five Table 3.9 rows added". Measured here: 17 → 21 rows, so **4 added** and **3 amended** (the ladder/band row, the unmatched-arms row, the 8 GB row). The chapter is fine; the working report's count should be corrected.
 
 7. **Numbers spot-checked, and they hold.** One MLP rung = 1,290,240 MACs per token = 0.2612 points of the 493,961,216 whole model; one query head = 114,688 = 0.0232 points; a head's credited share of its executed saving at 2,048 context = 114,688 / (114,688 + 262,144) = 30.4 %, as §3.2.2 now states; 0.05 points = 2.15 head steps at 0.5B and 1.96 at 1.5B, as §3.6.3 now states. The reachable-share range traces to `docs/audit/probes/out/probe_20_cross_type_split.json` and the re-timed 3.12 h to `outputs/results/f61_staged_retimed_t020_s0.json`.
 

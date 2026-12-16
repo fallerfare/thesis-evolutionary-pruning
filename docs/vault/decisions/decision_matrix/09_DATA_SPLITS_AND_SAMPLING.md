@@ -1,7 +1,7 @@
 # 09 · Data splits, sampling and contexts
 
-Evidence base: `docs/audit/sampling_and_evaluation_audit_2026-12-12.md` (probes 14–18) and
-`docs/audit/validation_experiments_audit.md` §6.2 (probe 19, complete) and §6.1 (running).
+Evidence base: `docs/audit/methodology/sampling_and_evaluation_audit_2026-12-12.md` (probes 14–18) and
+`docs/audit/experiments/validation_experiments_audit.md` §6.2 (probe 19, complete) and §6.1 (running).
 Implementation: `adapters/qwen.load_splits`, `config.py`, `database.measure_block_errors`.
 
 **The role separation is sound; the sizes and the criteria were not.** This section replaces two criteria

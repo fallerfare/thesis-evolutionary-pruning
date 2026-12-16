@@ -3,9 +3,9 @@
 **Date:** 2026-12-14 · **Mode:** audit only — no chapter, code, register or config file was edited.
 **Object:** `docs/misc/CSC198_Chapter3_Working_Final_v2.docx` (175 paragraphs, 11 tables including
 Algorithms 1–2, 1 inline figure, equations as plain Unicode text: 0 `m:oMath` elements).
-**Reference audit:** `docs/audit/chapter3_defensibility_audit_2026-12-14.md` (W1–W6, C1–C16,
+**Reference audit:** `docs/audit/chapter3/chapter3_defensibility_audit_2026-12-14.md` (W1–W6, C1–C16,
 E.1–E.20, G1–G5, H1–H14, F1–F25) and the author's own
-`docs/audit/chapter3_remediation_report_2026-12-14.md` (H1–H14 applied, G1–G5 executed).
+`docs/audit/chapter3/chapter3_remediation_report_2026-12-14.md` (H1–H14 applied, G1–G5 executed).
 **Authority order:** `AGENTS.md` / decision register → code (`src/evohybrid/`) and stored artefacts
 (`outputs/`, build hash `1c7c0d0286c3…`, built 2026-12-14T03:42Z) → this chapter.
 

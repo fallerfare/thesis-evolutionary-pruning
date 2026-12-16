@@ -104,7 +104,7 @@ A 40% whole-model target was considered and **dropped on 2026-12-13** (decision 
 0.5B consumes roughly 86% of the MLP ladder depth and pins every attention block at its floor, which
 leaves the search almost no allocation freedom; the 30% MLP-retention floor that defines the ladder
 (C62) is incompatible with the eighth step an 8-step ladder would need. The feasibility arithmetic is
-recorded in `docs/audit/methodology_audit_2026-12-10.md` §F.2 and the decision register
+recorded in `docs/audit/methodology/methodology_audit_2026-12-10.md` §F.2 and the decision register
 (`docs/vault/decisions/decision_matrix/06_CANDIDATE_LADDER.md`, C69).
 
 | **Experiment**         | **Description**                                  | **Answers** |

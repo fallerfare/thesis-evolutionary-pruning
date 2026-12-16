@@ -73,7 +73,7 @@ or dimension checks could catch it.
 
 The counted-MAC convention was locked to Qwen2.5-0.5B in four places. Deleting the lock alone would
 have produced *wrong numbers*, not working ones, because eight independent sites read the 0.5B
-constants. `docs/audit/multimodel_hardlock_audit.md` lists them with measured evidence.
+constants. `docs/audit/methodology/multimodel_hardlock_audit.md` lists them with measured evidence.
 
 What changed:
 

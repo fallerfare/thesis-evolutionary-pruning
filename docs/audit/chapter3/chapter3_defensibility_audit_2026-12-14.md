@@ -19,7 +19,7 @@ workload. Its output is pasted in §"Reproducing the numbers" and archived as
 `docs/audit/probes/out/probe_ch3_defensibility.{json,txt}`. Nine local PDFs were re-extracted and
 grepped for the quoted claims (table at the end of this document).
 
-**What this audit adds to `docs/audit/chapter3_final_audit_2026-12-14.md` (commit `b695041`).** That
+**What this audit adds to `docs/audit/chapter3/chapter3_final_audit_2026-12-14.md` (commit `b695041`).** That
 audit was a chapter-vs-register consistency pass (C1–C16). This one is a *justification* audit: it
 accepts the design as written and asks whether each decision can survive scrutiny, then recomputes
 the load-bearing numbers. Six findings here are new and would not have been found by re-reading the

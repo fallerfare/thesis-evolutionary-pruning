@@ -35,7 +35,7 @@ decision, not a measurement.
 
 ### 1.1 Closed by the validation experiments (2026-12-13)
 
-Full evidence, decision rules and drafted wording: `docs/audit/validation_experiments_audit.md` §6.1–6.5
+Full evidence, decision rules and drafted wording: `docs/audit/experiments/validation_experiments_audit.md` §6.1–6.5
 and §VIII. Each closure names what it does *not* establish.
 
 | # | Closed by | Evidence | What it still does not establish |

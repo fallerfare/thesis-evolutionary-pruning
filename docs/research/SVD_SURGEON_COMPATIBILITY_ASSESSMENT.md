@@ -483,7 +483,7 @@ Verified against the local copies unless marked otherwise.
    arXiv:2312.17244v2. *(K-FAC structured pruning — the loss-curvature counterpart of OBS.)*
 
 Internal documents cited: `docs/vault/CONTRACT.md` §IV.B (curvature scope), §III.A (comparison controls);
-`docs/audit/methodology_audit_2026-12-10.md` (C1 covariance bug, OBS ablation §S7, M1/H2);
+`docs/audit/methodology/methodology_audit_2026-12-10.md` (C1 covariance bug, OBS ablation §S7, M1/H2);
 `src/evohybrid/database.py`, `src/evohybrid/contract.py`, `configs/qwen05_probe.json`.
 
 **Probe.** `docs/research/probes/probe_svd_surgeon_gi_v2.py` — proof-by-measurement of D-3, with a control

@@ -6,7 +6,7 @@ claim; **C** = our inference; **—** = no direct support. All PDFs are in `docs
 
 On 2026-12-12 the eight load-bearing quotes below (rows marked **✓ re-verified**) were re-extracted from the
 local PDFs with `pdftotext -layout` and matched as literal substrings; the rest carry the page/line locations
-recorded in `docs/audit/methodology_audit_2026-12-10.md` §B and `docs/audit/sampling_and_evaluation_audit_2026-12-12.md` §2.
+recorded in `docs/audit/methodology/methodology_audit_2026-12-10.md` §B and `docs/audit/methodology/sampling_and_evaluation_audit_2026-12-12.md` §2.
 
 ---
 
@@ -104,7 +104,7 @@ recorded in `docs/audit/methodology_audit_2026-12-10.md` §B and `docs/audit/sam
 
 ## 8. Budget matching and tolerance (`M11`, `M09`, `B08`)
 
-Full argument, numbers and wording: `docs/audit/mac_tolerance_defense_2026-12-13.md`.
+Full argument, numbers and wording: `docs/audit/methodology/mac_tolerance_defense_2026-12-13.md`.
 Quotes below are `pdftotext -layout` extractions of the local PDFs (symbols the extractor drops are
 shown as their English sense, never guessed).
 

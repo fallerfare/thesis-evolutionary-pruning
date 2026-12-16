@@ -1,17 +1,17 @@
 # Chapter 3 remediation report — 2026-12-14
 
-**Object of the audit:** `docs/audit/chapter3_defensibility_audit_2026-12-14.md` (W1–W6, C1–C16,
+**Object of the audit:** `docs/audit/chapter3/chapter3_defensibility_audit_2026-12-14.md` (W1–W6, C1–C16,
 remediation plan G1–G5, proposed revisions H1–H14).
 **Deliverable:** `docs/misc/CSC198_Chapter3_Working_Final_v2.docx` (new file; the audited
 `CSC198_Chapter3_Working_Final.docx` is untouched and diffable). Transformation script:
 `docs/misc/chapter3_build/apply_chapter3_revisions.py`; text diff:
-`docs/audit/chapter3_remediation_2026-12-14/chapter_diff.txt`.
+`docs/audit/chapter3/chapter3_remediation_2026-12-14/chapter_diff.txt`.
 
 ## 1. Status by audit item
 
 | Item | Severity | What was done | Evidence |
 |---|---|---|---|
-| **W1 / G1.1** matching equaliser | Critical | `matching.plan` now applies a bounded deterministic sequence of at most **K = 24** legal, fitness-blind single-block rung moves (`equalise`, `apply_move`), stops at the first state inside the margin, never revisits a state, never leaves the operator restriction or the band, and records every move (`adjustments`, `n_moves`, `max_adjustment_moves`). | Re-planned the stored 0.20 pair: `hybrid` residual −0.4608 pp reached in **8** moves, `uniform_prune` −0.2519 pp in **9**, both `matched: true` (`docs/audit/chapter3_remediation_2026-12-14/matching_replanned_smoke_v4.json`). New tests: multi-move reach, no-revisit/band invariant, record round-trip. |
+| **W1 / G1.1** matching equaliser | Critical | `matching.plan` now applies a bounded deterministic sequence of at most **K = 24** legal, fitness-blind single-block rung moves (`equalise`, `apply_move`), stops at the first state inside the margin, never revisits a state, never leaves the operator restriction or the band, and records every move (`adjustments`, `n_moves`, `max_adjustment_moves`). | Re-planned the stored 0.20 pair: `hybrid` residual −0.4608 pp reached in **8** moves, `uniform_prune` −0.2519 pp in **9**, both `matched: true` (`docs/audit/chapter3/chapter3_remediation_2026-12-14/matching_replanned_smoke_v4.json`). New tests: multi-move reach, no-revisit/band invariant, record round-trip. |
 | **W2 / G1.2** per-window data | Critical | `evaluate_test` returns `window_kl`, `window_nll`, `window_dense_nll`, `window_tokens`; every record writes them. Aggregates unchanged; no `eval_hash` change (hash covers configuration only). | Unit test asserts the per-window means aggregate to `kl`/`ppl`/`dense_ppl`; real-model smoke on `qwen05_probe_v4` (4 × 512 windows) printed both vectors and dense KL exactly 0. |
 | **W3 / G1.3** SEI definition | Critical | The margin-derived number is now a **materiality floor** ("detected but not attributable"), not an SEI; the circular definition is removed and the comparison is written into the rule (seed-mean Δ more negative than −floor). Chapter H8, register R05/V15 restated. | §3.6.5 text; `01_RESEARCH_FORMULATION` R05; `10_EVALUATION` V15. Adviser sign-off still owed (R05, B08/F7). |
 | **C1 / G1.4** calibration count | High | Probe 19 extended to the gate/up whitening (the 3 uncovered `mlp_input` spaces). Re-run: **11 of 12** pairs pass, 0.19–2.76 %; `L23.o_input` 7.03 % is the named exception. Chapter §3.3.3 and Table 3.1 row 2 restated; the probe-rung wording replaces the wrong "deepest rung". | `probe_19_cov_stability_256_gate.json`; old file retained. |
@@ -183,7 +183,7 @@ for T in 0.10 0.20 0.30; do PYTHONPATH=src ./.venv/Scripts/python.exe \
 PYTHONPATH=src ./.venv/Scripts/python.exe -m evohybrid.matching --config configs/qwen05_probe.json \
     --db outputs/databases/qwen05_probe_v4 \
     --results outputs/results/smoke_v4/hybrid_t0.20_s0.json outputs/results/smoke_v4/uniform_prune_t0.20_s0.json \
-    --out docs/audit/chapter3_remediation_2026-12-14/matching_replanned_smoke_v4.json
+    --out docs/audit/chapter3/chapter3_remediation_2026-12-14/matching_replanned_smoke_v4.json
 # 200-generation re-timing (~3.1 h)
 PYTHONPATH=src ./.venv/Scripts/python.exe -m evohybrid.staged_run --mode staged \
     --config configs/qwen05_probe.json --db outputs/databases/qwen05_probe_v4 \

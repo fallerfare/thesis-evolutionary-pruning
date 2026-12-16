@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-12 · **Branch:** `1.5b` · **Commit:** `fcf6f10` (+ uncommitted probe additions listed in §VII)
 **Model:** `Qwen/Qwen2.5-0.5B` @ `060db6499f32faf8b98477b0a26969ef7d8b9987`
-**Parent audit:** [`docs/audit/sampling_and_evaluation_audit_2026-12-12.md`](sampling_and_evaluation_audit_2026-12-12.md) §6 (Part VI)
+**Parent audit:** [`docs/audit/methodology/sampling_and_evaluation_audit_2026-12-12.md`](../methodology/sampling_and_evaluation_audit_2026-12-12.md) §6 (Part VI)
 **Scope:** execute the five validation experiments proposed in Part VI, record what was measured, and
 decide which methodological recommendations the evidence supports. No methodology was changed to
 make a result look successful; `AGENTS.md` and `CONTRACT.md` are unchanged.

@@ -16,9 +16,9 @@ Three audits after revision 2 changed what can honestly be claimed:
 
 | Audit | What it changed |
 |---|---|
-| `docs/audit/methodology_audit_2026-12-10.md` | Found the `gate`/`up` covariance-space bug (C1), the missing cross-type budget mutation (C2), an underpowered fitness sample (C3), a biased local proxy (H1), and asymmetric operator completeness (H2). Re-derived every MAC constant. |
-| `docs/audit/ladder_granularity_audit_2026-12-11.md` | Showed the two configs' six absolute ladder numbers have no shared rule, and produced a percentage rule with an architecture-independent level count. |
-| `docs/audit/sampling_and_evaluation_audit_2026-12-12.md` + `validation_experiments_audit.md` | Measured that the 1 % Frobenius calibration rule cannot fire, that 8,192-token fitness resolves a one-rung move only 80 % of the time, that the "whole test split" is a 6.8 % prefix biased low by 0.67 PPL, and (exp. 6.2) that 256 calibration windows satisfy an error-drift rule in 11 of 12 spaces. |
+| `docs/audit/methodology/methodology_audit_2026-12-10.md` | Found the `gate`/`up` covariance-space bug (C1), the missing cross-type budget mutation (C2), an underpowered fitness sample (C3), a biased local proxy (H1), and asymmetric operator completeness (H2). Re-derived every MAC constant. |
+| `docs/audit/methodology/ladder_granularity_audit_2026-12-11.md` | Showed the two configs' six absolute ladder numbers have no shared rule, and produced a percentage rule with an architecture-independent level count. |
+| `docs/audit/methodology/sampling_and_evaluation_audit_2026-12-12.md` + `validation_experiments_audit.md` | Measured that the 1 % Frobenius calibration rule cannot fire, that 8,192-token fitness resolves a one-rung move only 80 % of the time, that the "whole test split" is a 6.8 % prefix biased low by 0.67 PPL, and (exp. 6.2) that 256 calibration windows satisfy an error-drift rule in 11 of 12 spaces. |
 
 Revision 2 marked most of the methodology "Decided". Under the audits, several of those decisions were
 *decided but unjustified*, and a few were *decided and wrong*. This revision therefore adds, for every row,

@@ -3,7 +3,7 @@
 **Date:** 2026-12-15
 **Scope:** Explain what the archived probe experiments were for and which Chapter 3 methods/claims they support. This is an evidence map, not a new validation campaign and not a replacement for the chapter-vs-register audits. No source, config, register, or chapter files were changed.
 
-**Chapter object:** `docs/misc/CSC198_Chapter3_Working_Final_v2.docx`, as identified by `docs/audit/chapter3_final_verification_2026-12-14.md` and `docs/audit/chapter3_defensibility_reaudit_2026-12-14.md`. The latter reports remaining prose issues R1–R10; this map does not mark those corrections as applied.
+**Chapter object:** `docs/misc/CSC198_Chapter3_Working_Final_v2.docx`, as identified by `docs/audit/chapter3/chapter3_final_verification_2026-12-14.md` and `docs/audit/chapter3/chapter3_defensibility_reaudit_2026-12-14.md`. The latter reports remaining prose issues R1–R10; this map does not mark those corrections as applied.
 
 **Authority:** `AGENTS.md`, `docs/vault/CONTRACT.md`, and `docs/vault/decisions/decision_matrix/` define the commitments. A probe can support a decision's rationale or test an implementation; it does not by itself approve a Proposed/adviser-gated decision. The archived final verification reports build `1c7c0d0286c3…` for the rebuilt 0.5B database. Older probe outputs must retain their own build/protocol qualifiers.
 

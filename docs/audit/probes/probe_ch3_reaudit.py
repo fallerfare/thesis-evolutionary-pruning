@@ -1,7 +1,7 @@
 """Chapter-3 defensibility RE-audit probe (2026-12-14).
 
 Re-derives every number the re-audit quotes against ``CSC198_Chapter3_Working_Final_v2.docx``
-and its reference audit (``docs/audit/chapter3_defensibility_audit_2026-12-14.md``).
+and its reference audit (``docs/audit/chapter3/chapter3_defensibility_audit_2026-12-14.md``).
 Offline: no model load, no GPU, no torch forward pass.  Reads only stored artefacts:
 
   outputs/databases/qwen05_probe_v4/manifest.json      ladder, entries, actual MACs
@@ -9,8 +9,8 @@ Offline: no model load, no GPU, no torch forward pass.  Reads only stored artefa
   docs/audit/probes/out/probe_19_cov_stability_256_gate.json   calibration recalcs
   docs/audit/probes/out/probe_20_cross_type_split.json         reachable attention share
   docs/audit/probes/out/probe_22_operator_local_errors.json    pilot local-error wins
-  docs/audit/chapter3_remediation_2026-12-14/probe_slope_t0*.json  materiality floors
-  docs/audit/chapter3_remediation_2026-12-14/matching_replanned_smoke_v4.json
+  docs/audit/chapter3/chapter3_remediation_2026-12-14/probe_slope_t0*.json  materiality floors
+  docs/audit/chapter3/chapter3_remediation_2026-12-14/matching_replanned_smoke_v4.json
   outputs/results/f61_staged_retimed_t020_s0.json       re-timed 200-generation run
   outputs/results/**/*.json                            record-provenance coverage
 
@@ -36,7 +36,7 @@ DB15 = REPO / "outputs/databases/qwen15_probe_v4"
 P19 = REPO / "docs/audit/probes/out/probe_19_cov_stability_256_gate.json"
 P20 = REPO / "docs/audit/probes/out/probe_20_cross_type_split.json"
 P22 = REPO / "docs/audit/probes/out/probe_22_operator_local_errors.json"
-REM = REPO / "docs/audit/chapter3_remediation_2026-12-14"
+REM = REPO / "docs/audit/chapter3/chapter3_remediation_2026-12-14"
 RETIMED = REPO / "outputs/results/f61_staged_retimed_t020_s0.json"
 
 GEOM = {
@@ -338,7 +338,7 @@ def main(argv=None):
     res = {
         "probe": "chapter3 defensibility re-audit",
         "object": "docs/misc/CSC198_Chapter3_Working_Final_v2.docx",
-        "reference": "docs/audit/chapter3_defensibility_audit_2026-12-14.md",
+        "reference": "docs/audit/chapter3/chapter3_defensibility_audit_2026-12-14.md",
         "database": DB.name,
         "build_hash": load(DB / "manifest.json")["build_hash"],
         "A_macs": part_a(),

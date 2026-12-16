@@ -5,8 +5,8 @@
 **Specification, in the order of authority:** `AGENTS.md` + `docs/vault/CONTRACT.md` → decision register
 revision 3 (`docs/vault/decisions/decision_matrix/01–15`) → Chapter 3 v4
 (`docs/misc/chapter3_draft/CSC198_Chapter3_draft_v4.md`, `docs/misc/CSC198_Methodology_v4.docx`).
-**Prior findings treated as claims, not facts:** `docs/audit/chapter3_v4_audit_2026-12-14.md` (A1–A12) and
-`docs/audit/statistics_365_audit_2026-12-14.md` (S1–S16). Both were re-checked against the code in this pass;
+**Prior findings treated as claims, not facts:** `docs/audit/chapter3/chapter3_v4_audit_2026-12-14.md` (A1–A12) and
+`docs/audit/statistics/statistics_365_audit_2026-12-14.md` (S1–S16). Both were re-checked against the code in this pass;
 two of this audit's own earlier proposals are corrected below (A5's replacement numbers, A12's scope).
 **Nothing was modified.** No source, config, register, chapter, database or probe was written; no model was
 loaded and no experiment was run.
