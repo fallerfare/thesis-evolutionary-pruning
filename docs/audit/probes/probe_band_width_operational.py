@@ -1,12 +1,18 @@
 """How narrow may the budget band be before the search stops moving?
 
-`M11` fixes delta = 0.5 pp. `_repair` argues the ladder cannot place a strictly
-uniform allocation inside a band narrower than one whole-type rung move
-(0.42 pp MLP / 0.56 pp attention at 0.5B), and `EvoPress`-style level swaps must
-preserve the constraint. This probe measures the operational cost of shrinking
-delta: the fraction of mutations that return the parent unchanged (every retry
-rejected or repaired back to the parent) and the mean repair moves per accepted
-mutation, for each candidate delta and target.
+`M11` fixes delta = 0.5 pp.  The measured constraint it has to satisfy is the
+granularity of the uniform allocator, not a quality criterion: a shared
+compression fraction applied to all blocks of a type moves the whole model in
+steps of 0.5572 pp (one query head on every attention block) or 6.2689 pp (one
+rung on every MLP block), and no point of that staircase lies within 1.0-2.1 pp
+of the ceiling at any target, so the repair is required at every delta.  delta
+then sets how tightly the repair has to land: it must exceed one MLP rung
+(0.2612 pp) for the last move to be a block-level move, and it must stay below
+the staircase spacing (0.5572 pp) so that at most one uniform level can satisfy
+the band.  This probe measures the operational cost of shrinking delta: the
+fraction of mutations that return the parent unchanged (every retry rejected or
+repaired back to the parent) and the mean repair moves per accepted mutation, for
+each candidate delta and target.
 
 No model, no database tensors of consequence: allocations only.
 
@@ -26,11 +32,11 @@ from evohybrid.config import load_config
 from evohybrid.database import HybridDatabase
 
 CONFIG = "configs/qwen05_probe.json"
-DB = "outputs/databases/qwen05_probe_v3"
+DB = "outputs/databases/qwen05_probe_v4"
 DELTAS = (0.005, 0.0025, 0.001, 0.0005)
 TARGETS = (0.10, 0.20, 0.30)
 MUTATIONS = 2000
-OUT = Path("outputs/runtime/probe_band_width_operational.json")
+OUT = Path("outputs/runtime/probe_band_width_operational_v4.json")
 
 
 def main() -> None:

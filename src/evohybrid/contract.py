@@ -268,8 +268,12 @@ def budget_blocks(reduction: float, dims: ModelDims) -> int:
 def budget_band(reduction: float, delta: float, dims: ModelDims) -> tuple[int, int]:
     """Two-sided feasible band (B_lo, B_hi) in whole-model counted MACs.
 
-    The upper bound is the contract constraint.  The lower bound implements the
-    matched-budget comparison; delta is a fraction of the whole model.
+    The upper bound is the contract constraint.  The lower bound is the
+    anti-undershoot rule: it stops an arm from claiming a target while being
+    materially more compressed than that target.  It does *not* implement the
+    matched-budget comparison; matching is a separate, tighter requirement with
+    its own margin (``matching.MARGIN_FRACTION`` = 0.05 pp, Ch. 3 §3.6.3).
+    delta is a feasibility width, a fraction of the dense whole model.
     """
     if not 0.0 < delta < 0.02:
         raise ValueError(f"budget band delta must be in (0, 0.02); got {delta}")

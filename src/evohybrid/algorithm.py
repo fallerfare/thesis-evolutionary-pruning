@@ -277,11 +277,15 @@ class SearchProblem:
                 per_type_fixed: Optional[Dict[str, str]] = None) -> Tuple[Chromosome, int]:
         """Minimal greedy block moves toward the band.
 
-        The architecture-aware ladder cannot put a strictly uniform allocation
-        inside a 0.5 pp band: moving every block of one type one rung moves the
-        whole model by 6.2689 pp (MLP) or 0.5572 pp (attention).  The plan's
-        "repair toward the band" is implemented as the fewest single-block rung
-        moves, preserving each block's operator rule.
+        A shared compression fraction has no in-band point on this ladder: every
+        block of a type moves together, so the reachable staircase is spaced
+        0.5572 pp (one head on every attention block) or 6.2689 pp (one rung on
+        every MLP block), and its nearest point is 1.0-2.1 pp from the ceiling at
+        every target.  The repair is therefore always exercised, and is implemented
+        as single-block rung moves that preserve each block's operator rule.  The
+        size of the last move an accounted repair can take is what sets the band's
+        lower bound (0.2612 pp inset + 0.2380 pp cross-type residual = 0.4992 pp;
+        audit `feasibility_band_0p5_defense_2026-12-16`).
 
         ``operator_rule``/``per_type_fixed`` name the rule a block takes when the
         repair raises it out of the dense state (F7 step 5, E13).  A static arm
