@@ -7,6 +7,12 @@
     <link rel="stylesheet" href="assets/textbook.css">
     <script defer src="assets/search-index.js"></script>
     <script defer src="assets/textbook.js"></script>
+<style>
+.rank-check{overflow-wrap:anywhere}.rank-check .rank-table{overflow-x:auto;margin:1em 0}.rank-check table{width:100%;border-collapse:collapse;text-align:left;font:14px/1.45 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums}.rank-check th,.rank-check td{padding:.6em;border-bottom:1px solid var(--line,#b7c8d2)}
+.rank-equation,.rank-tool{padding:1em;margin:1em 0;border-left:3px solid var(--green,var(--blue,#326387));background:var(--wash,#eaf2ff);color:var(--ink,#182943);break-inside:avoid}.rank-tool{font:16px/1.55 "Segoe UI",sans-serif}.rank-controls{display:flex;gap:.55em;flex-wrap:wrap;align-items:end;margin:.75em 0}.rank-controls label{display:grid;gap:4px}.rank-controls input{width:7em}.rank-controls button,.rank-controls input,.rank-controls select{min-height:38px;padding:6px 10px;font-size:14px;margin:0}.rank-tool output{display:block;font-weight:600;margin:.65em 0}.rank-tool small{display:block}.rank-check summary{cursor:pointer}
+@media(max-width:550px){.rank-check table{font-size:12px}.rank-check th,.rank-check td{padding:5px 3px}}
+@media print{.rank-tool,.rank-table{break-inside:avoid}.rank-controls{display:none}.rank-check .rank-table{overflow:visible}}
+</style>
 </head>
 <body>
     <a class="skip" href="#main">Skip to lesson</a>
@@ -25,7 +31,7 @@
             <ul id="search-results" class="search-results" aria-live="polite" hidden></ul>
             <h2>Course contents</h2>
             <nav class="course-nav" aria-label="Course contents"><ul><li><a href="index.html">Course index</a></li><li><a href="01_pipeline_foundations.html"><span>01</span>Pipeline foundations</a></li><li><a href="02_compression_operators.html" aria-current="page"><span>02</span>Mathematical compression operators</a></li><li><a href="03_evolutionary_search.html"><span>03</span>MAC allocation and evolutionary search</a></li><li><a href="04_model_evaluation.html"><span>04</span>Model reconstruction and evaluation</a></li><li><a href="05_validation_optimization.html"><span>05</span>Validation and memory optimization</a></li><li><a href="06_experimental_methodology.html"><span>06</span>Reproducible experiments</a></li><li><a href="07_complete_pipeline.ipynb"><span>07</span>Integration notebook</a></li><li><a href="coverage.html">Progress and coverage</a></li></ul></nav>
-            <h2 class="part">On this page</h2><nav class="section-nav" aria-label="On this page"><ul><li><a href="#joint-obs">Solve the joint removal problem</a></li><li><a href="#couple-projections">Keep the parts of a block aligned</a></li><li><a href="#whitened-svd">Fit rank in activation-weighted space</a></li><li><a href="#database-schema">Share one basis across rungs</a></li></ul></nav>
+            <h2 class="part">On this page</h2><nav class="section-nav" aria-label="On this page"><ul><li><a href="#joint-obs">Solve the joint removal problem</a></li><li><a href="#couple-projections">Keep the parts of a block aligned</a></li><li><a href="#whitened-svd">Fit rank in activation-weighted space</a></li><li><a href="#svd-limit">SVD break-even and 30%</a></li><li><a href="#database-schema">Share one basis across rungs</a></li></ul></nav>
         </aside>
         <main id="main">
             
@@ -47,7 +53,43 @@
 </code></pre></div><details><summary>Predict the result</summary><p>For m output rows and g removed columns, the result is [m,g]. Explain why the solve takes g right-hand side rows.</p></details></section>
 <section id="couple-projections"><h2>Keep the parts of a block aligned</h2><ol class="flow" aria-label="Data flow"><li><span>Score groups</span></li><li><span>Select complete head/channel groups</span></li><li><span>Update output projection</span></li><li><span>Slice matching inputs</span></li><li><span>Store retained IDs</span></li></ol><p>For an MLP, slice gate/up rows and biases together with down columns. For attention, slice query rows and bias together with O columns. Preserve each head’s original KV group. K and V keep their original projections. When debugging structural equivalence, compare the compact block to a dense version whose discarded output columns are zero. Use the Hugging Face forward for the attention test.</p><details><summary>Inspect intermediate dimensions</summary><p>For head width 4 and retained heads [0, 2, 3], O keeps columns [0–3, 8–15]. With two original KV groups of two query heads each, the retained KV IDs are [0, 1, 1].</p></details></section>
 <section id="whitened-svd"><h2>Fit rank in activation-weighted space</h2><p>Cholesky factors the damped moment as <code>H<sub>d</sub> = SS<sup>T</sup></code>. Multiply the weight on the right by S, take an SVD, and truncate in that weighted space. Split singular values with their square roots and map the right factor back with a triangular solve. At rank r the squared residual energy is the sum of the discarded squared singular values. Execute the two factors separately, with the original bias on the second layer.</p><math display="block" aria-label="W r equals U r Sigma r V r transpose S inverse"><msub><mi>W</mi><mi>r</mi></msub><mo>=</mo><msub><mi>U</mi><mi>r</mi></msub><msub><mi>Σ</mi><mi>r</mi></msub><msubsup><mi>V</mi><mi>r</mi><mi>T</mi></msubsup><msup><mi>S</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup></math><div class="lab" data-lab="operators" role="group" aria-label="Rank and group saliency"><p>Two independent examples. The SVD spectrum is [3, 2, 1, 0.5]. The OBS precision has unit diagonal, adjustable off-diagonal correlation and weight row [2, 1]. The meter shows the retained rank fraction.</p><div class="control"><label for="rank">SVD rank</label><input type="range" id="rank" min="1" max="4" value="2" step="1"></div><div class="control"><label for="correlation">OBS precision correlation (%)</label><input type="range" id="correlation" min="-85" max="85" value="30" step="1"></div><output aria-live="polite"></output><div class="meter" aria-hidden="true"><div class="fill"></div></div></div></section>
-<section id="database-schema"><h2>Share one basis across rungs</h2><p>Keep a single balanced pair per SVD projection and slice each rung to its own rank. A block’s shared fraction yields separate ranks for Q/O or gate/up/down. The dense entry uses the original weights. An OBS snapshot stores the compensated output matrix and original retained IDs. Include actual counted MACs and local reconstruction error in every entry.</p><details><summary>Schema challenge</summary><p>Write a validation test that drops a rank, swaps left and right factors, or makes a retained group incomplete. Recompute MACs independently from installed modules.</p></details></section>
+<section id="svd-limit"><h2>Does SVD stop saving MACs at 30%?</h2>
+<div class="rank-check">
+<p><strong>30% is the highest planned whole-model MAC reduction.</strong> To find where factorization starts saving work, count the two matrix products for one projection. The answer depends on its shape.</p>
+<h3>Where does SVD break even?</h3>
+<p>A dense m × n projection costs mn multiply–accumulates per token. A rank-r factorization first maps n inputs to r values, then maps those values to m outputs. It costs rn + mr. Equating the two costs gives the break-even rank.</p>
+<div class="rank-equation">r<sub>critical</sub> = mn / (m + n)<br>MAC saving = 1 − r(m + n) / (mn)</div>
+<p>Saving work requires <b>r &lt; r<sub>critical</sub></b>. The largest integer rank that saves anything is ⌈r<sub>critical</sub>⌉ − 1. Relative to the maximum possible rank min(m, n), the fraction discarded must exceed min(m, n) / (m + n).</p>
+<div class="rank-table"><table><thead><tr><th>Projection</th><th>Break-even rank</th><th>Largest saving rank</th><th>First paired rank</th></tr></thead><tbody>
+<tr><td>Query or output<br>896 × 896</td><td>448</td><td>447</td><td>416</td></tr>
+<tr><td>Gate, up or down<br>4,864 × 896 or transpose</td><td>756.622…</td><td>756</td><td>682</td></tr>
+</tbody></table></div>
+<p>The continuous thresholds are 50% rank removal for attention and about 15.56% for an MLP projection. At rank 627 both discard about 30% of their possible directions. A square projection costs about 40% more, while an MLP projection saves about 17%. Try both shapes below.</p>
+<div class="rank-tool" role="group" aria-label="Compare one projection with its dense cost">
+<b>Try a retained rank</b>
+<div class="rank-controls"><label>Projection <select data-shape><option value="896">Query or output</option><option value="4864">Gate, up or down</option></select></label>
+<label>Rank <input data-width type="number" min="1" max="896" step="1" value="627"></label></div>
+<div class="rank-controls"><button type="button" data-example="627">Discard ≈30%</button><button type="button" data-example="last">Last saving rank</button><button type="button" data-example="next">One rank higher</button><button type="button" data-example="first">First paired rung</button></div>
+<output aria-live="polite">Rank 627 · 30.02% discarded. Dense 802,816 MACs. Factors 1,123,584 MACs. Cost rises by 39.96%.</output>
+<small>This calculator allows every integer rank for one projection. The search uses only the paired rungs.</small></div>
+<h3>What happens at each OBS step?</h3>
+<p>Rung zero keeps the original weights. Every positive rung lies below break-even. Lowering the shared rank by one saves another 3,584 MACs across q and o, or 17,280 across gate, up and down. Savings continue as rank falls. The risk is losing useful directions, which requires held-out testing.</p>
+<p><b>Attention.</b> Removing h query heads saves 114,688h MACs. With k and v fixed, the paired SVD block costs 229,376 + 3,584r. Choosing r = 448 − 32h matches all 12 OBS rungs exactly. Rung 1 removes one of 14 heads or discards 480 of 896 rank directions per factorized projection. Both save 6.25% of the entire attention block. A single q or o projection saves 7.14% because its denominator excludes k and v.</p>
+<p><b>MLP.</b> At rung k, OBS removes 480k channels. The audited build takes the nearest integer to 2,688 × (4,864 − 480k) / 17,280. Each step corresponds to 74⅔ rank units, so the implementation solves each rung independently.</p>
+<div class="rank-table"><table><thead><tr><th>Rung</th><th>Removed</th><th>Rank</th><th>SVD − OBS<br>MACs</th></tr></thead><tbody>
+<tr><td>1</td><td>480</td><td>682</td><td>+768</td></tr><tr><td>2</td><td>960</td><td>607</td><td>−4,992</td></tr><tr><td>3</td><td>1440</td><td>533</td><td>+6,528</td></tr><tr><td>4</td><td>1920</td><td>458</td><td>+768</td></tr><tr><td>5</td><td>2400</td><td>383</td><td>−4,992</td></tr><tr><td>6</td><td>2880</td><td>309</td><td>+6,528</td></tr><tr><td>7</td><td>3360</td><td>234</td><td>+768</td></tr>
+</tbody></table></div>
+<p>At rung 3, OBS removes 29.61% of channels and costs 9,203,712 MACs. SVD discards 40.51% of rank and costs 9,210,240. The difference of 6,528 MACs is 0.04993% of the dense MLP, the largest gap on the ladder. All seven pairs pass the 0.1% tolerance.</p>
+<details><summary>Why does rounding matter?</summary><p>For a strict projection cap C, use ⌊C / (m + n)⌋. For the closest paired cost, the current code rounds to the nearest rank and checks actual whole-model MACs after each switch. Applying the written integer-truncation rule directly at MLP rungs 1, 4 and 7 would miss by 16,512 MACs, or 0.12629% of the dense block. The contract wording and implementation need reconciliation before reporting the method.</p></details>
+<h3>Can both operators reach the 30% target?</h3>
+<p>Yes. The fixed language-model head accounts for 136,134,656 of 493,961,216 MACs. A 30% whole-model cut leaves at most 345,772,851 MACs. The searchable blocks must save 41.4135% in aggregate. Even with attention at its deepest rung, capping all MLPs at rung 3 limits SVD to 25.46% whole-model savings. Allowing rung 4 raises that maximum to 31.76%.</p>
+<p><b>Worked allocation.</b> Put three attention blocks at rung 8, the other 21 at rung 9, and all 24 MLPs at rung 4. Keep those assignments fixed and change only the operator.</p>
+<div class="rank-equation">OBS · 345,669,632 MACs · 30.02090% saved<br>SVD · 345,688,064 MACs · 30.01716% saved</div>
+<p>Both meet the hard ceiling and fall within 0.05 percentage points of the target. The deepest SVD allocation reaches 50.5651% savings by arithmetic alone. These examples establish feasible costs. They provide no evidence of accuracy, speed or a quality threshold.</p>
+<details><summary>Defense practice · Does SVD break-even make the comparison unfair?</summary><p>We compare operators at the same counted work. The first paired rank already saves MACs for both shapes. Attention matches exactly and the worst MLP difference stays below 0.05% of its dense block. We check every model’s realized cost again. Singular directions carry unequal information, so we measure quality with held-out KL and perplexity across seeds.</p></details>
+</div>
+</section>
+<section id="database-schema"><h2>Share one basis across rungs</h2><p>Keep a single balanced pair per SVD projection and slice each rung to its own rank. Each paired rung uses one shared rank across q/o or across gate/up/down. The dense entry uses the original weights. An OBS snapshot stores the compensated output matrix and original retained IDs. Include actual counted MACs and local reconstruction error in every entry.</p><details><summary>Schema challenge</summary><p>Write a validation test that drops a rank, swaps left and right factors, or makes a retained group incomplete. Recompute MACs independently from installed modules.</p></details></section>
 <nav class="actions" aria-label="Chapter sequence"><a class="button" href="01_pipeline_foundations.html">Previous</a><a class="button" href="03_evolutionary_search.html">Next phase</a></nav></article>
             <footer>Sources for the study guide:
                 <a href="../AGENTS.md">Design contract</a> ·
@@ -59,5 +101,27 @@
             </footer>
         </main>
     </div>
+<script>
+(()=>{
+ function calculate(event){
+  const tool=event.target.closest('.rank-tool');
+  if(!tool)return;
+  const m=Number(tool.querySelector('[data-shape]').value), n=896, dense=m*n;
+  const input=tool.querySelector('[data-width]'), output=tool.querySelector('output');
+  if(event.type==='click'){
+   const mode=event.target.dataset.example;
+   if(!mode)return;
+   const last=Math.ceil(dense/(m+n))-1;
+   input.value=mode==='first'?(m===896?416:682):mode==='last'?last:mode==='next'?last+1:627;
+  }
+  const r=input.valueAsNumber;
+  if(!Number.isInteger(r)||r<1||r>896){output.textContent='Enter a whole rank from 1 to 896.';return}
+  const cost=r*(m+n),change=(Math.abs(cost-dense)*100/dense).toFixed(2);
+  output.textContent='Rank '+r+' · '+(100*(1-r/n)).toFixed(2)+'% discarded. Dense '+dense.toLocaleString('en-US')+' MACs. Factors '+cost.toLocaleString('en-US')+' MACs. '+(cost===dense?'Break-even. Both costs are equal.':(cost>dense?'Cost rises by ':'Cost falls by ')+change+'%.');
+ }
+ document.addEventListener('input',calculate);
+ document.addEventListener('click',calculate);
+})();
+</script>
 </body>
 </html>

@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EvoHybrid-SLM · Interactive study guide</title>
+<style>
+:root{--ink:#182943;--muted:#435773;--paper:#f2f6fc;--blue:#244fbc;--line:#c7d5ed;--rose:#a33762}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.65 "Segoe UI",system-ui,sans-serif}a{color:var(--blue);text-underline-offset:.2em}a:hover{text-decoration-thickness:2px}:focus-visible{outline:3px solid var(--rose);outline-offset:3px}
+header{background:#142747;color:#fff;padding:clamp(1.4rem,5vw,4rem) max(1rem,calc((100vw - 76rem)/2));border-bottom:6px solid #83a7ff}header a{color:#c5d7ff}header h1{font:700 clamp(2.7rem,7vw,5.6rem)/1 Georgia,serif;margin:.45rem 0 1rem}header p{max-width:58ch;margin:.7rem 0}.flow{display:flex;flex-wrap:wrap;gap:.55rem 1rem;margin-top:1.3rem}.flow a{border:1px solid #708cb9;padding:.35rem .7rem;border-radius:5px;text-decoration:none}
+.shell{max-width:78rem;margin:auto;padding:1rem;display:grid;grid-template-columns:16rem minmax(0,1fr);gap:clamp(1rem,4vw,4rem)}nav{position:sticky;top:1rem;align-self:start;max-height:calc(100vh - 2rem);overflow:auto;padding:0 .6rem .8rem 0}nav a{display:block;padding:.18rem 0;font-size:.91rem}main{min-width:0}section,article{scroll-margin-top:1rem}article{padding:2.1rem 0;border-bottom:1px solid var(--line)}h2,h3{line-height:1.17;margin:.4rem 0 .8rem}h2{font:700 clamp(1.75rem,4vw,2.7rem)/1.12 Georgia,serif}h3{font-size:1.15rem}p,li,dd{max-width:76ch}code,.formula{font-family:Consolas,monospace;overflow-wrap:anywhere}.formula{white-space:pre-wrap;background:#e9f0ff;padding:.8rem;border-left:4px solid var(--blue);font-size:.91rem}.scope{color:var(--muted);font-size:.89rem}.sources{font-size:.85rem;overflow-wrap:anywhere}details{margin:.8rem 0;border-top:1px solid var(--line);padding:.45rem 0}summary{cursor:pointer;color:var(--blue);font-weight:650}summary:hover{text-decoration:underline}
+.lab{margin:1.3rem 0;background:#fff;border:1px solid var(--line);border-top:4px solid var(--blue);border-radius:.5rem;padding:clamp(.8rem,2.2vw,1.35rem)}.fields,.tools,.slices{display:flex;flex-wrap:wrap;gap:.55rem 1rem;align-items:end;margin:.6rem 0}.fields label{display:grid;gap:.15rem;font-size:.88rem;font-weight:600;min-width:0;max-width:100%}.fields label[hidden]{display:none}input,select,button{font:inherit;color:inherit;border:1px solid #879ebe;background:#fff;border-radius:.35rem;padding:.35rem .55rem;max-width:100%;min-height:2.5rem}input[type=number]{width:7rem}button{cursor:pointer;background:#e8efff;color:#173c9d;font-weight:650}button:hover{background:#d7e4ff}.result{margin:.8rem 0 0}.bar{display:grid;grid-template-columns:minmax(5.5rem,10rem) minmax(1rem,1fr) auto;align-items:center;gap:.45rem;margin:.25rem 0;font-size:.85rem}.bar i{height:.65rem;border-radius:.3rem;background:var(--blue)}.bar:nth-child(even) i{background:var(--rose)}.grid{overflow:auto}table{border-collapse:collapse;font-size:.89rem}th,td{padding:.35rem .55rem;border-bottom:1px solid var(--line);text-align:left}mark{background:#f9ddeb;color:#642348;padding:.1rem .2rem}tr.active{background:#dfe9ff}.slices span{border:1px solid var(--line);padding:.25rem .45rem}.removed{background:#f9ddeb;text-decoration:line-through}.error{color:#862044;font-weight:650}dt{font-weight:700}dd{margin:0 0 .7rem}.skip{position:absolute;left:1rem;top:-4rem;background:#fff;padding:.4rem}.skip:focus{top:.25rem}
+@media(max-width:760px){.shell{display:block}nav{position:static;max-height:none;border-bottom:1px solid var(--line);margin:0 0 1rem}#toc{columns:2;column-gap:1rem}#toc a{break-inside:avoid}.bar{grid-template-columns:minmax(4.5rem,7rem) minmax(1rem,1fr) auto}}@media(max-width:370px){#toc{columns:1}}
+</style>
+<style>
+.rank-check{overflow-wrap:anywhere}.rank-check .rank-table{overflow-x:auto;margin:1em 0}.rank-check table{width:100%;border-collapse:collapse;text-align:left;font:14px/1.45 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums}.rank-check th,.rank-check td{padding:.6em;border-bottom:1px solid var(--line,#b7c8d2)}
+.rank-equation,.rank-tool{padding:1em;margin:1em 0;border-left:3px solid var(--green,var(--blue,#326387));background:var(--wash,#eaf2ff);color:var(--ink,#182943);break-inside:avoid}.rank-tool{font:16px/1.55 "Segoe UI",sans-serif}.rank-controls{display:flex;gap:.55em;flex-wrap:wrap;align-items:end;margin:.75em 0}.rank-controls label{display:grid;gap:4px}.rank-controls input{width:7em}.rank-controls button,.rank-controls input,.rank-controls select{min-height:38px;padding:6px 10px;font-size:14px;margin:0}.rank-tool output{display:block;font-weight:600;margin:.65em 0}.rank-tool small{display:block}.rank-check summary{cursor:pointer}
+@media(max-width:550px){.rank-check table{font-size:12px}.rank-check th,.rank-check td{padding:5px 3px}}
+@media print{.rank-tool,.rank-table{break-inside:avoid}.rank-controls{display:none}.rank-check .rank-table{overflow:visible}}
+</style>
+</head>
+<body>
+<template id="rank-lesson"><h2>Does SVD stop saving MACs at 30%?</h2><div class="rank-check">
+<p><strong>30% is the highest planned whole-model MAC reduction.</strong> To find where factorization starts saving work, count the two matrix products for one projection. The answer depends on its shape.</p>
+<h3>Where does SVD break even?</h3>
+<p>A dense m × n projection costs mn multiply–accumulates per token. A rank-r factorization first maps n inputs to r values, then maps those values to m outputs. It costs rn + mr. Equating the two costs gives the break-even rank.</p>
+<div class="rank-equation">r<sub>critical</sub> = mn / (m + n)<br>MAC saving = 1 − r(m + n) / (mn)</div>
+<p>Saving work requires <b>r &lt; r<sub>critical</sub></b>. The largest integer rank that saves anything is ⌈r<sub>critical</sub>⌉ − 1. Relative to the maximum possible rank min(m, n), the fraction discarded must exceed min(m, n) / (m + n).</p>
+<div class="rank-table"><table><thead><tr><th>Projection</th><th>Break-even rank</th><th>Largest saving rank</th><th>First paired rank</th></tr></thead><tbody>
+<tr><td>Query or output<br>896 × 896</td><td>448</td><td>447</td><td>416</td></tr>
+<tr><td>Gate, up or down<br>4,864 × 896 or transpose</td><td>756.622…</td><td>756</td><td>682</td></tr>
+</tbody></table></div>
+<p>The continuous thresholds are 50% rank removal for attention and about 15.56% for an MLP projection. At rank 627 both discard about 30% of their possible directions. A square projection costs about 40% more, while an MLP projection saves about 17%. Try both shapes below.</p>
+<div class="rank-tool" role="group" aria-label="Compare one projection with its dense cost">
+<b>Try a retained rank</b>
+<div class="rank-controls"><label>Projection <select data-shape><option value="896">Query or output</option><option value="4864">Gate, up or down</option></select></label>
+<label>Rank <input data-width type="number" min="1" max="896" step="1" value="627"></label></div>
+<div class="rank-controls"><button type="button" data-example="627">Discard ≈30%</button><button type="button" data-example="last">Last saving rank</button><button type="button" data-example="next">One rank higher</button><button type="button" data-example="first">First paired rung</button></div>
+<output aria-live="polite">Rank 627 · 30.02% discarded. Dense 802,816 MACs. Factors 1,123,584 MACs. Cost rises by 39.96%.</output>
+<small>This calculator allows every integer rank for one projection. The search uses only the paired rungs.</small></div>
+<h3>What happens at each OBS step?</h3>
+<p>Rung zero keeps the original weights. Every positive rung lies below break-even. Lowering the shared rank by one saves another 3,584 MACs across q and o, or 17,280 across gate, up and down. Savings continue as rank falls. The risk is losing useful directions, which requires held-out testing.</p>
+<p><b>Attention.</b> Removing h query heads saves 114,688h MACs. With k and v fixed, the paired SVD block costs 229,376 + 3,584r. Choosing r = 448 − 32h matches all 12 OBS rungs exactly. Rung 1 removes one of 14 heads or discards 480 of 896 rank directions per factorized projection. Both save 6.25% of the entire attention block. A single q or o projection saves 7.14% because its denominator excludes k and v.</p>
+<p><b>MLP.</b> At rung k, OBS removes 480k channels. The audited build takes the nearest integer to 2,688 × (4,864 − 480k) / 17,280. Each step corresponds to 74⅔ rank units, so the implementation solves each rung independently.</p>
+<div class="rank-table"><table><thead><tr><th>Rung</th><th>Removed</th><th>Rank</th><th>SVD − OBS<br>MACs</th></tr></thead><tbody>
+<tr><td>1</td><td>480</td><td>682</td><td>+768</td></tr><tr><td>2</td><td>960</td><td>607</td><td>−4,992</td></tr><tr><td>3</td><td>1440</td><td>533</td><td>+6,528</td></tr><tr><td>4</td><td>1920</td><td>458</td><td>+768</td></tr><tr><td>5</td><td>2400</td><td>383</td><td>−4,992</td></tr><tr><td>6</td><td>2880</td><td>309</td><td>+6,528</td></tr><tr><td>7</td><td>3360</td><td>234</td><td>+768</td></tr>
+</tbody></table></div>
+<p>At rung 3, OBS removes 29.61% of channels and costs 9,203,712 MACs. SVD discards 40.51% of rank and costs 9,210,240. The difference of 6,528 MACs is 0.04993% of the dense MLP, the largest gap on the ladder. All seven pairs pass the 0.1% tolerance.</p>
+<details><summary>Why does rounding matter?</summary><p>For a strict projection cap C, use ⌊C / (m + n)⌋. For the closest paired cost, the current code rounds to the nearest rank and checks actual whole-model MACs after each switch. Applying the written integer-truncation rule directly at MLP rungs 1, 4 and 7 would miss by 16,512 MACs, or 0.12629% of the dense block. The contract wording and implementation need reconciliation before reporting the method.</p></details>
+<h3>Can both operators reach the 30% target?</h3>
+<p>Yes. The fixed language-model head accounts for 136,134,656 of 493,961,216 MACs. A 30% whole-model cut leaves at most 345,772,851 MACs. The searchable blocks must save 41.4135% in aggregate. Even with attention at its deepest rung, capping all MLPs at rung 3 limits SVD to 25.46% whole-model savings. Allowing rung 4 raises that maximum to 31.76%.</p>
+<p><b>Worked allocation.</b> Put three attention blocks at rung 8, the other 21 at rung 9, and all 24 MLPs at rung 4. Keep those assignments fixed and change only the operator.</p>
+<div class="rank-equation">OBS · 345,669,632 MACs · 30.02090% saved<br>SVD · 345,688,064 MACs · 30.01716% saved</div>
+<p>Both meet the hard ceiling and fall within 0.05 percentage points of the target. The deepest SVD allocation reaches 50.5651% savings by arithmetic alone. These examples establish feasible costs. They provide no evidence of accuracy, speed or a quality threshold.</p>
+<details><summary>Defense practice · Does SVD break-even make the comparison unfair?</summary><p>We compare operators at the same counted work. The first paired rank already saves MACs for both shapes. Attention matches exactly and the worst MLP difference stays below 0.05% of its dense block. We check every model’s realized cost again. Singular directions carry unequal information, so we measure quality with held-out KL and perplexity across seeds.</p></details>
+</div></template>
+<a class="skip" href="#main">Skip to chapters</a>
+<header>
+<h1>EvoHybrid-SLM</h1>
+<p>An interactive study guide. Work one example on paper, change a number, then explain why the result moves.</p>
+<p><a href="EvoHybrid_SLM_Study_Guide.ipynb">Open the source notebook</a> · <a href="../AGENTS.md">Read the thesis design contract</a></p>
+<div class="flow"><a href="#lab-matrix">Multiply a matrix</a><a href="#lab-obs">Repair deleted weights</a><a href="#lab-svd">Keep a singular direction</a><a href="#lab-evolution">Search under a cap</a></div>
+</header>
+<div class="shell">
+<nav aria-label="Chapter table of contents"><h3>Contents</h3><div id="toc"></div><a href="#practice">Practice games</a><a href="#glossary">Search the glossary</a></nav>
+<main id="main" tabindex="-1"><div id="chapters"></div>
+<section id="practice"><h2>Practice games</h2><div id="quizzes"></div></section>
+</main></div>
+<script>
+"use strict";
+const by = id => document.getElementById(id);
+const fmt = x => !Number.isFinite(x) ? "∞" : x === 0 ? "0" : Math.abs(x) < 0.0001 ? x.toExponential(3) : Number(x.toPrecision(6)).toLocaleString("en-US",{maximumFractionDigits:10});
+const int = x => x.toLocaleString("en-US");
+const percent = x => fmt(100*x)+"%";
+const vector = a => "["+a.map(fmt).join(", ")+"]";
+const matrix = a => a.map(vector).join(" ");
+const formula = s => '<div class="formula">'+s+'</div>';
+const dot = (a,b) => a.reduce((s,x,i)=>s+x*b[i],0);
+const tr = a => a[0].map((_,i)=>a.map(row=>row[i]));
+const mul = (a,b) => a.map(row=>tr(b).map(col=>dot(row,col)));
+const sum = a => a.reduce((s,x)=>s+x,0);
+const sq = x => x*x;
+const expanded = (a,b) => a.map((x,i)=>"("+fmt(x)+" × "+fmt(b[i])+")").join(" + ");
+const table = (heads,rows) => '<div class="grid" tabindex="0" role="region" aria-label="Calculation table"><table><thead><tr>'+heads.map(h=>'<th scope="col">'+h+'</th>').join("")+'</tr></thead><tbody>'+rows.map(r=>'<tr'+(r.active?' class="active"':'')+'>'+r.map((v,j)=>j===0?'<th scope="row">'+v+'</th>':'<td>'+v+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';
+const bars = data => '<div class="bars">'+data.map(([label,x])=>'<div class="bar"><span>'+label+'</span><i aria-hidden="true" style="width:'+100*Math.abs(x)/Math.max(1e-30,...data.map(d=>Math.abs(d[1])))+'%"></i><span>'+fmt(x)+'</span></div>').join("")+'</div>';
+const detail = (title,body) => '<details><summary>'+title+'</summary>'+body+'</details>';
+const source = (path,symbol) => '<a href="../'+path+'">'+path+(symbol?' · '+symbol:'')+'</a>';
+const code = (file,symbol) => source('src/evohybrid/'+file+'.py',symbol);
+const notebook = '<a href="EvoHybrid_SLM_Study_Guide.ipynb">EvoHybrid_SLM_Study_Guide.ipynb</a>';
+const linkLab = (id,label) => '<a href="#lab-'+id+'">'+label+'</a>';
+const lab = (id,title,intro) => '<section class="lab" id="lab-'+id+'"><p class="scope">Toy lab</p><h3>'+title+'</h3><p>'+intro+'</p><div class="controls"></div><div class="result" aria-live="polite" aria-atomic="true"></div></section>';
+const chapters = [
+["Introduction to EvoHybrid-SLM","Can two compression choices fit the same budget but preserve different information?",
+"<p>Imagine two blocks that cost 40 MACs each and a fixed output projection that costs 20. With a total cap of 90, you need to save 10 from the blocks. You could save all 10 in one block or 5 in each. A multiply-accumulate (MAC) is a multiplication followed by adding its result to a running total.</p><p>EvoHybrid-SLM asks whether choosing both the operator and the amount of compression for each Qwen2.5-0.5B block improves held-out quality at equal counted MACs. OBS deletes coordinated groups and refits survivors. Whitened SVD retains a small set of directions that preserve typical outputs. Each candidate is built once, then searched without training.</p>",
+"Follow a budget through the pipeline.","Build candidates from calibration activations, select a feasible assignment with dense-teacher KL on fitness windows, then evaluate it on untouched windows.","Same database · per-block choice · hard cap · held-out evaluation",
+code("contract","ModelDims")+" · "+linkLab("mac","MAC lab")],
+["Transformer Architecture Fundamentals","How does deleting one internal channel change three weight matrices?",
+"<p>A token's hidden vector holds its current features. Attention mixes information across positions. A query q asks what to look for, a key k describes what a position offers, and a value v supplies what to copy. A head computes scaled q·k scores, masks future positions, turns scores into weights that sum to one, and mixes values. The output projection o combines the heads' outputs. Chapter 1 of the notebook uses raw scores to trace dimensions. The installed attention path includes masking, softmax, biases and rotary position encoding (RoPE).</p><p>In a toy four-query, two-KV model, original queries [0, 1, 2, 3] use KV heads [0, 0, 1, 1]. Drop query 0 and the retained map is [0, 1, 1]. In Qwen, 14 query heads share 2 KV heads, each head has 64 entries, and the hidden width is 896. Removing one head deletes 64 q rows (and bias entries) and 64 o columns, with k/v retained.</p><p>The gated multilayer perceptron (MLP) builds a gate vector and an up vector, multiplies them entry by entry after applying SiLU to the gate, then maps back through down. If a gate entry after SiLU is 2, the matching up entry is 3 and its down column is [4, 5], that channel contributes 6 × [4, 5] = [24, 30]. A compact model drops the corresponding gate and up rows and the down column together. Qwen expands 896 features to 4,864 and back.</p>",
+"Explain the slices that disappear for each block.","A projection row produces a feature and a column consumes it. Head removal pairs q rows with o columns and keeps the original query-to-KV map. Channel removal pairs gate/up rows with down columns.",
+"Producer rows · consumer columns · stable original KV IDs",
+code("adapters/qwen","query_to_kv_map, Qwen2BlockCompressor")+" · "+linkLab("mac","Toggle a head or channel")],
+["Linear Algebra Foundations","How can one table of numbers turn two inputs into two outputs?",
+"<p>A vector is a list. In a matrix, a row runs across and a column runs down. For weights W with 2 rows and 2 columns and input column x with 2 entries, y = Wx has one entry per weight row. For W = [[2, 0], [0, 1]] and x = [1, 2], the first dot product is 2×1 + 0×2 = 2 and the second is 0×1 + 1×2 = 2. A dot product multiplies matching entries and adds them.</p><p>Transpose (superscript ᵀ) swaps rows and columns. Putting N inputs side by side gives X with 2 rows and N columns, so WX computes N outputs at once. A vector's squared Euclidean norm adds its squared entries, for example 2² + 2² = 8. The squared Frobenius norm does the same across a matrix. Rank counts independent directions a matrix can pass through: [[2,0],[0,1]] has two, while [[2,0],[0,0]] has one.</p>"+
+detail("Why least squares has this name","<p>Fit a single weight b to inputs [1, 2] and targets [2, 3]. The squared error is (b−2)² + (2b−3)² = 5b²−16b+13 = 5(b−1.6)²+0.2. The smallest possible square is zero, so b = 1.6. OBS does this with surviving features and the original layer output as the target.</p>")+
+lab("matrix","1. Matrix playground","Choose a row to highlight its products. Change the inputs or scale the whole input vector."),
+"Explain a matrix-vector product to someone who knows multiplication.","Each output row takes a dot product with the same input column. Stacking inputs makes a wider output matrix. A squared norm adds up squared entries.",
+"Rows consume matching entries · shapes · squared output size",
+linkLab("activation","Continue to Gram matrices")+" · "+linkLab("svd","Continue to rank and singular values")],
+["Calibration and Activation Statistics","How can four inputs tell us which features tend to move together?",
+"<p>Use four inputs with first feature [1, 1, −1, −1] and second feature [1+√3, 1−√3, −1+√3, −1−√3]. Their average squared values are 1 and 4 and their average cross-product is 1. The Gram matrix H = XXᵀ/N is therefore [[1,1],[1,4]], where X is 2×4 and N = 4. The off-diagonal measures joint motion. These inputs have mean zero. The repository uses the uncentered second moment even when actual features have a nonzero mean.</p><p>Positive definite means zᵀHz &gt; 0 for each nonzero input direction z. With identical features, z = [1,−1] yields zero and H is singular, meaning it has no inverse. The ratio of largest to smallest eigenvalue (directional weight) measures conditioning. Near dependence makes that ratio large. Damping adds the same positive value to each diagonal to stabilize the inverse and Cholesky factorization.</p>"+
+detail("Compute Cholesky by matching entries","<p>Write H<sub>d</sub> = [[a,b],[b,c]] and its lower triangular factor L = [[u,0],[v,w]]. Multiplying LLᵀ gives [[u²,uv],[uv,v²+w²]]. Match entries: u = √a, v = b/u, w = √(c−v²). With no damping in the preset, u = 1, v = 1 and w = √3. If the last square root is zero, this direction has no independent information.</p>")+
+"<p><strong>Repository behavior.</strong> Pre-hooks collect projection inputs from the dense model, using three input spaces per layer: shared layer input for q/k/v and gate/up, the attention output entering o, and the gated intermediate vector entering down. The four data roles are covariance (build candidates), diagnostics (score local error), fitness (select whole assignments), and test (evaluate the selected model). The first three draw disjoint training-stream windows. Test draws from a separate stream. The local quadratic uses identity output curvature, so each output error enters as a square.</p>"+
+lab("activation","2. Activation statistics and damping","Adjust the two feature scales and their correlation. Try factorization with identical inputs, then add damping."),
+"Explain why calibration and final testing need different windows.","Calibration estimates which feature directions matter locally. Damping stabilizes that estimate. Diagnostics compare candidates locally, fitness selects a model globally, and test evaluates the selected model on fresh text.",
+"Uncentered Gram · near dependence · four roles",
+code("adapters/qwen","collect_covariances, load_splits")+" · "+code("database","damped_hessian")+" · "+source("tests/test_data_separation.py")],
+["OBS Structured Pruning","Can the first input partly replace the second after you delete its column?",
+"<p>With the shared W and H, delete column 2. The second output was x₂. A surviving coefficient b on x₁ gives mean squared error 4 − 2b + b² = 3 + (b−1)². Setting b = 1 gives error 3. Plain deletion uses b = 0 and gives 4. The first output stays 2x₁. OBS means Optimal Brain Surgeon. It picks a group by the error after the best repair.</p>"+
+detail("From least squares to the group formula","<p>Let G be the g removed columns and K the k survivors. Write W<sub>G</sub> as m×g for m outputs and Δ<sub>K</sub> as m×k for the repair. The residual signal is W<sub>G</sub>X<sub>G</sub>−Δ<sub>K</sub>X<sub>K</sub>. Its minimum occurs where the residual has zero average dot product with each kept feature. This gives Δ<sub>K</sub>H<sub>KK</sub> = W<sub>G</sub>H<sub>GK</sub>. For a positive definite H, solve by multiplying on the right by H<sub>KK</sub>⁻¹, where the inverse undoes the feature correlations. With damping, use H<sub>d</sub> in every block.</p><p>Let J = H<sub>d</sub>⁻¹. From H<sub>d</sub>J = I, the off-diagonal K,G block gives H<sub>KG</sub>J<sub>GG</sub> + H<sub>KK</sub>J<sub>KG</sub> = 0. Solving and transposing gives H<sub>GK</sub>H<sub>KK</sub>⁻¹ = −J<sub>GG</sub>⁻¹J<sub>GK</sub>. The repair is therefore −W<sub>G</sub>J<sub>GG</sub>⁻¹J<sub>GK</sub>. The remaining error is tr(W<sub>G</sub>J<sub>GG</sub>⁻¹W<sub>G</sub>ᵀ), where tr adds the diagonal entries of the m×m product. Compare whole groups because the off-diagonal terms affect the joint error.</p>")+
+"<p><strong>Repository behavior.</strong> Greedy OBS recomputes the surviving inverse after deletion. Each rung stores its own repaired weights. MLP groups contain 32 intermediate channels. Attention groups contain one query head and retain at least one query per KV group. The pruned adapter uses HF RoPE and eager attention primitives, plus explicit original KV gathering. The ledger records equivalence gates. Adviser sign-off remains open if the contract requires the unmodified stock method.</p>"+
+detail("A two-column group with one survivor","<p>Take u = [1,1,−1,−1], v = [1,−1,1,−1] and w = [1,−1,−1,1]. Each has mean square 1 and the average pairwise products are zero. Build features x₁ = u, x₂ = u+v+w, x₃ = u+v. One output uses weights [2,1,1]. Delete x₂ and x₃. Plain removal leaves residual 2u+2v+w and error 4+4+1 = 9. The removed signal has a component 2u, so the surviving weight grows from 2 to 4. The compensated residual is 2v+w, with error 4+1 = 5. The remaining parts of the two removed features are v+w and v. Their Gram is [[2,1],[1,1]], giving joint saliency 2+1+1+1 = 5, including the off-diagonal terms.</p>")+
+lab("obs","3. OBS pruning lab","Change weights, choose columns to remove, and compare raw output errors and damped objectives using the same activations."),
+"Explain where the repaired coefficient comes from.","Correlated kept features predict part of the removed contribution. Least squares chooses the coefficient that makes the leftover error orthogonal to the kept features. For head or MLP groups, score and remove the group jointly.",
+"Same removed group · surviving weights change · joint saliency · coupled slices",
+code("database","obs_group_snapshots")+" · "+source("tests/test_obs_svd_math.py")+" · "+source("tests/test_attention_d1.py")+" · "+linkLab("mac","Inspect structural slices")],
+["Whitened SVD","Which direction should survive if one feature is much larger in use?",
+"<p>Ordinary rank-one SVD of W = [[2,0],[0,1]] keeps the first direction because 2 &gt; 1. Change H to [[1,0],[0,9]]. Then its Cholesky factor L is [[1,0],[0,3]] and WL is [[2,0],[0,3]]. Now keeping the second direction loses 2² = 4 units of weighted squared error. Keeping the first would lose 3² = 9. Multiplying the retained matrix by L⁻¹ turns its 3 back into an original-space weight of 1.</p>"+
+detail("Why the transform and truncation solve the objective","<p>Let D = W−Ŵ be m×n, where m is output width and n is input width. Each row d contributes dH<sub>d</sub>dᵀ. Summing gives tr(DH<sub>d</sub>Dᵀ). Substitute H<sub>d</sub> = LLᵀ and regroup to get tr((DL)(DL)ᵀ) = ‖DL‖²<sub>F</sub>. Thus the activation-weighted objective is an ordinary squared matrix norm on WL−ŴL. An invertible L preserves rank, so every rank-r approximation in either space corresponds to one in the other.</p><p>The singular value decomposition (SVD) writes WL = UΣVᵀ. Columns of V are orthogonal unit input directions, columns of U are orthogonal unit output directions, and Σ holds nonnegative stretches σ from largest to smallest. The Eckart–Young theorem gives the best rank-r approximation in squared Frobenius norm by keeping the largest r stretches. The dropped orthogonal terms contribute Σ<sub>i&gt;r</sub>σᵢ². Map back by multiplying on the right by L⁻¹. The factors have shapes A m×r and B r×n.</p>")+
+"<p><strong>Contract and implementation.</strong> AGENTS.md splits each retained σ as √σ in both factors. The current implementation puts all of σ in A and solves for B = VᵀL⁻¹. These products agree in exact arithmetic. Stored finite-precision factors can differ. The method uses whitening only. Each matrix stores one factor pair and serves different ranks by slicing.</p>"+
+lab("svd","4. SVD rank lab","Use the shared layer and activations. Try the hand-checkable diagonal preset, then change rank or correlation.")+document.getElementById("rank-lesson").innerHTML,
+"Explain what whitening buys you.","Cholesky weights directions by typical inputs, so plain SVD in the transformed space solves the activation-weighted problem. Discarded singular-value energy gives the damped residual. Undo the transform to run the original input coordinates.",
+"Weighted objective · Cholesky · truncated SVD · map back · factor shapes",
+source("AGENTS.md")+" · "+code("database","whitened_svd_factors")+" · "+source("tests/test_obs_svd_math.py")],
+["The Hybrid Candidate Database","What should a search be able to look up without doing linear algebra again?",
+"<p>If a toy attention rung has a pruned candidate costing 80 MACs and an SVD candidate costing 79, one row needs the operator, rung, actual cost and diagnostic error for each. It also needs the parameters that identify the stored tensors. Dense rung 0 references the original block. A pruning snapshot stores repaired output weights and kept indices. An SVD entry refers to a rank slice of reusable factors.</p><p><strong>Repository behavior.</strong> The v2 manifest records the ladder, actual costs, switch pairing, split identity and build hash. JSON sidecars mark block completion after tensors have been written to safetensors. The storage guard estimates disk needs before the build, and resume requires a compatible build hash. A proxy error comes from diagnostic activations and helps explain candidates locally.</p>",
+"Describe the contents of one candidate entry.","A candidate has a block, operator and rung, executable shape parameters and actual MACs, a diagnostic error and a stored or referenced payload. All search arms read this same database.",
+"Rung index · actual cost · diagnostic error · payload reuse",
+code("database","HybridDatabase.payload, build_database, predict_storage")+" · "+source("tests/test_database_v2.py")+" · "+linkLab("evolution","Inspect the toy database")],
+["MAC Accounting and Compression Budgets","Why does saving 20% overall require more than 20% from the blocks?",
+"<p>With 80 searched MACs and 20 fixed, a 20% whole-model target saves 20 out of the searched 80, or 25%. For Qwen the searched 48 blocks cost 357,826,560 and the fixed vocabulary projection costs 136,134,656. A 20% target needs about 27.61% block savings. Count q, k, v, o, gate, up, down and lm_head. An embedding lookup, attention score and value products, RoPE, normalization, activations and other elementwise operations sit outside this accounting definition.</p><p>A rung is an index. A rank is an integer bottleneck width. Block reduction divides saved MACs by the relevant dense block cost, while whole-model reduction divides total saved MACs by the entire dense count including lm_head. A dense m×n matrix costs mn. Its rank-r factors run for rn + mr. For a 7×5 example targeting at most 30 MACs, floor(30/12) = 2, so actual cost is 24. Rank 3 costs 36 and misses the cap.</p>"+
+lab("mac","5. Transformer and MAC lab","Toggle structural slices and compare the resulting candidate with the whole-model hard cap. The Qwen mode uses the actual probe ladder."),
+"Explain the hard cap and the configured lower bound.","The upper bound floors the requested total. The fixed vocabulary projection has first claim on that budget. Alignment-v2 also rejects allocations too far below the cap to compare at similar realized costs.",
+"Fixed head · integer MACs · actual shape · two-sided band · latency separate",
+code("contract","budget_whole, budget_band, rank_for_macs")+" · "+source("configs/qwen05_probe.json")+" · "+source("tests/test_contract_accounting.py")],
+["Evolutionary Search","How can a search trade compression between blocks while respecting a cap?",
+"<p>Write each block as one gene (operator, rung). With two attention blocks at rung 1, try moving the first to rung 2 and the second to dense rung 0. Then check actual MACs because neighboring steps, operator rounding and a transition to dense can affect the total. A same-rung switch changes the operator while preserving the rung and also rechecks actual MACs. With one parent and λ children, elitism keeps the lowest-scoring feasible member of the group.</p><p><strong>Repository behavior.</strong> Initialization begins with a uniform allocation and supports a proxy or fixed operator rule. Repair can change individual rungs to fit the band. The ledger flags strict uniformity at the 0.5-percentage-point band as an interpretation requiring care. The search uses a seeded generator and caches fitness by allocation. Defaults are λ = 16 and up to 200 generations, with configured patience and at least three intended seeds.</p>"+
+lab("evolution","6. Evolution sandbox","Build a four-gene allocation. The deterministic toy score adds local errors. The real search forwards the assembled model and measures held-out KL."),
+"Walk through one generation and name what elitism guarantees.","Generate children from the parent, check actual feasibility, evaluate each feasible allocation and retain the best including the parent. This makes the recorded best fitness non-increasing.",
+"Within-type level swap · same-rung switch · seed · hard cap · no training",
+code("algorithm","SearchProblem._level_swap, SearchProblem._op_swap, evolve")+" · "+source("tests/test_search_budget.py")],
+["KL Divergence and Fitness Evaluation","How much did the student change the teacher’s next-token probabilities?",
+"<p>A probability distribution gives nonnegative numbers that sum to one. Logits are raw scores. Softmax exponentiates them and divides by their sum. The natural logarithm ln undoes exp: exp(ln 3) = 3. For teacher logits [ln 3, 0], the probabilities are [3/4, 1/4]. Student logits [0,0] give [1/2,1/2]. Teacher-weighted KL is 0.75 ln(1.5) + 0.25 ln(0.5) ≈ 0.1308 nats. A class contribution can be negative. The full KL is nonnegative and identical distributions give zero.</p><p>In general, with teacher probabilities Pᵢ and student probabilities Qᵢ over classes i, KL(P‖Q) = Σᵢ Pᵢ(ln Pᵢ−ln Qᵢ). Average this across token positions for search fitness. The observed token supplies a different question. If the student gives the observed token probability 1/2, its negative log likelihood is −ln(1/2) and single-token perplexity is exp(−ln(1/2)) = 2.</p><p><strong>Repository behavior.</strong> KLFitness caches dense teacher log-probabilities on the fitness split and measures model-level agreement. PyTorch takes student log-probabilities as input and teacher log-probabilities as the log target. The ledger records a small dense-self KL floor around 6.5×10⁻⁶ nats/token. The exact cause was not isolated.</p><p><strong>Recorded run.</strong> The saved Chapter 9 output reports seed 0 at the 10% target, 0.13763 fitness KL and 0.12993 test KL. It reports 18.105 student and 16.529 dense test PPL. The notebook also has a toy entropy calculation that averages over teacher probabilities. Final PPL uses actual observed next tokens.</p>"+
+lab("kl","7. KL and perplexity lab","Edit logits for classes A, B and C and choose the actual next token. Natural logs use the unit nat."),
+"Explain which probabilities weight KL and which probability drives perplexity.","The teacher weights KL over the whole vocabulary. The observed next token supplies the student probability used for NLL. For several positions exponentiate the mean NLL once.",
+"Teacher-to-student direction · mean KL · observed-token NLL · fitness windows",
+code("adapters/qwen","KLFitness")+" · "+code("evaluate","evaluate_test")],
+["Model Compression and Reconstruction","How does a stored candidate actually save work when installed?",
+"<p>Take B = [1,2,0] (1×3), A = [[2],[3],[4]] (3×1), and x = [1,1,5] (3×1). Bx = 3 and A(Bx) = [6,9,12]. Two thin products cost 3+3 = 6 MACs. The equivalent dense 3×3 product costs 9. The adapter preserves applicable biases. Pruning similarly installs smaller executable tensors, with retained indices selecting coupled rows and columns.</p><p><strong>Repository behavior.</strong> The compressor only changes blocks whose operator or rung changed and can restore dense modules. Save the build identity and the allocation to reconstruct this configuration. MACs count projection arithmetic, parameter count counts stored model coefficients, checkpoint size depends on serialization and dtype, and latency must be measured on a device.</p>",
+"Explain why executing A(Bx) matters.","The two matmuls pass through r coordinates, costing rn+mr. Recombining the weights and running a dense multiplication would cost mn. Compact pruning earns MAC credit when executable dimensions shrink.",
+"Executable shapes · original bias · restoration · four cost measures",
+code("adapters/qwen","SVDLinear.forward, Qwen2BlockCompressor.apply, set_dense")+" · "+linkLab("svd","Compare the factor MACs")],
+["Baselines and Ablations","What experiment isolates the value of letting the search choose the operator?",
+"<p>Imagine hybrid gets 0.20 test KL and fixed-operator search gets 0.24 with matched realized costs, seeds and evaluation settings. The 0.04 toy gap is a comparison of operator freedom under that setup. Prune-only and SVD-only restrict which candidates can be chosen. Fixed-operator search keeps attention SVD and MLP pruning while searching rungs. Random samples feasible variations with the evolutionary run’s evaluation budget.</p><p><strong>Contract and implementation.</strong> AGENTS.md calls for shared search settings across comparisons. The notebook and baseline runner distinguish static fixed-rule and uniform arms, which use zero search evaluations by construction, from searched arms. The fixed-operator searched arm is the direct comparison for operator freedom. Dynamic programming, uncompensated OBS and a dedicated no-operator-mutation ablation remain deferred.</p><p><strong>Recorded check.</strong> The saved Chapter 11 output shows a 10% seed-0 pipeline comparison. Hybrid, fixed rule and uniform realize 10.030%, 10.030% and 10.032% whole-model reductions. Their test KL values are 0.12993, 0.38238 and 3.03060, with perplexities of 18.105, 22.952 and 327.046. Dense test perplexity is 16.529. The table reports a hybrid budget of 3,201 evaluations. Chapter 9 prints 3,143 unique evaluations. One seed at one target leaves the thesis comparison open. The raw result JSONs are absent here.</p>",
+"Choose a baseline for the operator-freedom question.","Compare hybrid with fixed-operator search on the same database, matched realized costs, seeds, evaluation and search settings. Identify static arms separately and report their evaluation budgets.",
+"Same scope · actual MACs · static vs searched arms · uncertainty",
+source("AGENTS.md")+" · "+code("baselines","main")+" · "+code("algorithm","random_search")+" · "+notebook],
+["Evaluation and Experimental Reproducibility","How do you tell whether a lower search KL survives on fresh text?",
+"<p>Suppose on two fresh positions the student assigns observed-token probabilities 1/2 and 1/8. The mean NLL is (ln 2 + ln 8)/2 = ln 4, so perplexity is 4. Compare with dense perplexity on those same windows. Test KL compares the full distributions and can move differently. The probe config uses 32 fitness windows at context 256 and 40 test windows at context 512.</p><p><strong>Source discrepancy.</strong> The notebook says test KL and perplexity describe identical tokens. The contract requires the same test context and the evaluator uses the same windows and context, but its KL sum includes all positions. NLL and the shared denominator count only positions with an observed next token, through position T−1 for a length-T window. When quoting existing test KL, describe that convention.</p><p><strong>Recorded runtime.</strong> AGENTS.md and HANDOFF.md report a 10-generation λ=16 certification with median 0.925 s/eval, 5.73 GB peak VRAM, 3.95 GB database and a forecast of ~0.82 h for 200 generations. The saved Chapter 12 profile output prints a 0.97063 s/eval median, a 0.86386 h forecast and 5.72998 GB peak VRAM. The underlying profile JSON is absent here, so the timing discrepancy remains unresolved. This is a search-time forecast. Deployed inference latency, RAM headroom and a 2048-token test remain unverified.</p><p>Build, search and evaluation settings have separate hashes. A build change invalidates the payload lookup, while a search knob can reuse the database. Store seed, target, band, allocation, realized MACs, history, timing and test metrics with the run.</p>",
+"Explain what you would report in a results table.","Report test KL and student/dense PPL on the same test windows, realized whole/block reductions, mean and spread over seeds, and the exact config and budget. Report fit KL and runtime forecasts with their own context.",
+"Fresh windows · matched context · seed spread · hashes · metrics and limitations",
+source("AGENTS.md")+" · "+source("HANDOFF.md")+" · "+code("evaluate","evaluate_test")+" · "+code("config","Config")+" · "+linkLab("kl","Practice aggregating test metrics")],
+["Complete Pipeline Walkthrough","Where would you trace a selected rank back to its input data?",
+"<p>Take a toy allocation that chooses SVD rung 1 for one attention block. Read its rank and MACs from the manifest. Follow that rung to the pruning MAC target and integer rank rule. Follow the factors to WL and the calibration Gram for that projection. At search time install the factor slices, run the student on fitness tokens and compare with the cached dense teacher. Rebuild the winner and stream final test evaluation on separate windows.</p>"+
+detail("Trace the actual hand-offs","<ol><li>load_model and load_splits supply the model and role-specific windows.</li><li>Qwen2Adapter.collect_covariances collects dense inputs.</li><li>build_database produces payloads and manifest entries; rank_for_macs aligns operator costs.</li><li>SearchProblem builds a feasible allocation; evolve uses KLFitness and records history.</li><li>Qwen2BlockCompressor.apply uses HybridDatabase.payload to install the winner.</li><li>evaluate_test streams held-out measurements; result_to_dict captures allocation and run metadata.</li></ol>"),
+"Tell the story of one rank from calibration to final testing.","A calibration Gram weights the matrix approximation, the rung supplies a rank and actual MACs, the database supplies sliced factors, the search chooses candidates with held-out fitness KL, and the separate test measures generalization.",
+"Inputs → Gram → payload → feasible chromosome → fitness → test",
+code("database","build_database, HybridDatabase.payload")+" · "+code("algorithm","evolve, result_to_dict")+" · "+code("evaluate","evaluate_test")],
+["Glossary and Thesis-Defence Briefing","What can you defend today if the full experiment grid is still open?",
+"<p><strong>Recorded probe.</strong> At 20%, one seed and 20 generations, AGENTS.md reports fitness KL 2.865 → 1.327 from the proxy start and 0.567 → 0.493 from the fixed-rule start. These values show that initialization mattered in that probe. They do not establish a method ranking on fresh test data.</p><div id='glossary'><h3>Searchable glossary</h3><label for='terms'>Search terms or definitions</label> <input id='terms' type='search'><p id='term-count' aria-live='polite'></p><dl id='term-list'></dl></div>"+
+detail("Mock thesis defense","<ol><li>Why use two operators? They preserve different structures. Ask whether the extra per-block choice improves held-out quality at equal MACs.</li><li>Does the search win? The full three-seed grid at 10%, 20% and 30% is pending. A pruning-only win would be informative.</li><li>Why avoid calling MACs speed? Device kernels, memory traffic, attention work and batch size matter. Measure latency separately.</li><li>What makes the result reproducible? The exact database, allocation, config hashes, seeds, band and windows identify what ran.</li></ol>")+
+detail("Teach a five-minute lesson with one live demo","<p>Use the OBS lab. Start with x₂ and tell your classmate you must delete it. Ask if x₁ can substitute. Compute 4−2b+b², set b = 1 and compare the errors 4 and 3. Make the features independent and ask for a new prediction. Finish by naming where the real MLP channel is removed and why the class demo is local rather than a test result.</p>"),
+"Give a 60-second defense of the thesis and its current evidence.","The contribution is a MAC-matched database and training-free selection study on Qwen. Tests and probes establish portions of the pipeline and initialization sensitivity. Matched held-out results across budgets and seeds are still needed to answer the main question.",
+"Research question · fair comparison · evidence boundary · finished and pending checks",
+source("AGENTS.md")+" · "+source("HANDOFF.md")+" · "+linkLab("obs","Open the teach-back demo")],
+["Verification ledger","When someone says a check passed, which evidence are they referring to?",
+"<p><strong>Notebook ledger.</strong> Chapters 0–3 record MAC arithmetic, MLP coupling, SVD and least squares identities, hook accumulation and split assignment. Chapters 4–5 record OBS versus plain removal, exact refitting, snapshot independence, the query-to-KV mapping, residual energy and factor slicing. Chapters 6–8 record artifact and rank checks and a toy run of the real search. Chapters 9–13 record KL order and aggregation, factorized forward algebra, strategy inspection, hash checks, profile inspection and symbol tracing. Artifact-dependent cells are conditional.</p><p><strong>Independent guide checks.</strong> This guide independently checked browser toy results, OBS refit and group cross terms, the SVD error identity, singular and near-singular cases, MAC cap boundaries, Qwen totals, seeded replay and zero KL for equal logits. The notebook Python checks were not rerun. Saved outputs are available in the notebook. The probe manifest, split JSON, result table and profile JSON under outputs/ are absent here.</p><p><strong>Unverified or deferred.</strong> Full multi-seed grid, stock forward interpretation, strict uniformity under repair, zero-shot scores, parameter count and checkpoint size, deployment latency, LoRA, compensation and mutation ablations, dynamic programming, sequential compression, longer 2048-token evaluation, noise-floor cause and other architectures. The ledger also flags version-sensitive attention delegation and the absence of a crash-resume simulation test.</p>",
+"Explain which claim you could support if the result JSON is missing.","Cite the code and tests for implemented behavior and the notebook ledger or handoff for recorded checks. A missing artifact prevents independent inspection of measured rows. Toy identities establish the teaching example.",
+"Name the source · identify the check · state the evidence limit",
+notebook+" · "+source("HANDOFF.md")+" · "+source("docs/vault/deviation_map.md")]
+];
+chapters.forEach(([title,question,body,prompt,answer,points,refs],i)=>{
+  const id = i===15?"ledger":"ch"+i;
+  const heading = (i===15?"Appendix":"Chapter "+i)+" — "+title;
+  by("toc").insertAdjacentHTML("beforeend",'<a href="#'+id+'">'+(i===15?"Appendix":i+".")+" "+title+'</a>');
+  by("chapters").insertAdjacentHTML("beforeend",'<article id="'+id+'"><h2>'+heading+'</h2><p class="sources">'+notebook+'</p><p><strong>'+question+'</strong></p>'+body+'<p class="sources">'+refs+'</p><h3>Teach it back in 60 seconds</h3><p>'+prompt+'</p>'+detail("Reveal the model answer","<p>"+answer+"</p><p><strong>Cover these points</strong><br>"+points+"</p>")+'</article>');
+});
+
+const number = (id,label,min=-1000,max=1000,step="any") => ({id,label,min,max,step});
+const select = (id,label,options) => ({id,label,options});
+const weightFields = [number("w11","Weight row 1 · input 1"),number("w12","Weight row 1 · input 2"),number("w21","Weight row 2 · input 1"),number("w22","Weight row 2 · input 2")];
+const activationFields = [number("a","Feature 1 scale",0,100),number("b","Feature 2 scale",0,100),number("rho","Correlation (−1 to 1)",-1,1),number("damp","Damping (%)",0,100)];
+const weights = {w11:2,w12:0,w21:0,w22:1};
+const activation = {a:1,b:2,rho:.5,damp:0};
+const working = {...weights,...activation};
+const wm = v => [[v.w11,v.w12],[v.w21,v.w22]];
+function mount(id,fields,presets,render,buttons=[]){
+  const root=by("lab-"+id), controls=root.querySelector(".controls"), result=root.querySelector(".result");
+  const opts = o => o.map(([v,t])=>'<option value="'+v+'">'+t+'</option>').join("");
+  controls.innerHTML='<div class="tools"><label>Preset <select data-preset>'+opts(presets.map(([title],i)=>[i,title]))+'</select></label><button type="button" data-reset>Reset preset</button></div><div class="fields">'+fields.map(f=>'<label>'+f.label+(f.options?'<select data-key="'+f.id+'">'+opts(f.options)+'</select>':'<input type="number" data-key="'+f.id+'" min="'+f.min+'" max="'+f.max+'" step="'+f.step+'" required>')+'</label>').join("")+'</div><div class="tools actions"></div>';
+  const inputs=Object.fromEntries([...controls.querySelectorAll("[data-key]")].map(el=>[el.dataset.key,el]));
+  const preset=controls.querySelector("[data-preset]");
+  const read=()=>Object.fromEntries(fields.map(f=>{
+    const el=inputs[f.id];
+    if(f.options)return [f.id,el.value];
+    if(el.closest("label").hidden)return [f.id,0];
+    if(!el.validity.valid||!Number.isFinite(el.valueAsNumber))throw Error(f.label+" needs a valid "+(f.step===1?"whole number":"number")+" from "+f.min+" to "+f.max+".");
+    return [f.id,el.valueAsNumber];
+  }));
+  let state={};
+  function update(action){
+    try{
+      if(id==="kl")for(const [key,el] of Object.entries(inputs))if(/^(P1|Q1|seen1)/.test(key))el.closest("label").hidden=inputs.count.value==="1";
+      result.innerHTML=render(read(),state,action,values=>{for(const [k,v] of Object.entries(values))inputs[k].value=v;});}
+    catch(e){result.textContent="";const p=document.createElement("p");p.className="error";p.textContent=e.message;result.append(p);}
+  }
+  function reset(){state={};for(const [k,v] of Object.entries(presets[+preset.value][1]))inputs[k].value=v;update();}
+  controls.querySelector("[data-reset]").onclick=reset;
+  preset.onchange=reset;
+  controls.querySelector(".fields").oninput=()=>{state={};update();};
+  for(const [label,key] of buttons){
+    const b=document.createElement("button");b.type="button";b.textContent=label;b.onclick=()=>update(key);controls.querySelector(".actions").append(b);
+  }
+  reset();
+}
+mount("matrix",[...weightFields,number("x1","Input 1"),number("x2","Input 2"),number("scale","Input multiplier",-100,100),select("row","Highlighted output",[[0,"Row 1"],[1,"Row 2"]])],
+ [["Shared layer",{...weights,x1:1,x2:2,scale:1,row:0}],["Mixed signs",{w11:2,w12:-1,w21:1,w22:3,x1:2,x2:-1,scale:1,row:1}]],v=>{
+  const W=wm(v), x=[v.x1*v.scale,v.x2*v.scale], y=W.map(r=>dot(r,x));
+  const rows=W.map((r,i)=>{const a=["Output "+(i+1),...r.map((w,j)=>i===+v.row?'<mark>'+fmt(w)+' × '+fmt(x[j])+'</mark>':fmt(w)+' × '+fmt(x[j])),fmt(y[i])];a.active=i===+v.row;return a;});
+  return table(["Weight row","Column 1 × input 1","Column 2 × input 2","Sum"],rows)+formula("W (2×2) = "+matrix(W)+"\nx (2×1) = "+fmt(v.scale)+" × "+vector([v.x1,v.x2])+" = "+vector(x)+"\ny (2×1): "+W.map((r,i)=>expanded(r,x)+" = "+fmt(y[i])).join("\n           ")+"\n‖y‖² = "+y.map(n=>fmt(n)+"²").join(" + ")+" = "+fmt(dot(y,y)))+bars(y.map((n,i)=>["Output "+(i+1),n]))+"<p>The multiplier scales both outputs because every product uses the scaled input.</p>";
+});
+function gram(points){
+  const cols=tr(points);
+  return cols.map(a=>cols.map(b=>dot(a,b)/points.length));
+}
+function eig(a,b,c){
+  const gap=Math.hypot(a-c,2*b);
+  const large=(a+c+gap)/2;
+  const small=large?(a*c-b*b)/large:0;
+  return [large,Math.max(0,small)];
+}
+function stats(v){
+  const independent=Math.sqrt(Math.max(0,1-v.rho*v.rho));
+  const points=[[1,1],[1,-1],[-1,1],[-1,-1]].map(([x,z])=>[v.a*x,v.b*(v.rho*x+independent*z)]);
+  const H=gram(points), [[a,b],[,c]]=H;
+  const d=v.damp/100*Math.max((a+c)/2,1e-12), C=[[a+d,b],[b,c+d]];
+  const [hi,lo]=eig(a,b,c);
+  const u=Math.sqrt(a+d), w2=c+d-sq(b/u);
+  const L=u>0&&w2>Number.EPSILON*Math.max(a+d,c+d)*4?[[u,0],[b/u,Math.sqrt(w2)]]:null;
+  return {points,H,C,d,L,k:lo>0?hi/lo:Infinity,kd:L?(hi+d)/(lo+d):Infinity};
+}
+const statsPresets=[["Correlated features",activation],["Near dependence",{...activation,rho:.999999}],["Identical, undamped",{a:1,b:1,rho:1,damp:0}],["Identical, damped",{a:1,b:1,rho:1,damp:1}],["Independent, larger feature 2",{a:1,b:3,rho:0,damp:0}]];
+function scatter(points){
+  const max=Math.max(1e-12,...points.flat().map(Math.abs));
+  return '<div role="img" aria-label="Activation sample scatter plot. Horizontal feature 1, vertical feature 2." style="height:12rem;max-width:20rem;position:relative;background:#edf3ff;border:1px solid #c7d5ed;border-radius:.35rem"><span style="position:absolute;top:50%;width:100%;border-top:1px solid #879ebe"></span><span style="position:absolute;left:50%;height:100%;border-left:1px solid #879ebe"></span><span style="position:absolute;right:.3rem;top:51%">x₁</span><span style="position:absolute;left:52%;top:.15rem">x₂</span>'+points.map(([x,y],i)=>'<span aria-hidden="true" style="position:absolute;left:'+(50+40*x/max)+'%;top:'+(50-40*y/max)+'%;transform:translate(-50%,-50%);font-weight:700;color:#173c9d;background:#dfe9ff;border-radius:50%;padding:0 .26rem">'+(i+1)+'</span>').join("")+'</div>';
+}
+mount("activation",activationFields,statsPresets,v=>{
+  const {points,H,C,d,L,k,kd}=stats(v);
+  const [x,y]=tr(points);
+  return scatter(points)+formula("Inputs (columns of X): "+matrix(points)+"\nH₁₁ = ("+expanded(x,x)+") / 4 = "+fmt(H[0][0])+"\nH₁₂ = ("+expanded(x,y)+") / 4 = "+fmt(H[0][1])+"\nH₂₂ = ("+expanded(y,y)+") / 4 = "+fmt(H[1][1])+"\nH = "+matrix(H)+"\nDiagonal addition = ("+fmt(v.damp)+" / 100) × max(("+fmt(H[0][0])+" + "+fmt(H[1][1])+")/2, 10⁻¹²) = "+fmt(d)+"\nH_d = "+matrix(C)+"\nCondition number: "+fmt(k)+" → "+fmt(kd)+(L?"\nL (2×2) = "+matrix(L)+"; LLᵀ = "+matrix(mul(L,tr(L))):"\nCholesky unavailable."))+
+  "<p>"+(!L?"A direction has zero or numerically negligible variance. Add damping or move correlation away from ±1.":kd>1e5?"The factor exists, but tiny changes along a weak direction can greatly affect an inverse. Raise damping and watch the ratio fall.":"The factor is usable at these settings. Damping lifts both eigenvalues and has the largest relative effect on the weaker one.")+"</p>";
+});
+const weightError = (W,R,H) => sum(W.map((row,i)=>{
+  const e=row.map((x,j)=>x-R[i][j]);return dot(e,H.map(h=>dot(h,e)));
+}));
+mount("obs",[...weightFields,...activationFields,select("group","Remove group",[[1,"Column 1"],[2,"Column 2"],[3,"Columns 1 and 2"]])],
+ [["Hand refit",{...working,group:2}],["Joint cross term",{...working,w12:1,group:3}],["Damped fit",{...working,damp:10,group:2}],["Singular",{...working,rho:1,group:2}]],v=>{
+  const {points,H,C,L}=stats(v), W=wm(v);
+  if(!L)throw Error("Joint OBS needs an invertible damped Gram matrix. Raise damping or reduce the absolute correlation.");
+  const G=[0,1].filter(i=>(+v.group)&(1<<i)), K=[0,1].find(i=>!G.includes(i));
+  const plain=W.map(row=>row.map((w,j)=>G.includes(j)?0:w));
+  const Wobs=plain.map(row=>row.slice());
+  const A=C[0][0], B=C[0][1], D=C[1][1];
+  const determinant=sq(L[0][0]*L[1][1]);
+  const J=[[D/determinant,-B/determinant],[-B/determinant,A/determinant]];
+  let update, sal;
+  if(K===undefined){
+    sal=weightError(W,plain,C);
+    update="Both columns are removed. No coefficient survives. (J_GG)⁻¹ = H_d. Joint saliency includes the cross terms.";
+  }else{
+    const g=G[0], ratio=C[g][K]/C[K][K];
+    W.forEach((row,i)=>{Wobs[i][K]+=row[g]*ratio;});
+    sal=sum(W.map(row=>sq(row[g])/J[g][g]));
+    update= "Δ kept column = "+vector(W.map(row=>row[g]))+" × ("+fmt(C[g][K])+"/"+fmt(C[K][K])+") = "+vector(W.map(row=>row[g]*ratio))+"\nJoint saliency = ("+W.map(row=>fmt(row[g])+"²").join(" + ")+") / "+fmt(J[g][g])+" = "+fmt(sal);
+  }
+  const raw=[plain,Wobs].map(R=>weightError(W,R,H)), damped=[plain,Wobs].map(R=>weightError(W,R,C));
+  if(K===undefined)update+="\nJoint saliency = "+W.map(r=>"("+fmt(A)+"×"+fmt(r[0])+"² + 2×"+fmt(B)+"×"+fmt(r[0])+"×"+fmt(r[1])+" + "+fmt(D)+"×"+fmt(r[1])+"²)").join(" + ")+" = "+fmt(sal);
+  return formula("H_d = "+matrix(C)+"\nJ = H_d⁻¹ = "+matrix(J)+"\n"+update+"\nPlain W = "+matrix(plain)+"\nRepaired W = "+matrix(Wobs))+
+  table(["Input","Original Wx","Plain removal","Compensated"],points.map(x=>[vector(x),...[W,plain,Wobs].map(R=>vector(R.map(r=>dot(r,x))))]))+
+  formula("Raw mean squared output error, plain → repaired: "+raw.map(fmt).join(" → ")+"\nDamped error, plain → repaired: "+damped.map(fmt).join(" → ")+"\nDamped error = raw mean squared error + "+fmt(v.damp/100*Math.max((H[0][0]+H[1][1])/2,1e-12))+" × squared weight change.")+
+  bars([["Plain damped",damped[0]],["OBS damped",damped[1]]])+"<p>"+(K===undefined?"Deleting both columns leaves no surviving feature to predict the output.":Math.abs(damped[0]-damped[1])<1e-10?"These settings offer no meaningful benefit from refitting.":"A surviving input predicts part of the removed signal, lowering the damped error.")+"</p>";
+});
+function truncation(M,r){
+  const [a,b]=tr(M), aa=dot(a,a), bb=dot(a,b), cc=dot(b,b);
+  const [top]=eig(aa,bb,cc), determinant=M[0][0]*M[1][1]-M[0][1]*M[1][0];
+  const energy=[top,top?sq(determinant)/top:0];
+  const angle=Math.atan2(2*bb,aa-cc)/2;
+  const V=[[Math.cos(angle),Math.sin(angle)],[-Math.sin(angle),Math.cos(angle)]].slice(0,r);
+  return {energy,A:mul(M,tr(V)),B:V};
+}
+mount("svd",[...weightFields,...activationFields,select("rank","Retained rank",[[1,"Rank 1"],[2,"Rank 2"]])],
+ [["Diagonal by hand",{...working,b:3,rho:0,rank:1}],["Shared correlated inputs",{...working,rank:1}],["Full rank",{...working,rank:2}],["Singular",{...working,rho:1,rank:1}]],v=>{
+  const {H,C,L}=stats(v), W=wm(v), r=+v.rank;
+  if(!L)throw Error("Whitening needs an invertible Cholesky factor. Add damping or use less dependent activations.");
+  const M=mul(W,L), plain=truncation(W,r), white=truncation(M,r);
+  const B=white.B.map(([x,y])=>[(x-y*L[1][0]/L[1][1])/L[0][0],y/L[1][1]]);
+  const P=mul(plain.A,plain.B), R=mul(white.A,B);
+  const plainError=weightError(W,P,C), whiteError=weightError(W,R,C), discarded=sum(white.energy.slice(r));
+  return formula("W = "+matrix(W)+"\nH_d = "+matrix(C)+"; L = "+matrix(L)+"\nWL = "+matrix(M)+"\nOrdinary σ = "+vector(plain.energy.map(Math.sqrt))+"\nWhitened σ = "+vector(white.energy.map(Math.sqrt))+
+    "\nOrdinary Ŵ = "+matrix(P)+"\nWhitened A (2×"+r+") = "+matrix(white.A)+"\nWhitened B ("+r+"×2) = "+matrix(B)+"\nWhitened Ŵ = A B = "+matrix(R)+
+    "\nDiscarded whitened energy = "+(white.energy.slice(r).map(e=>fmt(Math.sqrt(e))+"²").join(" + ")||"0")+" = "+fmt(discarded)+"\nDamped squared error = "+fmt(whiteError)+" (difference "+fmt(Math.abs(whiteError-discarded))+")\nRaw activation error, ordinary → whitened: "+fmt(weightError(W,P,H))+" → "+fmt(weightError(W,R,H))+
+    "\nFactor MACs = "+r+" × (2+2) = "+(4*r)+"; dense MACs = 2×2 = 4.")+bars([["Ordinary damped",plainError],["Whitened damped",whiteError]])+"<p>"+(r===2?"Full rank restores the original matrix up to floating-point error.":"Rank one keeps one input direction. Whitening chooses it to minimize damped output error. This very small square matrix needs rank below one to save MACs with two factors.")+"</p>";
+});
+
+const layers = {
+  toy:{h:8,heads:4,kvs:2,d:2,i:12,v:16,n:1,channels:[0,2,4,6,8]},
+  qwen:{h:896,heads:14,kvs:2,d:64,i:4864,v:151936,n:24,channels:[0,480,960,1440,1920,2400,2880,3360]}
+};
+const nearestEven = x => x%1===.5 ? 2*Math.round((x-0.5)/2) : Math.round(x);
+const capStatus = (cost,cap) => cost>cap?"Above the hard cap by "+int(cost-cap)+" MACs.":cost===cap?"Exactly at the hard cap.":"Within the hard cap, with "+int(cap-cost)+" MACs to spare.";
+const macFields=[select("mode","Dimension set",[["toy","Toy"],["qwen","Qwen2.5-0.5B"]]),select("head","Toy query head",[["keep","Keep all"],...[0,1,2,3].map(i=>[i,"Remove q"+i])]),select("channel","Toy MLP channel",[["keep","Keep all"],...[0,1,2,3].map(i=>[i,"Remove channel "+i])]),number("ar","Attention rung",0,12,1),number("mr","MLP rung",0,7,1),select("ao","Attention operator",[["prune","OBS prune"],["svd","SVD"]]),select("mo","MLP operator",[["prune","OBS prune"],["svd","SVD"]]),number("target","Whole reduction (%)",0,99),number("band","Band width (percentage points)",.001,1.999)];
+const macPreset={mode:"toy",head:0,channel:1,ar:1,mr:1,ao:"prune",mo:"prune",target:10,band:.5};
+mount("mac",macFields,[["Toy slices and budget",macPreset],["Qwen at 20%",{...macPreset,mode:"qwen",ar:2,mr:3,target:20,ao:"svd",mo:"svd"}],["Exactly at cap",{...macPreset,target:0,head:"keep",channel:"keep",ar:0,mr:0}]],v=>{
+  const d=layers[v.mode], {h,heads,kvs,i,n}=d;
+  const qw=heads*d.d, kw=kvs*d.d, q=h*qw, k=h*kw, a=2*(q+k), m=3*h*i, blocks=n*(a+m), fixed=h*d.v, total=blocks+fixed;
+  if(v.ar>heads-kvs || v.mr>=d.channels.length)throw Error("This dimension set supports attention rungs 0–"+(heads-kvs)+" and MLP rungs 0–"+(d.channels.length-1)+". Adjust the rung or choose a matching preset.");
+  const widthA=2*(h+qw), widthM=3*(h+i);
+  const pa=a-v.ar*2*h*d.d, pm=m-3*h*d.channels[v.mr];
+  const ra=nearestEven((pa-2*k)/widthA), rm=nearestEven(pm/widthM);
+  const ac=v.ar&&v.ao==="svd"?ra*widthA+2*k:pa;
+  const mc=v.mr&&v.mo==="svd"?rm*widthM:pm;
+  const hi=Math.floor((1-v.target/100)*total), lo=Math.floor(hi-v.band/100*total), cost=fixed+n*(ac+mc);
+  const slice=(name,removed)=>'<span class="'+(removed?"removed":"")+'">'+name+(removed?" (removed)":"")+'</span>';
+  const head=+v.head, ch=+v.channel;
+  const kept=[0,1,2,3].filter(j=>j!==head);
+  return '<h3>Toy structure map</h3><div class="slices">'+[0,1,2,3].map(j=>slice("q"+j+" rows + o"+j+" columns → KV"+Math.floor(j/2),j===head)).join("")+slice("K and V retained",false)+'</div><div class="slices">'+["gate row","up row","down column"].map(name=>slice(name+(v.channel==="keep"?" (all kept)":" "+ch),v.channel!=="keep")).join("")+'</div><p>Retained query-to-KV map '+vector(kept.map(j=>Math.floor(j/2)))+'. Toy toggles illustrate slices. The rung controls set the budget allocation independently.</p>'+
+  formula("q and o each = "+int(h)+" × "+int(qw)+" = "+int(q)+"\nk and v each = "+int(h)+" × "+int(kw)+" = "+int(k)+"\ngate, up and down each = "+int(h)+" × "+int(i)+" = "+int(h*i)+"\nDense searched = "+n+" × ("+int(a)+" + "+int(m)+") = "+int(blocks)+"\nFixed lm_head = "+int(h)+" × "+int(d.v)+" = "+int(fixed)+"\nDense total = "+int(blocks)+" + "+int(fixed)+" = "+int(total)+
+  "\nHard cap = floor((1 − "+fmt(v.target)+"/100) × "+int(total)+") = "+int(hi)+"\nSearch needs to save "+int(total-hi)+" ÷ "+int(blocks)+" = "+percent((total-hi)/blocks)+" from the blocks after flooring the cap.\nBand lower bound = floor("+int(hi)+" − "+fmt(v.band)+"/100 × "+int(total)+") = "+int(lo))+
+  table(["Block","Rung","OBS shape and cost","SVD shape and cost","Chosen cost and reduction"],[
+   ["Attention",v.ar,v.ar?heads-v.ar+" heads kept · "+int(pa):"Dense · "+int(a),v.ar?"rank "+ra+" · "+int(ra)+"×"+int(widthA)+" + "+int(2*k)+" = "+int(ra*widthA+2*k):"Dense",int(ac)+" · "+percent(1-ac/a)],
+   ["MLP",v.mr,v.mr?int(i-d.channels[v.mr])+" channels kept · "+int(pm):"Dense · "+int(m),v.mr?"rank "+rm+" · "+int(rm)+"×"+int(widthM)+" = "+int(rm*widthM):"Dense",int(mc)+" · "+percent(1-mc/m)]
+  ])+formula("Actual allocation = "+int(fixed)+" + "+n+" × ("+int(ac)+" + "+int(mc)+") = "+int(cost)+"\nRealized searched reduction "+percent((total-cost)/blocks)+"; whole-model reduction "+percent((total-cost)/total))+
+  bars([["Dense total",total],["Hard cap",hi],["Actual allocation",cost]])+"<p><strong>"+capStatus(cost,hi)+"</strong> "+(cost>=lo&&cost<=hi?"Accepted by the two-sided band.":cost<lo?"Below the band’s lower bound. This allocation compresses more than the matched-budget comparison allows.":"Rejected by the band.")+" Each layer uses these chosen candidates. The contract floors a rank from a per-matrix MAC fraction. The block ladder implementation pairs to the nearest prune-rung cost with ties to even, and then checks the hard cap on the actual allocation.</p>";
+});
+const toyNames=["Attention A","Attention B","MLP A","MLP B"];
+const toyOptions=[["d","Dense · rung 0"],["p1","OBS · rung 1"],["s1","SVD · rung 1"],["p2","OBS · rung 2"],["s2","SVD · rung 2"]];
+const toyDatabase = [
+  [[60,0],[48,2],[47,3],[36,11],[35,12]],
+  [[60,0],[48,5],[47,4],[36,6],[35,7]],
+  [[100,0],[65,4],[66,2],[31,9],[32,7]],
+  [[100,0],[65,3],[66,5],[31,8],[32,10]]
+];
+const candidate = (i,key) => toyDatabase[i][toyOptions.findIndex(([k])=>k===key)];
+const measure = a => ({cost:60+sum(a.map((k,i)=>candidate(i,k)[0])),score:sum(a.map((k,i)=>candidate(i,k)[1]))});
+const evoPreset={g0:"p1",g1:"p1",g2:"p1",g3:"p1",cap:286,lower:280,seed:0};
+function proposals(a,kind){
+  const moves=[];
+  const rung=k=>k==="d"?0:+k[1];
+  if(kind==="switch")a.forEach((k,i)=>{
+    if(k==="d")return;
+    const b=a.slice(); b[i]=(k[0]==="p"?"s":"p")+k[1];
+    moves.push([b,toyNames[i]+" operator switch at rung "+k[1]]);
+  });
+  if(kind==="swap")a.forEach((k,i)=>{
+    const j=i^1,t=a[j],u=rung(k)+1,w=rung(t)-1;
+    if(u>2||w<0)return;
+    const b=a.slice();
+    b[i]=k==="d"?["p1","s1"].sort((x,y)=>candidate(i,x)[1]-candidate(i,y)[1])[0]:k[0]+u;
+    b[j]=w===0?"d":t[0]+w;
+    moves.push([b,toyNames[i]+" "+rung(k)+"→"+u+", "+toyNames[j]+" "+rung(t)+"→"+w]);
+  });
+  return moves;
+}
+mount("evolution",[...toyNames.map((name,i)=>select("g"+i,name,toyOptions)),number("cap","Hard cap",60,380,1),number("lower","Band lower bound",60,380,1),number("seed","Seed",0,4294967295,1)],
+ [["At the cap",evoPreset],["One MAC above",{...evoPreset,cap:285}],["More room to explore",{...evoPreset,cap:300,lower:260}]],(v,s,action,set)=>{
+  if(v.lower>v.cap)throw Error("Set the lower bound at or below the hard cap.");
+  let a=toyNames.map((_,i)=>v["g"+i]);
+  if(!s.start){s.start=a.slice();s.gen=0;s.rng=v.seed;s.log=[];}
+  const okay=c=>c>=v.lower&&c<=v.cap;
+  const reason=c=>c>v.cap?"Rejected above cap":c<v.lower?"Rejected below band":"Feasible";
+  function pick(moves){
+    if(!moves.length)return null;
+    s.rng=(Math.imul(s.rng,1664525)+1013904223)>>>0;
+    return moves[Math.floor((s.rng/4294967296)*moves.length)];
+  }
+  if(action==="replay"){a=s.start.slice();s.gen=0;s.rng=v.seed;s.log=[];}
+  else if(action){
+    const before=measure(a);
+    s.log=[];
+    const apply=move=>{
+      if(!move){s.log.push(["No legal move of this kind","—","—","No eligible pair or operator"]);return null;}
+      const [b,desc]=move,{cost,score}=measure(b);
+      s.log.push([desc,int(before.cost)+" → "+int(cost),before.score+" → "+score,reason(cost)]);
+      return okay(cost)?b:null;
+    };
+    if(action==="generation"){
+      if(!okay(before.cost))s.log.push(["Generation needs a feasible parent","—","—",reason(before.cost)]);
+      else{
+        const children=[...proposals(a,"switch"),...proposals(a,"swap")];
+        let best=a;
+        for(let i=0;i<3;i++){
+          const kid=apply(pick(children));
+          if(kid&&measure(kid).score<measure(best).score)best=kid;
+        }
+        s.gen++;
+        s.log.push([best===a?"Elitism retained the parent":"Elitism selected the best child",int(before.cost)+" → "+int(measure(best).cost),before.score+" → "+measure(best).score,"Generation "+s.gen]);
+        a=best;
+      }
+    }else a=apply(pick(proposals(a,action)))||a;
+  }
+  set(Object.fromEntries(a.map((k,i)=>["g"+i,k])));
+  const {cost,score}=measure(a);
+  return detail("View all toy candidate costs and scores",table(["Block",...toyOptions.map(([_,x])=>x)],toyDatabase.map((row,i)=>[toyNames[i],...row.map(([c,e])=>c+" MACs / "+e+" error")])))+
+  formula("Actual MACs = 60 fixed + "+a.map((k,i)=>candidate(i,k)[0]).join(" + ")+" = "+cost+"\nToy proxy score = "+a.map((k,i)=>candidate(i,k)[1]).join(" + ")+" = "+score)+
+  bars([["Lower bound",v.lower],["Hard cap",v.cap],["Allocation",cost]])+"<p><strong>"+capStatus(cost,v.cap)+"</strong> "+reason(cost)+". Switching operators or swapping rungs can move actual cost. Elitist selection compares scores only among feasible candidates.</p>"+
+  (s.log.length?table(["Proposal","MACs before → after","Proxy before → after","Decision"],s.log):"<p>Use Restart same seed to replay from the current starting settings after any moves. Editing a field sets a new starting point.</p>");
+},[["Step operator switch","switch"],["Step level swap","swap"],["Run one generation (λ = 3)","generation"],["Restart same seed","replay"]]);
+const logitsFields=[...[0,1].flatMap(t=>["P","Q"].flatMap(model=>[0,1,2].map((c)=>number(model+t+c,(t?"Position 2 · ":"Position 1 · ")+(model==="P"?"teacher ":"student ")+["A","B","C"][c],-1000,1000)))),... [0,1].map(i=>select("seen"+i,"Observed token "+(i+1),[[0,"A"],[1,"B"],[2,"C"]]))];
+const logits={P00:Math.log(2),P01:0,P02:0,Q00:0,Q01:0,Q02:0,seen0:0,P10:0,P11:Math.log(2),P12:0,Q10:Math.log(2),Q11:0,Q12:0,seen1:1};
+function logSoftmax(z){
+  const top=Math.max(...z), shifted=z.map(x=>x-top), normal=Math.log(sum(shifted.map(Math.exp)));
+  return {logp:shifted.map(x=>x-normal),top,normal};
+}
+mount("kl",[select("count","Positions used",[[1,"One"],[2,"Two"]]),...logitsFields],
+ [["One position",{...logits,count:1}],["Two positions",{...logits,count:2}],["Identical distributions",{...logits,Q00:logits.P00,Q01:0,Q02:0,count:1}],["Large equal offsets",{...logits,P00:1000,P01:999,P02:998,Q00:999,Q01:998,Q02:997,count:1}]],v=>{
+  const n=+v.count, calc=Array.from({length:n},(_,t)=>{
+    const values=model=>[0,1,2].map(i=>v[model+t+i]);
+    const p=logSoftmax(values("P")),q=logSoftmax(values("Q")), observed=+v["seen"+t];
+    const P=p.logp.map(Math.exp),Q=q.logp.map(Math.exp);
+    const terms=P.map((x,i)=>x*(p.logp[i]-q.logp[i]));
+    return {t,p,q,P,Q,observed,terms,kl:sum(terms),nll:-q.logp[observed],dnll:-p.logp[observed],values};
+  });
+  const meanKL=sum(calc.map(x=>x.kl))/n,meanNll=sum(calc.map(x=>x.nll))/n,dp=sum(calc.map(x=>x.dnll))/n;
+  return calc.map(({t,p,q,P,Q,observed,terms,kl,nll,values})=>'<h3>Position '+(t+1)+'</h3>'+
+  formula("log-softmax(z) = (z − max(z)) − ln Σ exp(z − max(z))\nTeacher: ("+vector(values("P"))+" − "+fmt(p.top)+") − "+fmt(p.normal)+" = "+vector(p.logp)+"\nStudent: ("+vector(values("Q"))+" − "+fmt(q.top)+") − "+fmt(q.normal)+" = "+vector(q.logp))+
+  table(["Token","Teacher P","Student Q","P × (ln P − ln Q)"],P.map((x,i)=>[["A","B","C"][i]+(i===observed?" (observed)":""),fmt(x),fmt(Q[i]),fmt(x)+" × ("+fmt(p.logp[i])+" − "+fmt(q.logp[i])+") = "+fmt(terms[i])]))+
+  bars(P.flatMap((x,i)=>[["Teacher "+["A","B","C"][i],x],["Student "+["A","B","C"][i],Q[i]]]))+
+  formula("Position KL = "+terms.map(fmt).join(" + ")+" = "+fmt(kl)+"\nObserved NLL = −("+fmt(q.logp[observed])+") = "+fmt(nll))).join("")+
+  formula("Mean KL = ("+calc.map(x=>fmt(x.kl)).join(" + ")+") / "+n+" = "+fmt(meanKL)+" nats\nStudent PPL = exp(("+calc.map(x=>fmt(x.nll)).join(" + ")+") / "+n+") = "+fmt(Math.exp(meanNll))+"\nTeacher PPL = exp("+fmt(dp)+") = "+fmt(Math.exp(dp)))+
+  "<p>"+(Math.abs(meanKL)<1e-12?"These predictions agree within numerical tolerance. Perplexity still depends on the observed token.":"KL weights changes by teacher probability. Changing the observed token changes perplexity and leaves the KL contributions the same.")+
+  (meanNll>709?" The finite log-space NLL produces a perplexity too large to represent.":"")+"</p>";
+});
+
+const glossary={
+"Activation":"A feature value produced by a layer for one token.",
+"Actual MACs":"Integer counted projection work from executable candidate shapes.",
+"Budget band":"Inclusive actual-MAC range. The high end is the hard cap. The low end limits over-compression in matched comparisons.",
+"Calibration":"Dense forward passes used to estimate statistics for building candidates.",
+"Candidate":"One executable choice for a block, identified by operator and rung.",
+"Cholesky":"A factorization H = LLᵀ with lower triangular L and positive diagonal for a positive definite H.",
+"Chromosome":"One selected operator and rung for each searched block.",
+"Conditioning":"Sensitivity to small perturbations. For a positive definite symmetric matrix, the ratio of largest to smallest eigenvalue quantifies it.",
+"Covariance / Gram matrix":"Here the uncentered average XXᵀ/N. Rows and columns correspond to activation features.",
+"D1 mapping":"Original query head to KV head indices, preserved after uneven head removal.",
+"Damping":"Adding a positive number to the diagonal to strengthen weak directions.",
+"Dense":"Original uncompressed block at rung zero.",
+"Diagnostics":"Separate data used to estimate local candidate reconstruction error.",
+"Dot product":"Multiply matching entries of two vectors and sum.",
+"Elitism":"Include the parent in selection so the best fitness cannot worsen.",
+"Fitness":"Search score. In the real pipeline, dense-teacher to student KL on reserved fitness windows.",
+"Frobenius norm":"Square root of the sum of squared matrix entries.",
+"Gated MLP":"Block that multiplies gate and up features element by element before the down projection.",
+"GQA":"Grouped-query attention. Several query heads share a KV head.",
+"KL divergence":"Teacher-weighted mean log probability ratio for one distribution against another.",
+"Least squares":"Choose coefficients to minimize the sum of squared residuals.",
+"lm_head":"The fixed projection from hidden features to vocabulary logits.",
+"Log-softmax":"Log probabilities obtained by subtracting log-sum-exp from logits, usually after shifting by their maximum.",
+"Logit":"Raw score assigned to a possible token before softmax.",
+"MAC":"Multiply-accumulate. Here the counted subset includes linear projections only.",
+"OBS":"Optimal Brain Surgeon. A local quadratic criterion for group deletion with a least-squares weight repair.",
+"Perplexity":"Exponential of mean observed-token negative log likelihood.",
+"Positive definite":"Every nonzero vector z has zᵀHz greater than zero for the symmetric matrix H.",
+"Proxy error":"Local reconstruction diagnostic, available without running whole-model fitness.",
+"Rank":"Number of independent directions in a matrix. A factorization uses retained rank as its intermediate width.",
+"Rung":"Index on a block-specific compression ladder, with zero reserved for dense.",
+"Saliency":"For OBS, predicted damped squared error after deleting and optimally repairing a group.",
+"Singular":"A square matrix lacks an inverse, for example when one feature duplicates another.",
+"Singular value":"Nonnegative stretch associated with a singular direction in an SVD.",
+"Softmax":"Exponentiate logits and normalize to convert them to probabilities.",
+"Test window":"Held-out token sequence used for final evaluation.",
+"Transpose":"Swap rows and columns.",
+"Whitened SVD":"Truncate the SVD of WL and undo L, minimizing activation-weighted local squared error."
+};
+function searchTerms(){
+  const query=by("terms").value.trim().toLowerCase().split(/\s+/);
+  const matches=Object.entries(glossary).filter(([t,d])=>query.every(q=>(t+" "+d).toLowerCase().includes(q)));
+  by("term-list").innerHTML=matches.map(([t,d])=>"<dt>"+t+"</dt><dd>"+d+"</dd>").join("");
+  by("term-count").textContent=matches.length?matches.length+" terms":"No matching terms. Try a shorter search.";
+}
+by("terms").oninput=searchTerms;
+searchTerms();
+const quizzes=[
+ ["Predict, then reveal","Using the OBS hand refit, what happens to the repaired coefficient if the features become independent?",["It becomes zero","It doubles","It stays at one"],0,["Look at the cross-product H₁₂.","Independence in the preset makes the cross-product zero."],"The correction divides the cross-product by the variance of the kept feature. Zero cross-product gives zero correction.",linkLab("obs","Test the prediction in OBS")],
+ ["Predict, then reveal","A 7×5 projection has a 30 MAC cap. What is the largest feasible rank?",["Rank 1","Rank 2","Rank 3"],1,["Each rank adds 7+5 MACs.","30/12 = 2.5. Try both adjacent integers."],"Rank 2 costs 24. Rank 3 costs 36 and exceeds the cap.",linkLab("svd","Revisit factor costs")],
+ ["Predict, then reveal","The dense model costs 100. Its fixed lm_head costs 20. To save 20% overall, how much must the blocks save as a fraction of their own cost?",["20%","25%","16%"],1,["The absolute saving is 20.","The denominator for block savings is 80."],"20/80 = 25%. All the savings have to come from the searchable blocks.",linkLab("mac","Check the MAC lab")],
+ ["Find the mistake","A researcher reports student-to-teacher KL. How should they correct it?",["Weight by the teacher and use log teacher minus log student","Weight by the student and negate the result","Average both directions"],0,["Which model provides the reference probabilities?","The weighting and the log ratio each matter."],"The thesis measures KL(P_dense‖Q_student), with teacher weighting. Swapping arguments changes the quantity.",linkLab("kl","Check the probability terms")],
+ ["Find the mistake","Which repair makes this accounting statement correct? “The embedding lookup counts, and dropping q0 removes its K and V head.”",["Exclude the lookup and leave K and V dense","Exclude the lookup and remove K only","Keep the lookup and remove both K and V"],0,["The budget counts linear projections.","Query heads can share K and V."],"A table lookup sits outside counted linear projections. Keep the shared K/V features and retain the original query-to-KV map.",linkLab("mac","Inspect the slice map")],
+ ["Find the mistake","An allocation reached lower KL on the same windows it optimized. What claim can that support?",["The selection score improved on fitness windows","Final test KL improved","Test perplexity improved"],0,["Identify which data selected the winner.","A fresh test is needed for a final quality claim."],"Search KL reports the optimized objective. Test KL and perplexity require the held-out test windows.",'<a href="#ch12">Review final evaluation</a>']
+];
+for(const [title,question,answers,right,hints,why,ref] of quizzes){
+ const box=document.createElement("section");box.className="lab";
+ box.innerHTML='<h3>'+title+'</h3><p>'+question+'</p><div class="tools choices">'+answers.map((x,i)=>'<button type="button" data-answer="'+i+'">'+x+'</button>').join("")+'</div><div class="tools"><button type="button" data-hint>Show hint</button><button type="button" data-retry>Retry</button></div><p class="feedback" aria-live="polite"></p><p>'+ref+'</p>';
+ const output=box.querySelector(".feedback");let h=0;
+ box.querySelectorAll("[data-answer]").forEach(b=>b.onclick=()=>{output.textContent=+b.dataset.answer===right?"Correct. "+why:"Try again. "+why;});
+ box.querySelector("[data-hint]").onclick=()=>{output.textContent=hints[Math.min(h++,hints.length-1)];};
+ box.querySelector("[data-retry]").onclick=()=>{h=0;output.textContent="Make a new prediction.";box.querySelector("[data-answer]").focus();};
+ by("quizzes").append(box);
+}
+const challenge=document.createElement("section");
+challenge.className="lab";
+challenge.innerHTML='<h3>Budget challenge</h3><p>Keep a whole-model cost from 280 through 286 MACs, then improve on the starting proxy score of 14. Choose one candidate per block.</p><div class="fields">'+toyNames.map((n,i)=>'<label>'+n+'<select>'+toyOptions.map(([k,name],j)=>'<option value="'+k+'" '+(j===1?"selected":"")+'>'+name+' · '+toyDatabase[i][j].join(" MACs / ")+' error</option>').join("")+'</select></label>').join("")+'</div><div class="tools"><button type="button" data-check>Check allocation</button><button type="button" data-hint>Show hint</button><button type="button" data-retry>Retry</button></div><p aria-live="polite" class="feedback"></p>'+detail("Reveal one improvement","<p>Switch MLP A to SVD and Attention B to SVD at rung 1. The MAC changes +1 and −1 cancel. The proxy falls by 2 and 1, from 14 to 11, with the cost still 286.</p>");
+const feedback=challenge.querySelector(".feedback"), choices=[...challenge.querySelectorAll("select")];let budgetHints=0;
+challenge.querySelector("[data-check]").onclick=()=>{
+ const {cost,score}=measure(choices.map(x=>x.value));
+ feedback.textContent="60 fixed + "+(cost-60)+" block MACs = "+cost+". Proxy score "+score+". "+(cost>286?"Above the hard cap.":cost<280?"Below the comparison band.":score<14?"Feasible and better than the starting score of 14.":"Feasible. Try to beat the starting score of 14.");
+};
+challenge.querySelector("[data-hint]").onclick=()=>{feedback.textContent=["Look for a lower error at the same rung.","MLP A’s SVD costs one extra MAC. Which attention switch can pay for it?"][Math.min(budgetHints++,1)];};
+challenge.querySelector("[data-retry]").onclick=()=>{choices.forEach(x=>x.value="p1");budgetHints=0;feedback.textContent="Starting allocation restored.";choices[0].focus();};
+by("quizzes").prepend(challenge);
+</script>
+<script>
+(()=>{
+ function calculate(event){
+  const tool=event.target.closest('.rank-tool');
+  if(!tool)return;
+  const m=Number(tool.querySelector('[data-shape]').value), n=896, dense=m*n;
+  const input=tool.querySelector('[data-width]'), output=tool.querySelector('output');
+  if(event.type==='click'){
+   const mode=event.target.dataset.example;
+   if(!mode)return;
+   const last=Math.ceil(dense/(m+n))-1;
+   input.value=mode==='first'?(m===896?416:682):mode==='last'?last:mode==='next'?last+1:627;
+  }
+  const r=input.valueAsNumber;
+  if(!Number.isInteger(r)||r<1||r>896){output.textContent='Enter a whole rank from 1 to 896.';return}
+  const cost=r*(m+n),change=(Math.abs(cost-dense)*100/dense).toFixed(2);
+  output.textContent='Rank '+r+' · '+(100*(1-r/n)).toFixed(2)+'% discarded. Dense '+dense.toLocaleString('en-US')+' MACs. Factors '+cost.toLocaleString('en-US')+' MACs. '+(cost===dense?'Break-even. Both costs are equal.':(cost>dense?'Cost rises by ':'Cost falls by ')+change+'%.');
+ }
+ document.addEventListener('input',calculate);
+ document.addEventListener('click',calculate);
+})();
+</script>
+</body>
+</html>
+

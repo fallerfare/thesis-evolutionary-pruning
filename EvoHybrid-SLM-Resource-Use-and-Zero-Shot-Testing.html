@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Resource use and zero-shot testing · EvoHybrid-SLM study guide</title>
+<style>
+:root{--paper:#fdfcf8;--rail:#f2f3ed;--panel:#fffefa;--ink:#202e2a;--muted:#586860;--line:#d9ded5;--green:#175e4e;--wash:#e0eee6;--gold:#90501f;--blue:#455a97;--warn:#fcf1df;--error:#983e30;--dots:#cfdad3;--font:19px;--side:278px;--sans:"Segoe UI",system-ui,sans-serif;--serif:Georgia,"Times New Roman",serif}
+body.dusk{color-scheme:dark;--paper:#1e2421;--panel:#252d29;--rail:#181f1c;--ink:#eeeae1;--muted:#b6c4b9;--line:#424e46;--green:#99d7b9;--wash:#30483d;--gold:#f2bd86;--blue:#b0bff1;--warn:#422f23;--error:#ffb0a1;--dots:#3b4943}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--paper);font:15px/1.55 var(--sans)}button,input,select,textarea{font:inherit;color:inherit;max-width:100%;min-height:38px;border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:8px 12px}button,a,summary{cursor:pointer}a{color:var(--green)}button{font-size:14px;font-weight:550;display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1.35}button:hover,a:hover,.soft:hover{background:var(--wash);color:var(--green)}button:disabled{opacity:.48;cursor:default}button.primary,.primary:hover{color:var(--paper);background:var(--green);border-color:var(--green)}.primary:hover{filter:brightness(1.12)}button.soft,.toplink,.sidelink{border-color:transparent;background:none}button.active,.sidelink[aria-current]{background:var(--wash);color:var(--green)}.icon{width:19px;height:19px;vertical-align:middle;flex:none}.tool{padding:7px;min-width:36px}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px}button:disabled{pointer-events:none}h1,h2,h3,p{margin:0}h1,h2,h3{font-family:var(--serif);font-weight:500;line-height:1.15;text-wrap:balance}h1{font-size:clamp(36px,4vw,52px);letter-spacing:-.038em;margin:16px 0 15px}h2{font-size:30px;letter-spacing:-.025em;margin:33px 0 15px}h3{font-size:23px;margin:18px 0 10px}strong,b{font-weight:650}
+aside{position:fixed;inset:0 auto 0 0;width:var(--side);background:var(--rail);border-right:1px solid var(--line);display:flex;flex-direction:column;z-index:5}.brand{display:flex;gap:11px;align-items:center;padding:23px 23px 20px;text-decoration:none;color:var(--ink)}.brand b{font:600 21px/1.15 var(--serif);letter-spacing:-.5px}.brand small{display:block;font-size:13px;color:var(--muted)}.brand svg{width:38px;color:var(--green)}#searchbox{margin:0 19px 14px;position:relative}#searchbox svg{position:absolute;top:11px;left:12px;color:var(--muted)}#find{width:100%;font-size:14px;padding-left:39px;height:41px}.sidebody{scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:0 13px 22px;overflow:auto;flex:1}.sidelink{display:flex;align-items:center;justify-content:flex-start;gap:11px;text-align:left;color:var(--ink);text-decoration:none;min-height:41px;border-radius:7px;padding:9px 11px;font-size:14px;line-height:1.35}.sidelink span:first-child{color:var(--muted);font-variant-numeric:tabular-nums;font-size:13px}.sidelink .icon:last-child:not(:first-child){margin-left:auto;width:15px}.sidehead{font-size:13px;font-weight:600;color:var(--muted);margin:18px 10px 7px}.sub{font-size:13px;color:var(--muted);margin:2px 0 2px 17px;padding:7px 12px;border-left:1px solid var(--line);border-radius:0}.sidefoot{padding:17px 23px 22px;border-top:1px solid var(--line);font-size:13px}.track{height:6px;background:var(--line);border-radius:4px;overflow:hidden;margin:9px 0}.track i{display:block;height:100%;background:var(--green)}
+#page{margin-left:var(--side)}header{position:sticky;top:0;background:var(--paper);z-index:3;border-bottom:1px solid var(--line);display:flex;align-items:center;min-height:67px;padding:0 2.4vw;gap:10px}nav{display:flex;gap:9px}.toplink{display:flex;text-decoration:none;color:var(--muted);font-size:14px;font-weight:550;gap:7px;align-items:center;padding:21px 9px;border-bottom:2px solid transparent}.toplink[aria-current]{color:var(--green);border-color:var(--green)}.tools{margin-left:auto;display:flex;align-items:center;gap:4px}.tools button{white-space:nowrap}#sheet{margin-left:7px;color:var(--green);border-color:var(--line)}main{max-width:902px;margin:auto;padding:35px 35px 100px;overflow-wrap:anywhere}main:focus{outline:none}.crumb,.tiny,small{font:13px/1.5 var(--sans);color:var(--muted)}.crumb,.line,.between{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.crumb{gap:8px;margin-bottom:19px}.crumb a{text-decoration:none}.crumb svg{width:14px}.line{margin:15px 0}.between{justify-content:space-between}.lead,.prose{font:var(--font)/1.67 var(--serif)}.lead{font-size:calc(var(--font) + 2px);line-height:1.52;color:var(--muted);max-width:70ch}.prose p,.prose li{max-width:74ch;margin:14px 0}.prose h2{margin-top:30px}.prose strong{color:var(--green)}.prose summary{font:600 15px var(--sans)}.muted{color:var(--muted)}
+figure{margin:26px 0 20px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel)}.figtop,figcaption{padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.figtop{font-size:15px;font-weight:600}
+.panel,details{margin:22px 0;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:20px 23px}.panel h2:first-child,.panel h3:first-child,details h2:first-child{margin-top:0}summary{font-weight:600;color:var(--green)}details{padding:14px 18px}details[open]>summary{margin-bottom:12px}.note,.warn,.good,.error{font:15px/1.6 var(--sans);padding:15px 18px;margin:19px 0;background:var(--wash);border-left:3px solid var(--green);border-radius:0 6px 6px 0}.warn,.error{background:var(--warn);border-color:var(--gold)}.error{color:var(--error)}.good{color:var(--green)}
+pre,code,.formula{font:15px/1.65 Consolas,"Courier New",monospace}pre,.formula{background:var(--rail);padding:15px 18px;overflow:auto;max-width:100%;border-radius:7px;white-space:pre;margin:16px 0;tab-size:4}.formula{font-size:16px;color:var(--green);white-space:pre-wrap}.scroll{overflow:auto;max-width:100%;margin:17px 0}table{border-collapse:collapse;width:100%;font:14px/1.5 var(--sans);text-align:left;overflow-wrap:normal}td,th{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}th{font-weight:600;background:var(--rail)}td:first-child{font-weight:550}label{display:block;font:14px/1.5 var(--sans);color:var(--muted)}label input,label select{display:block;margin-top:5px;width:100%;color:var(--ink)}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:13px;margin:18px 0}
+html{scroll-padding-top:90px}body{font-variant-numeric:tabular-nums}#find{padding-left:12px}#veil{display:none}.sidefoot{color:var(--muted)}.sidelink[hidden],[hidden]{display:none!important}.sidelink:hover{color:var(--green);background:var(--wash)}
+#toggle{font-size:20px}.fold aside{display:none}.fold #page{margin-left:0}main{max-width:908px}main section{margin-top:42px;border-top:1px solid var(--line);padding-top:4px}main section h2{font-size:calc(var(--font) + 13px)}.prose h3{font-size:calc(var(--font) + 5px);margin-top:27px}.prose li{padding-left:3px;margin:9px 0}.prose ol,.prose ul{padding-left:1.3em}.prose p{max-width:73ch}a{text-underline-offset:3px}header a{white-space:nowrap}.toplink:hover{background:var(--wash)}
+.formula{font:calc(var(--font) + 1px)/1.55 var(--serif);white-space:normal;border-left:3px solid var(--green)}.formula small{display:block;margin-top:5px}
+figure{font:15px/1.55 var(--sans)}.figtop{font-size:16px}.figtop span{font:14px var(--sans);color:var(--muted)}.illustration{background:radial-gradient(var(--dots) .7px,transparent .9px) 0 0/14px 14px;padding:10px 20px 18px}.steps{display:flex;align-items:start}.steps a{flex:1;text-align:center;text-decoration:none;padding:0 6px}.steps svg{display:block;width:100%;height:132px}.steps b{display:block;color:var(--ink);font:600 19px/1.3 var(--serif)}.steps small{display:block;margin:5px 0}.steps a+a{border-left:1px solid var(--line)}figcaption{background:var(--rail);border-top:1px solid var(--line);font-size:14px;color:var(--muted)}.actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:20px 0}.actions a{font:600 14px var(--sans);padding:12px 16px;border:1px solid var(--line);border-radius:7px;text-decoration:none}.actions a:first-child{background:var(--green);color:var(--paper)}
+.lab{padding:0 20px 18px}.lab output{display:block;font-weight:600;color:var(--green);background:var(--wash);border-radius:6px;padding:12px 15px;margin-top:15px}.lab label{color:var(--ink)}.lab input[type=range]{padding:0;accent-color:var(--green)}.lab .fields{grid-template-columns:repeat(3,minmax(0,1fr))}.lab input[type=number]{width:100%}.lab .bar{display:grid;grid-template-columns:115px 1fr 78px;align-items:center;gap:10px;margin:12px 0}.bar i{height:13px;background:var(--rail);border-radius:3px;overflow:hidden}.bar i b{display:block;height:100%;background:var(--green)}.bar em{font-style:normal;text-align:right}.bar.alt i b{background:var(--blue)}.lab small{display:block;margin-top:12px}.lab button{margin-top:10px}
+summary{line-height:1.5!important}.prose details p{margin-bottom:5px}.prose details{margin:12px 0}.prose .note,.prose .warn{max-width:none}.quiz button{margin:4px 6px 4px 0;min-width:92px}.quiz button[aria-pressed=true]{background:var(--wash);border-color:var(--green)}.quiz output{font:15px/1.6 var(--sans);display:block;margin-top:8px;color:var(--green)}.quiz{border-bottom:1px solid var(--line);padding-bottom:14px}.printonly{display:none}
+#checklist label{padding:10px 0;display:flex;align-items:baseline;gap:12px;border-bottom:1px solid var(--line);color:var(--ink);font-size:15px;cursor:pointer}#checklist input{width:17px;height:17px;min-height:0;flex:none;accent-color:var(--green);position:relative;top:3px}.kicker{font:600 14px var(--sans);color:var(--green);margin-top:26px}.kicker+h2{margin-top:8px}.refs{font:15px/1.65 var(--sans)}.refs li{margin:12px 0}.tools button{padding:7px 9px}.icon{stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}.skip{position:fixed;top:-100px;z-index:10}.skip:focus{top:6px;background:var(--panel);padding:10px}
+@media(max-width:1100px){:root{--side:250px}nav{gap:0}header{padding:0 12px;gap:4px}.toplink{padding:21px 8px}.tools{gap:0}}
+@media(max-width:970px){aside{display:none}#page{margin:0}body.open aside{display:flex}body.open #veil{display:block;position:fixed;inset:0;background:#1119;z-index:4}}
+@media(max-width:720px){html{scroll-padding-top:107px}header{flex-wrap:wrap;padding:5px 12px 0;gap:0}nav{order:3;width:100%;justify-content:space-around}.toplink{padding:9px 6px;font-size:13px}main{padding:24px 18px 55px}.tools button{padding:6px 8px}.lead{font-size:var(--font)}.illustration{padding:0 10px}.steps{display:block}.steps a{display:grid;grid-template-columns:39% 1fr;text-align:left;align-items:end;column-gap:10px}.steps a+a{border:0;border-top:1px solid var(--line)}.steps svg{grid-row:1/3;height:99px}.steps small{align-self:start}.lab .fields{grid-template-columns:1fr}.lab .bar{grid-template-columns:90px 1fr 56px;font-size:13px}.lab,.figtop,figcaption{padding:12px 14px}.lab{padding-top:0}.prose .panel{padding:14px}.actions{gap:5px}.actions a{padding:10px}.figtop{gap:6px}.tools .word{display:none}td,th{padding:8px}table{font-size:13px}}
+@media print{
+@page{margin:16mm 15mm}body,body.dusk{color-scheme:light;--paper:white;--panel:white;--ink:#111;--green:#134837;--muted:#333;--rail:#f3f5f4;--line:#ccc;--wash:#eef5ed;--warn:#fff6e4;--font:11.5pt;--blue:#384887;--dots:transparent;--gold:#853a13}
+aside,header,.actions,.crumb,.skip,button,#veil,.noprint,.quiz output,.lab input,.lab .fields{display:none!important}.printonly{display:block}#page{margin:0}main{max-width:none;padding:0}.prose p,.prose li,.lead{max-width:none}.prose p{margin:6pt 0}.prose{line-height:1.45}h1{font-size:28pt}main section{margin-top:14pt}main section h2{font-size:20pt;margin:14pt 0 7pt}.prose h3{font-size:14pt;margin-top:12pt}h1,h2,h3,summary,.kicker{break-after:avoid}figure,details,tr,.note,.warn,.formula,.quiz,#checklist label{break-inside:avoid}details{padding:7pt 10pt}details::details-content{content-visibility:visible;display:block}.scroll{overflow:visible}table,code,small,.note,.warn,.refs{font-size:9.5pt}td,th{padding:5pt;overflow-wrap:anywhere}table{table-layout:fixed}a{color:inherit;text-decoration:none}.kicker{margin-top:10pt}.printbreak{break-before:page}.lab output{color:#111}.steps{display:flex}.steps a{display:block;text-align:center}.steps svg{height:82px}.steps a+a{border:0}.lab .bar i b{print-color-adjust:exact}#checklist label{font-size:10pt}
+}
+@media print{
+  .scroll,table,.formula,.panel{break-inside:avoid}
+  .prose h3+p:has(+.scroll),.prose h3+p:has(+.quiz){break-after:avoid}
+  .prose p{orphans:3;widows:3}
+  .prose .quiz{padding-bottom:4pt}
+  .prose details{margin:6pt 0}
+  .prose .printbreak{break-before:auto}
+  #drafts{break-before:page}
+  .prose section{border-top:0;margin-top:8pt}
+  .prose section h2{margin-top:8pt}
+  .prose section h3{margin-top:9pt}
+  .prose .formula{font-size:12pt}
+  .prose .note,.prose .warn{margin:8pt 0;padding:7pt}
+  .scroll{margin:8pt 0}
+  .prose figure{margin:9pt 0}
+}
+</style><style>
+.rank-check{overflow-wrap:anywhere}.rank-check .rank-table{overflow-x:auto;margin:1em 0}.rank-check table{width:100%;border-collapse:collapse;text-align:left;font:14px/1.45 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums}.rank-check th,.rank-check td{padding:.6em;border-bottom:1px solid var(--line,#b7c8d2)}
+.rank-equation,.rank-tool{padding:1em;margin:1em 0;border-left:3px solid var(--green,var(--blue,#326387));background:var(--wash,#eaf2ff);color:var(--ink,#182943);break-inside:avoid}.rank-tool{font:16px/1.55 "Segoe UI",sans-serif}.rank-controls{display:flex;gap:.55em;flex-wrap:wrap;align-items:end;margin:.75em 0}.rank-controls label{display:grid;gap:4px}.rank-controls input{width:7em}.rank-controls button,.rank-controls input,.rank-controls select{min-height:38px;padding:6px 10px;font-size:14px;margin:0}.rank-tool output{display:block;font-weight:600;margin:.65em 0}.rank-tool small{display:block}.rank-check summary{cursor:pointer}
+@media(max-width:550px){.rank-check table{font-size:12px}.rank-check th,.rank-check td{padding:5px 3px}}
+@media print{.rank-tool,.rank-table{break-inside:avoid}.rank-controls{display:none}.rank-check .rank-table{overflow:visible}}
+</style>
+</head>
+<body>
+<a class="skip" href="#home">Skip to guide</a><div id="veil"></div>
+<aside id="rail" aria-label="Guide contents">
+<a class="brand" href="#home"><svg viewBox="0 0 44 44" fill="none" aria-hidden="true"><path d="m2 28 20 11 20-11M2 20l20 11 20-11" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><path d="m1 12 21-11 21 11-21 11Z" fill="currentColor"/><path d="m12 12 10-5 10 5-10 5Z" fill="var(--rail)"/></svg><span><b>EvoHybrid-SLM</b><small>Chapter 3 companion</small></span></a>
+<div id="searchbox"><input type="search" id="find" placeholder="Search lessons…" aria-label="Search lessons"></div>
+<div class="sidebody" id="contents"></div>
+<div class="sidefoot"><div class="between"><span>Reading progress</span><b id="percent">0%</b></div><div class="track"><i id="meter"></i></div><a href="#home">Back to overview</a></div>
+</aside>
+<div id="page"><header>
+<button class="soft tool" id="toggle" aria-label="Toggle contents" aria-controls="rail" aria-expanded="true">☰</button>
+<nav aria-label="Study modes"><a class="toplink" href="#home">Study guide</a><a class="toplink" href="#protocol">Procedure</a><a class="toplink" href="#drafts">Thesis text</a><a class="toplink" href="#defense">Defense</a></nav>
+<div class="tools"><button class="soft" id="smaller" aria-label="Smaller reading text">A−</button><button class="soft" id="larger" aria-label="Larger reading text">A+</button>
+<button class="soft" id="theme" aria-label="Toggle dark mode" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z"/></svg></button>
+<button id="print"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM17 11h1"/></svg>Print<span class="word"> / PDF</span></button></div>
+</header>
+<main id="home" tabindex="-1">
+<div class="crumb">EvoHybrid-SLM <span>›</span> Chapter 3 <span>›</span> Evaluation metrics</div>
+<h1>Resource use and zero-shot testing</h1>
+<p class="lead">Can we complete the compression experiments on an 8 GB GPU? Once we freeze the models, how often do they still answer correctly? These questions call for two different tests.</p>
+<figure>
+<div class="figtop">From the dense model to the final test <span>Qwen2.5-0.5B</span></div>
+<div class="illustration steps">
+<a href="#stages"><svg viewBox="0 0 210 130" aria-hidden="true">
+<g fill="var(--wash)" stroke="currentColor" stroke-width="1.6"><g transform="translate(0,32)"><path d="M48 45 105 17 162 45 105 73Z" fill="var(--green)"/><path d="M48 45v6l57 28 57-28v-6l-57 28Z"/></g><g transform="translate(0,16)"><path d="M48 45 105 17 162 45 105 73Z" fill="var(--wash)"/><path d="M48 45v6l57 28 57-28v-6l-57 28Z"/></g><g transform="translate(0,0)"><path d="M48 45 105 17 162 45 105 73Z" fill="var(--panel)"/><path d="M48 45v6l57 28 57-28v-6l-57 28Z"/></g>
+<path d="m62 38 57 28m-43-35 57 28M90 24l57 28M91 66l57-28M77 59l57-28M63 52l57-28" opacity=".55"/></g></svg><b>Build the database</b><small>48 attention and MLP blocks</small></a>
+<a href="#runtime"><svg viewBox="0 0 210 130" aria-hidden="true">
+<g fill="var(--panel)" stroke="currentColor" stroke-width="1.7"><path d="M35 65 101 21l70 44-70 44L35 65H171" stroke-dasharray="4 4" fill="none"/><path d="M35 65 101 21l70 44" stroke-width="3" fill="none"/><circle cx="35" cy="65" r="10"/><circle cx="101" cy="65" r="9"/><circle cx="101" cy="109" r="9"/><circle cx="101" cy="21" r="10" fill="var(--wash)"/><circle cx="171" cy="65" r="14" fill="currentColor"/><path d="m164 65 5 5 9-10" fill="none" stroke="var(--panel)" stroke-width="2.5"/></g></svg><b>Search under budget</b><small>Rank candidates by fitness KL</small></a>
+<a href="#protocol"><svg viewBox="0 0 210 130" aria-hidden="true">
+<g fill="var(--panel)" stroke="currentColor" stroke-width="1.7"><rect x="58" y="22" width="94" height="94" rx="6"/><rect x="84" y="14" width="42" height="16" rx="4" fill="var(--wash)"/><path d="M94 48h40"/><circle cx="77" cy="48" r="6" fill="var(--panel)"/><path d="M94 72h40"/><circle cx="77" cy="72" r="6" fill="currentColor"/><path d="M94 96h40"/><circle cx="77" cy="96" r="6" fill="var(--panel)"/></g></svg><b>Test frozen models</b><small>Five zero-shot benchmarks</small></a>
+</div><figcaption>Measure elapsed time and memory throughout. Run the five benchmarks only after the compression matrix is complete.</figcaption></figure>
+<div class="actions"><a href="#resources">Study resource use</a><a href="#zero">Study zero-shot testing</a><a href="#svd-limit">Check SVD break-even</a></div>
+<div class="prose">
+<p class="note"><b>Study status.</b> The project records a preliminary resource profile. Zero-shot testing is deferred. All practice questions, score changes and adjustable examples below are illustrative.</p>
+
+<section id="resources" data-title="What to measure" data-group="Resource use">
+<div class="kicker">Part I · Computational feasibility</div>
+<h2>What does the experiment cost?</h2>
+<p>Imagine a run that finishes in two hours but briefly needs more memory than the GPU provides. That run cannot finish on the intended machine without changing how it uses memory. A second run might fit easily but take too long to repeat across methods, budgets and seeds. We need both the elapsed time and the highest memory demand.</p>
+<div class="scroll"><table><thead><tr><th>Quantity</th><th>What it captures</th><th>Decision it supports</th></tr></thead><tbody>
+<tr><td>Wall-clock time</td><td>Elapsed seconds from the beginning of a stage until its work finishes.</td><td>How many runs can we schedule?</td></tr>
+<tr><td>Peak GPU memory</td><td>The largest GPU memory requirement observed during the stage, using a stated measurement method.</td><td>Does the tested setup fit the 8 GB limit?</td></tr>
+<tr><td>Peak host memory</td><td>The largest resident set of the measured process in system RAM.</td><td>Can we preload the database and cache reference outputs?</td></tr>
+<tr><td>Disk usage</td><td>Bytes occupied by stored files such as database entries or checkpoints.</td><td>How much persistent storage do we need?</td></tr>
+</tbody></table></div>
+<p>Wall-clock time includes CPU work, GPU work, loading, transfers, disk writes and waiting. Some operations overlap. A single elapsed timer captures the wait a researcher experiences without counting the same interval twice.</p>
+<div class="formula">T<sub>wall</sub> = t<sub>finish</sub> − t<sub>start</sub><small>A build that starts at 1:00 pm and finishes at 1:20 pm takes 1,200 seconds.</small></div>
+<h3>Three distinct claims</h3>
+<p><strong>Feasibility</strong> describes the hardware and time required to complete the research pipeline. <strong>Counted MACs</strong> describe multiply–accumulate operations in the specified linear projections per processed token. <strong>Inference speed</strong> describes a deployed model under a specified workload, usually in milliseconds per token or tokens per second.</p>
+<p>The accounting convention includes the query, key, value, output, gate, up and down projections plus the language-model head. It excludes attention score and weighted-value products, normalization, activation functions, embedding lookups and other elementwise work. The dense total is 493,961,216 counted MACs per token, including 136,134,656 in the fixed language-model head.</p>
+<p>Replacing <i>Wx</i> with <i>A(Bx)</i> can reduce arithmetic while introducing an intermediate tensor and another kernel launch. Memory traffic, matrix shapes, hardware utilization, batch size and context length all affect timing. A 30% reduction in counted MACs alone cannot establish a 30% latency reduction. That claim needs a separate controlled inference benchmark.</p>
+</section>
+<section id="svd-limit" data-title="SVD break-even and 30%"><h2>Does SVD stop saving MACs at 30%?</h2>
+<div class="rank-check">
+<p><strong>30% is the highest planned whole-model MAC reduction.</strong> To find where factorization starts saving work, count the two matrix products for one projection. The answer depends on its shape.</p>
+<h3>Where does SVD break even?</h3>
+<p>A dense m × n projection costs mn multiply–accumulates per token. A rank-r factorization first maps n inputs to r values, then maps those values to m outputs. It costs rn + mr. Equating the two costs gives the break-even rank.</p>
+<div class="rank-equation">r<sub>critical</sub> = mn / (m + n)<br>MAC saving = 1 − r(m + n) / (mn)</div>
+<p>Saving work requires <b>r &lt; r<sub>critical</sub></b>. The largest integer rank that saves anything is ⌈r<sub>critical</sub>⌉ − 1. Relative to the maximum possible rank min(m, n), the fraction discarded must exceed min(m, n) / (m + n).</p>
+<div class="rank-table"><table><thead><tr><th>Projection</th><th>Break-even rank</th><th>Largest saving rank</th><th>First paired rank</th></tr></thead><tbody>
+<tr><td>Query or output<br>896 × 896</td><td>448</td><td>447</td><td>416</td></tr>
+<tr><td>Gate, up or down<br>4,864 × 896 or transpose</td><td>756.622…</td><td>756</td><td>682</td></tr>
+</tbody></table></div>
+<p>The continuous thresholds are 50% rank removal for attention and about 15.56% for an MLP projection. At rank 627 both discard about 30% of their possible directions. A square projection costs about 40% more, while an MLP projection saves about 17%. Try both shapes below.</p>
+<div class="rank-tool" role="group" aria-label="Compare one projection with its dense cost">
+<b>Try a retained rank</b>
+<div class="rank-controls"><label>Projection <select data-shape><option value="896">Query or output</option><option value="4864">Gate, up or down</option></select></label>
+<label>Rank <input data-width type="number" min="1" max="896" step="1" value="627"></label></div>
+<div class="rank-controls"><button type="button" data-example="627">Discard ≈30%</button><button type="button" data-example="last">Last saving rank</button><button type="button" data-example="next">One rank higher</button><button type="button" data-example="first">First paired rung</button></div>
+<output aria-live="polite">Rank 627 · 30.02% discarded. Dense 802,816 MACs. Factors 1,123,584 MACs. Cost rises by 39.96%.</output>
+<small>This calculator allows every integer rank for one projection. The search uses only the paired rungs.</small></div>
+<h3>What happens at each OBS step?</h3>
+<p>Rung zero keeps the original weights. Every positive rung lies below break-even. Lowering the shared rank by one saves another 3,584 MACs across q and o, or 17,280 across gate, up and down. Savings continue as rank falls. The risk is losing useful directions, which requires held-out testing.</p>
+<p><b>Attention.</b> Removing h query heads saves 114,688h MACs. With k and v fixed, the paired SVD block costs 229,376 + 3,584r. Choosing r = 448 − 32h matches all 12 OBS rungs exactly. Rung 1 removes one of 14 heads or discards 480 of 896 rank directions per factorized projection. Both save 6.25% of the entire attention block. A single q or o projection saves 7.14% because its denominator excludes k and v.</p>
+<p><b>MLP.</b> At rung k, OBS removes 480k channels. The audited build takes the nearest integer to 2,688 × (4,864 − 480k) / 17,280. Each step corresponds to 74⅔ rank units, so the implementation solves each rung independently.</p>
+<div class="rank-table"><table><thead><tr><th>Rung</th><th>Removed</th><th>Rank</th><th>SVD − OBS<br>MACs</th></tr></thead><tbody>
+<tr><td>1</td><td>480</td><td>682</td><td>+768</td></tr><tr><td>2</td><td>960</td><td>607</td><td>−4,992</td></tr><tr><td>3</td><td>1440</td><td>533</td><td>+6,528</td></tr><tr><td>4</td><td>1920</td><td>458</td><td>+768</td></tr><tr><td>5</td><td>2400</td><td>383</td><td>−4,992</td></tr><tr><td>6</td><td>2880</td><td>309</td><td>+6,528</td></tr><tr><td>7</td><td>3360</td><td>234</td><td>+768</td></tr>
+</tbody></table></div>
+<p>At rung 3, OBS removes 29.61% of channels and costs 9,203,712 MACs. SVD discards 40.51% of rank and costs 9,210,240. The difference of 6,528 MACs is 0.04993% of the dense MLP, the largest gap on the ladder. All seven pairs pass the 0.1% tolerance.</p>
+<details><summary>Why does rounding matter?</summary><p>For a strict projection cap C, use ⌊C / (m + n)⌋. For the closest paired cost, the current code rounds to the nearest rank and checks actual whole-model MACs after each switch. Applying the written integer-truncation rule directly at MLP rungs 1, 4 and 7 would miss by 16,512 MACs, or 0.12629% of the dense block. The contract wording and implementation need reconciliation before reporting the method.</p></details>
+<h3>Can both operators reach the 30% target?</h3>
+<p>Yes. The fixed language-model head accounts for 136,134,656 of 493,961,216 MACs. A 30% whole-model cut leaves at most 345,772,851 MACs. The searchable blocks must save 41.4135% in aggregate. Even with attention at its deepest rung, capping all MLPs at rung 3 limits SVD to 25.46% whole-model savings. Allowing rung 4 raises that maximum to 31.76%.</p>
+<p><b>Worked allocation.</b> Put three attention blocks at rung 8, the other 21 at rung 9, and all 24 MLPs at rung 4. Keep those assignments fixed and change only the operator.</p>
+<div class="rank-equation">OBS · 345,669,632 MACs · 30.02090% saved<br>SVD · 345,688,064 MACs · 30.01716% saved</div>
+<p>Both meet the hard ceiling and fall within 0.05 percentage points of the target. The deepest SVD allocation reaches 50.5651% savings by arithmetic alone. These examples establish feasible costs. They provide no evidence of accuracy, speed or a quality threshold.</p>
+<details><summary>Defense practice · Does SVD break-even make the comparison unfair?</summary><p>We compare operators at the same counted work. The first paired rank already saves MACs for both shapes. Attention matches exactly and the worst MLP difference stays below 0.05% of its dense block. We check every model’s realized cost again. Singular directions carry unequal information, so we measure quality with held-out KL and perplexity across seeds.</p></details>
+</div>
+</section>
+<section id="stages" data-title="Build, search and evaluate">
+<h2>Follow one configuration through the pipeline</h2>
+<h3>1. Build the compression database</h3>
+<p>Qwen2.5-0.5B has 24 transformer layers. Each contributes an attention block and a multilayer perceptron (MLP) block, giving 48 units. A calibration pass collects activation statistics. Optimal Brain Surgeon (OBS) uses them to select groups for removal and compensate surviving weights. Whitened singular value decomposition (SVD) produces factors that can be sliced to different ranks.</p>
+<p>Record covariance collection, decomposition, local reconstruction diagnostics and database writes. Temporary inverses, changes in precision and decomposition workspaces can determine the peak. A compatible database can serve multiple methods, budgets and seeds. Charge a shared build once when estimating the total experimental schedule.</p>
+<h3>2. Search for a feasible allocation</h3>
+<p>Preload the database into host memory and prepare dense reference outputs for the fitness data. A candidate specifies the operator and level of each block. The search checks actual MACs, applies the selected representations, runs the model and compares its token distributions with the dense reference using Kullback–Leibler (KL) divergence. Selection retains the better feasible candidate.</p>
+<p>Track database preload and cache preparation separately from the search loop. Repeated inference can dominate runtime even with gradients disabled. The number of unique evaluations, context lengths, cache placement and any staged rescoring affect the cost.</p>
+<h3>3. Evaluate the selected model</h3>
+<p>Rebuild the saved allocation and verify its actual cost. On held-out WikiText-2 test windows, calculate test KL and perplexity on identical scored positions with the same context length. Process vocabulary logits in chunks to bound the temporary memory requirement.</p>
+<p>Keep the later zero-shot runs in a separate timing record. Their question formats and answer lengths differ from the language-modeling workload. The selected models must remain frozen throughout both evaluations.</p>
+<p class="note"><b>What to add together.</b> Sum elapsed times for consecutive, non-overlapping stages. Take the largest memory peak across those stages. Adding their peaks would imply that all temporary buffers were live at once.</p>
+</section>
+<section id="runtime" data-title="Search-time calculator">
+<h2>How long could one search take?</h2>
+<p>In a full evolutionary run, the algorithm scores an initial parent and schedules λ offspring for each of G generations. With 16 offspring and 200 generations, that gives 1 + 16 × 200 = 3,201 candidate slots. At two seconds apiece, the example takes 6,402 seconds, about 1.78 hours before overhead.</p>
+<div class="formula">N = 1 + λG<br>T<sub>estimate</sub> ≈ T<sub>setup</sub> + N × t<sub>candidate</sub></div>
+<figure><div class="figtop">Estimate a search schedule <span>Illustrative calculator</span></div>
+<div class="lab"><div class="fields">
+<label>Generations<input type="number" id="gen" min="1" max="10000" value="200"></label>
+<label>Offspring per generation<input type="number" id="lam" min="1" max="10000" value="16"></label>
+<label>Seconds per candidate<input type="number" id="secs" min="0.001" max="86400" step="0.001" value="2"></label>
+<label>Setup per run in seconds<input type="number" id="setup" min="0" max="864000" step="any" value="0"></label>
+<label>Sequential runs<input type="number" id="runs" min="1" max="10000" value="1"></label></div>
+<output id="runtimeOut" aria-live="polite"></output>
+<button type="button" id="probe">Use probe median</button> <button type="button" id="resetTime">Reset example</button>
+</div><figcaption>This simplified estimate excludes the shared build and final testing. A short run’s median can miss slower evaluations. Cached repeats, early stopping and multiple scoring stages change the realized workload.</figcaption></figure>
+<p>For a grid, count the searches actually performed. A constructed uniform allocation has no evolutionary generations. A shared build, unique model loads and each final evaluation still contribute time. Report measured durations beside any extrapolations so readers can tell which experiments finished.</p>
+</section>
+<section id="memory" data-title="GPU and host memory">
+<h2>Why can a small model fill an 8 GB GPU?</h2>
+<p>At two bytes per BF16 parameter, a rough half-billion-parameter estimate gives 1 GB of raw weights. During compression, several additional tensors can coexist. These examples use decimal GB and MB, so one GB is 10⁹ bytes.</p>
+<div class="scroll"><table><thead><tr><th>Allocation</th><th>Calculation</th><th>Approximate storage</th></tr></thead><tbody>
+<tr><td>Raw BF16 weights</td><td>0.5 billion × 2 bytes</td><td>1 GB</td></tr>
+<tr><td>One FP32 MLP input Gram matrix for the down projection</td><td>4,864 × 4,864 × 4 bytes</td><td>94.63 MB</td></tr>
+<tr><td>One FP32 logit tensor</td><td>2,048 × 152,000 × 4 bytes</td><td>1.25 GB</td></tr>
+<tr><td>Two such tensors</td><td>Dense and compressed logits together</td><td>2.49 GB</td></tr>
+</tbody></table></div>
+<p>An inverse, the Cholesky factor and working buffers can coexist with the original matrix. During testing, vocabulary logits can consume more memory than the raw weights. Processing fewer positions at a time reduces that particular buffer. It does not reduce every other allocation by the same fraction.</p>
+<figure><div class="figtop">Find the peak <span>Five hypothetical GPU readings</span></div><div class="lab">
+<div class="bar" data-reading="1.5"><span>Model load</span><i><b></b></i><em></em></div><div class="bar" data-reading="3.2"><span>Activations</span><i><b></b></i><em></em></div><div class="bar" data-reading="4.1"><span>Covariance</span><i><b></b></i><em></em></div><div class="bar" data-reading="7.6"><span>SVD</span><i><b></b></i><em></em></div><div class="bar" data-reading="2.8"><span>Save factors</span><i><b></b></i><em></em></div>
+<label class="noprint">Change the SVD reading in GB<input type="range" id="svd" min="1" max="10" step=".1" value="7.6"></label><output id="memoryOut" aria-live="polite"></output></div>
+<figcaption>The mean of five samples is not a time-weighted average. A brief spike between samples can exceed even the highest recorded value.</figcaption></figure>
+<h3>Where host RAM enters the picture</h3>
+<p>The CPU can hold database entries, compensated matrices, retained indices, SVD factors, tokenized text and cached teacher outputs. Moving inactive data off the GPU saves VRAM but may increase RAM demand and transfer time. If the operating system starts paging heavily, a run may slow down even when the GPU fits comfortably.</p>
+<div class="formula">M<sub>peak, stage</sub> = max M(t) over the stage interval<small>Compute this separately for GPU allocations and host resident memory. A final snapshot can miss an earlier peak.</small></div>
+</section>
+<section id="profile" data-title="Profiling procedure and record">
+<h2>How to collect defensible measurements</h2>
+<ol>
+<li><strong>Describe the environment.</strong> Record GPU, available VRAM, CPU, installed RAM, operating system, software versions, model revision, precision, batch size, context length and cache placement.</li>
+<li><strong>Define each interval.</strong> Specify whether model loading, data preparation, database preload and teacher caching fall inside or outside the reported stage. Identify reused databases and warm caches.</li>
+<li><strong>Start a fresh measurement.</strong> Wait for pending GPU operations, reset peak allocation counters on the selected device, record the current baseline, start host-memory monitoring and begin the elapsed timer.</li>
+<li><strong>Measure the work.</strong> Monitor the process resident set size (RSS) throughout the interval. State the sample interval, whether worker processes are included and whether the reported peak is sampled. Keep the initial resident baseline in the peak calculation.</li>
+<li><strong>Close the interval.</strong> Wait for GPU work to finish, stop the clock and save the peak allocated GPU bytes and peak host RSS. Distinguish tensor allocations, allocator reservations and whole-device use. The driver and other applications can consume additional VRAM.</li>
+<li><strong>Save the evidence.</strong> Link each JSON record to the configuration, seed, target and realized MACs, allocation, search history and test metrics. Summarize time across repeated runs and report the largest observed peaks alongside any failures.</li>
+</ol>
+<h3>What the project has already recorded</h3>
+<div class="scroll"><table><thead><tr><th>Project record</th><th>Value</th><th>Interpretation</th></tr></thead><tbody>
+<tr><td>Probe build</td><td>455 s</td><td>Includes covariance collection and database writes.</td></tr>
+<tr><td>Probe database</td><td>3.951 GB</td><td>Disk storage for the full probe ladder.</td></tr>
+<tr><td>Short profile</td><td>10 generations, λ = 16</td><td>The documented profiling command reuses a database.</td></tr>
+<tr><td>Candidate median</td><td>0.925 s</td><td>Time per evaluated candidate in that profile.</td></tr>
+<tr><td>GPU allocation peak</td><td>5.73 GB</td><td>Combined profile peak reported by the project.</td></tr>
+<tr><td>200-generation search</td><td>≈ 0.82 h</td><td>Projection from the short profile. The full grid remains unverified.</td></tr>
+</tbody></table></div>
+<p class="warn"><b>Measurement gap.</b> The current profiler times individual stages but reads one GPU allocation peak. Its usual <code>psutil</code> path reads current RSS near the end. The Windows fallback can return a process-lifetime high-water mark. Neither gives separate host peaks for build, search and evaluation. The timing boundaries also lack explicit GPU synchronization. Treat the table as preliminary evidence from <code>HANDOFF.md</code>.</p>
+<h3>Reporting template</h3>
+<p>Use a separate search row for each method, budget and seed. Fill the cells only after measuring the corresponding stage.</p>
+<div class="scroll"><table><thead><tr><th>Stage</th><th>Elapsed (s)</th><th>Peak allocated GPU (GB)</th><th>Peak host RSS (GB)</th></tr></thead><tbody>
+<tr><td>Database construction</td><td>—</td><td>—</td><td>—</td></tr><tr><td>Preload and reference cache</td><td>—</td><td>—</td><td>—</td></tr><tr><td>Search by method and seed</td><td>—</td><td>—</td><td>—</td></tr><tr><td>WikiText-2 test</td><td>—</td><td>—</td><td>—</td></tr><tr><td>Zero-shot by task</td><td>—</td><td>—</td><td>—</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="zero" class="printbreak" data-title="Why zero-shot accuracy?" data-group="Zero-shot testing">
+<div class="kicker">Part II · Downstream evaluation</div>
+<h2>Can a small change flip an answer?</h2>
+<p>Test KL measures how the compressed model’s next-token distribution differs from the dense model’s. Perplexity measures how well the model predicts the observed text. Zero-shot accuracy asks how often a selected answer matches the benchmark label. These quantities can move differently.</p>
+<figure><div class="figtop">A close choice between B and C <span>Illustrative probabilities</span></div>
+<div class="lab">
+<div class="bar " data-choice="0"><span>Dense B</span><i><b></b></i><em></em></div><div class="bar alt" data-choice="1"><span>Dense C</span><i><b></b></i><em></em></div><div class="bar " data-choice="2"><span>Compressed B</span><i><b></b></i><em></em></div><div class="bar alt" data-choice="3"><span>Compressed C</span><i><b></b></i><em></em></div>
+<label class="noprint">Shift probability from B to C in the compressed model<input type="range" id="flip" min="0" max="6" value="2" step=".5"></label><output id="flipOut" aria-live="polite"></output>
+</div><figcaption>B is correct. A and D each stay at 10%. These four probabilities illustrate a ranking change, while thesis KL uses the full next-token vocabulary.</figcaption></figure>
+<h3>What “zero-shot” specifies</h3>
+<p>The prompt contains no solved examples. One-shot gives one demonstration and few-shot gives several. Fine-tuning changes model weights using training data. Here the researchers supply no demonstrations and leave weights fixed during evaluation. This tells us how the test is administered. It cannot establish whether related text occurred in the original pretraining corpus.</p>
+<p>Each benchmark uses its own task format. Keep that format identical for every dense and compressed model on the same task. Adding hints to one model or changing the wording can change the answer ranking independently of compression.</p>
+</section>
+<section id="benchmarks" data-title="Five benchmark exercises">
+<h2>Try the five tasks</h2>
+<p>Choose an answer, then review how the harness would score the item. These simplified practice questions are separate from the official datasets. Your answers do not contribute to any model result.</p>
+<div class="scroll"><table><thead><tr><th>Task</th><th>Harness name</th><th>Split</th><th>Choice format</th></tr></thead><tbody>
+<tr><td><a href="#arc_easy">ARC-Easy</a></td><td><code>arc_easy</code></td><td>Test</td><td>Science options</td></tr><tr><td><a href="#arc_challenge">ARC-Challenge</a></td><td><code>arc_challenge</code></td><td>Test</td><td>Science options</td></tr><tr><td><a href="#piqa">PIQA</a></td><td><code>piqa</code></td><td>Validation</td><td>Two solutions</td></tr><tr><td><a href="#hellaswag">HellaSwag</a></td><td><code>hellaswag</code></td><td>Validation</td><td>Four endings</td></tr><tr><td><a href="#winogrande">WinoGrande</a></td><td><code>winogrande</code></td><td>Validation</td><td>Two entities</td></tr>
+</tbody></table></div>
+<p>These splits follow the linked harness definitions. Reserve the labeled validation items for downstream evaluation even when the dataset calls them “validation.” Keep them out of prompt tuning, calibration, fitness scoring and model selection.</p>
+
+<h3 id="arc_easy">ARC-Easy · Science questions</h3>
+<p>The harness appends each answer text to a fixed question prompt and compares likelihoods. It checks the selected option against the answer key. Changes in accuracy describe performance on grade-school science items. <a href="https://arxiv.org/abs/1803.05457">Clark et al. (2018)</a></p>
+<div class="quiz" data-correct="2" role="group" aria-label="ARC-Easy practice"><p>Which is a renewable source of energy?</p>
+<button type="button" aria-pressed="false">A. Coal</button><button type="button" aria-pressed="false">B. Petroleum</button><button type="button" aria-pressed="false">C. Sunlight</button><button type="button" aria-pressed="false">D. Natural gas</button>
+<output aria-live="polite"></output>
+<div class="printonly">A. Coal &nbsp; B. Petroleum &nbsp; C. Sunlight &nbsp; D. Natural gas<br></div>
+<details><summary>Check the answer</summary><p><b>C.</b> Sunlight replenishes naturally on a human timescale. The other options are fossil fuels.</p></details></div>
+<h3 id="arc_challenge">ARC-Challenge · Challenging science questions</h3>
+<p>Use the same question-and-answer scoring procedure as ARC-Easy and report the two subsets separately. The authors placed questions missed by both a retrieval system and a word co-occurrence system in the Challenge set. A larger decline here would identify a difference between tasks, without isolating a particular reasoning mechanism. <a href="https://arxiv.org/abs/1803.05457">Clark et al. (2018)</a></p>
+<div class="quiz" data-correct="0" role="group" aria-label="ARC-Challenge practice"><p>A shallow dish in sunlight loses more water than an identical shaded dish. Which explanation best fits?</p>
+<button type="button" aria-pressed="false">A. Warming increases evaporation.</button><button type="button" aria-pressed="false">B. Sunlight adds mass to water.</button><button type="button" aria-pressed="false">C. Shade produces water.</button><button type="button" aria-pressed="false">D. Sunlight freezes the water.</button>
+<output aria-live="polite"></output>
+<div class="printonly">A. Warming increases evaporation. &nbsp; B. Sunlight adds mass to water. &nbsp; C. Shade produces water. &nbsp; D. Sunlight freezes the water.<br></div>
+<details><summary>Check the answer</summary><p><b>A.</b> Warming the water can increase the rate at which it evaporates.</p></details></div>
+<h3 id="piqa">PIQA · Physical commonsense</h3>
+<p>Use the physical goal as context and score each of the two proposed solutions. Compare the selected solution with the label. Uniform random guessing has an expected accuracy of 50% on this two-choice task. <a href="https://arxiv.org/abs/1911.11641">Bisk et al. (2020)</a></p>
+<div class="quiz" data-correct="0" role="group" aria-label="PIQA practice"><p>How can you keep a loose sheet of paper from blowing away in front of a fan?</p>
+<button type="button" aria-pressed="false">A. Place a heavy book on the sheet.</button><button type="button" aria-pressed="false">B. Move the sheet closer to the fan.</button>
+<output aria-live="polite"></output>
+<div class="printonly">A. Place a heavy book on the sheet. &nbsp; B. Move the sheet closer to the fan.<br></div>
+<details><summary>Check the answer</summary><p><b>A.</b> The book holds the sheet down against the moving air.</p></details></div>
+<h3 id="hellaswag">HellaSwag · Event completion</h3>
+<p>Use the processed event description as context. Score the four continuations and select the highest under the declared rule. Since endings vary in length, raw and length-normalized rankings can differ. <a href="https://aclanthology.org/P19-1472/">Zellers et al. (2019)</a></p>
+<div class="quiz" data-correct="1" role="group" aria-label="HellaSwag practice"><p>A woman takes out a glass, opens a carton of milk and tilts it above the glass. What happens next?</p>
+<button type="button" aria-pressed="false">A. She folds the glass into the carton.</button><button type="button" aria-pressed="false">B. She pours milk into the glass.</button><button type="button" aria-pressed="false">C. She places the glass under the refrigerator.</button><button type="button" aria-pressed="false">D. She turns off the lights with the milk.</button>
+<output aria-live="polite"></output>
+<div class="printonly">A. She folds the glass into the carton. &nbsp; B. She pours milk into the glass. &nbsp; C. She places the glass under the refrigerator. &nbsp; D. She turns off the lights with the milk.<br></div>
+<details><summary>Check the answer</summary><p><b>B.</b> Pouring the milk follows naturally from the sequence of actions. Real distractors can be much more plausible.</p></details></div>
+<h3 id="winogrande">WinoGrande · Reference resolution</h3>
+<p>Insert one entity into the prefix at a time. Score the same remaining words “was too large.” after each prefix and compare the results. The harness scores this shared continuation, so the two contexts differ. This detail matters when reproducing WinoGrande. <a href="https://arxiv.org/abs/1907.10641">Sakaguchi et al. (2020)</a></p>
+<div class="quiz" data-correct="0" role="group" aria-label="WinoGrande practice"><p>The trophy could not fit inside the suitcase because the _____ was too large.</p>
+<button type="button" aria-pressed="false">A. Trophy</button><button type="button" aria-pressed="false">B. Suitcase</button>
+<output aria-live="polite"></output>
+<div class="printonly">A. Trophy &nbsp; B. Suitcase<br></div>
+<details><summary>Check the answer</summary><p><b>A.</b> The trophy was too large. Change “large” to “small” and the suitcase becomes the sensible answer.</p></details></div>
+<div class="between noprint"><span id="quizCount" aria-live="polite">0 of 5 attempted</span><button id="clearQuiz">Reset practice</button></div>
+</section>
+<section id="protocol" class="printbreak" data-title="Testing procedure">
+<h2>Run the evaluation in order</h2>
+<p>Complete the compression matrix first. Evaluating five tasks at every one of 3,201 scheduled candidate slots would require up to 16,005 task executions in one full search. More importantly, using those scores for selection would expose the benchmark answers to the optimization process.</p>
+<h3>1. Identify every model before opening the benchmarks</h3>
+<p>Prepare the dense Qwen2.5-0.5B reference and the predetermined final allocations at 10%, 20% and 30% whole-model counted-MAC reduction. Include hybrid search, pruning-only, SVD-only, the fixed attention-SVD/MLP-prune rule, fixed-operator search, each uniform variant and random search. Keep each stochastic condition’s selected model for every approved search seed, with at least three seeds. Retain each deterministic allocation once per applicable budget.</p>
+<p>Freeze the chosen configurations. Save the model revision, database hash, method, target, realized whole-model and block MACs, seed, operator and level per block, retained indices, query-to-KV mapping and SVD ranks. Do not pick a “best seed” after seeing test scores.</p>
+<h3>2. Fix the evaluation settings</h3>
+<p>Pin one EleutherAI LM Evaluation Harness release or commit, the dataset revisions, tokenizer and task configurations. Use the full designated splits, zero demonstrations (<code>num_fewshot = 0</code>), the base-model format without an added chat template, evaluation mode, disabled gradients and BF16 model weights. Choose a batch size that fits the 8 GB GPU and document it. Fix the length limits, truncation policy, seeds and scoring convention before reading the scores.</p>
+<p>Check that the same item IDs, option order and rendered prompts reach every model. Test the plumbing on a small sample before the full evaluation. A sample used to check formatting should never be reported as the full benchmark score.</p>
+<h3>3. Establish the dense reference</h3>
+<p>Load the original checkpoint with no compression applied. Verify the model path and tokenizer. Run the five complete tasks and save the option scores, predictions, labels, item counts and accuracy for each task. Keep the reference available for paired comparisons. A low score after compression may partly reflect the original model’s starting ability.</p>
+<h3>4. Reconstruct and verify each compressed model</h3>
+<p>Restore a clean model state before each allocation. Apply its saved pruning decisions, compensated weights and factor slices. Check the retained MLP channels, original query-to-KV mapping, active low-rank layers and realized MAC count against the saved run. Pass this reconstructed model into the harness. Reloading only the base checkpoint by name could silently test the dense model again.</p>
+<p>On fixed inputs, compare the wrapper’s output with the reconstructed model’s own forward output. Verify the dense round trip separately. Use distinct model-response caches for distinct allocations, or disable response caching. Reusing dense responses would invalidate the comparison.</p>
+<h3>5. Score every item</h3>
+<p>Run all five tasks under the fixed settings. For each item, score every candidate, select the highest-ranked option and compare its index with the correct label. Save one correctness indicator per item. Check for missing items, duplicate IDs, invalid labels and non-finite scores. Investigate discrepancies before accepting a run.</p>
+<h3>6. Compare and archive</h3>
+<p>Confirm equal denominators and matching item IDs for each benchmark across models. Report each seed and summarize its method and budget group. Link per-item logs and aggregate JSON to the frozen configuration and code revision. Record timing, memory and any failed or incomplete evaluations separately.</p>
+<p class="note"><b>Keep the decisions separate.</b> Calibration determines the compression candidates. Search-fitness KL determines which allocation survives. Held-out test KL and perplexity measure language modeling. The five benchmarks provide later supporting evidence. No downstream score feeds back into search.</p>
+<div class="panel" id="checklist"><h3>Rehearse the procedure</h3><small>Self-check only. Ticking a box does not run an experiment. Checks reset on reload.</small>
+<label><input type="checkbox">Complete the planned methods, budgets and seeds.</label><label><input type="checkbox">Freeze final allocations and verify the saved identifiers.</label><label><input type="checkbox">Pin the harness, datasets, templates and scoring rule.</label><label><input type="checkbox">Record the dense reference on every designated split.</label><label><input type="checkbox">Verify each compressed forward path and isolate its cache.</label><label><input type="checkbox">Match item IDs and counts, then archive per-item outputs.</label><label><input type="checkbox">Report per-task scores, seed variation and missing results.</label>
+<div class="between line"><span class="tiny" id="checkCount" aria-live="polite">0 of 7 reviewed</span><button id="resetChecks">Clear checks</button></div></div>
+</section>
+<section id="scoring" data-title="How answer scoring works">
+<h2>How the harness chooses an answer</h2>
+<p>For a context <i>x</i> and answer text <i>aᵢ</i> with tokens <i>w₁, …, w<sub>L</sub></i>, the model gives a probability to each next token conditioned on the context and earlier answer tokens. Multiplying those probabilities gives the answer likelihood. Taking logarithms turns the product into a sum.</p>
+<div class="formula">P(aᵢ | x) = ∏<sub>t</sub> P(wₜ | x, w<sub>&lt;t</sub>)<br>Sᵢ = ∑<sub>t</sub> log P(wₜ | x, w<sub>&lt;t</sub>)<br>Predicted option = arg max<sub>i</sub> Sᵢ<small>The sums and products run over the scored continuation tokens. For WinoGrande the prefix changes and the continuation stays fixed.</small></div>
+<p>The harness can score candidate text directly, so it need not parse a conversational explanation. Imagine asking which source supplies most of the energy for Earth’s climate.</p>
+<table><thead><tr><th>Option</th><th>Illustrative log-likelihood</th></tr></thead><tbody><tr><td>The Moon</td><td>−5.80</td></tr><tr><td><strong>The Sun</strong></td><td><strong>−0.35</strong></td></tr><tr><td>The oceans</td><td>−3.90</td></tr><tr><td>Earth’s rocks</td><td>−6.20</td></tr></tbody></table>
+<p>The largest value is −0.35. The selected option matches the answer key, so the item contributes one correct answer. Every wrong choice contributes zero.</p>
+<h3>Raw and length-normalized accuracy</h3>
+<p><code>acc</code> chooses the largest total log-likelihood. Longer answers accumulate more terms, usually negative. The linked harness implementation also supports <code>acc_norm</code>, which divides the total by the number of characters in the choice string before ranking. The final accuracy still counts correct items.</p>
+<div class="formula">Sᵢ<sup>norm</sup> = Sᵢ / character count of aᵢ<small>Example: −2 over 4 characters gives −0.50. −3 over 12 gives −0.25. Raw scoring selects the first option, while normalized scoring selects the second.</small></div>
+<p class="warn"><b>Proposed reporting choice.</b> Use raw accuracy consistently for all five benchmarks and additionally show length-normalized accuracy for both ARC tasks, PIQA and HellaSwag. The WinoGrande definition reports raw accuracy. Chapter 3 leaves this choice open. Fix it before testing and retain the pinned implementation with the results.</p>
+</section>
+<section id="report" data-title="Accuracy and seed variation">
+<h2>Report what changed</h2>
+<p>For benchmark <i>b</i>, let <i>N</i> be the number of evaluated items and <i>C</i> the number whose predicted option matches the label. Accuracy is the percentage correct. The difference between two accuracies is measured in percentage points (pp).</p>
+<div class="formula">A<sub>b</sub> = 100 × C / N = (100 / N) ∑ᵢ 𝟙[ŷᵢ = yᵢ]<br>ΔA<sub>b</sub> = A<sub>compressed,b</sub> − A<sub>dense,b</sub></div>
+<figure><div class="figtop">Compare the same questions <span>Hypothetical counts</span></div><div class="lab">
+<div class="fields"><label>Items per model<input id="total" type="number" value="1000" min="1" max="10000000"></label><label>Dense correct<input id="dense" type="number" min="0" value="750"></label><label>Compressed correct<input id="compressed" type="number" min="0" value="720"></label></div>
+<output id="accOut" aria-live="polite"></output><button id="resetAcc">Reset counts</button></div><figcaption>Equal accuracy can hide changes in which questions each model gets right. Keep the paired item records.</figcaption></figure>
+<h3>Variation across search seeds</h3>
+<p>Independent searches can choose different operators or levels even at the same budget. Summarize accuracy across seeds within a single method, budget and benchmark. The spread describes variation in selected models. It does not quantify uncertainty from the finite set of questions.</p>
+<div class="formula">Mean = ∑ Aᵢ / n<br>Sample standard deviation = √[∑ (Aᵢ − mean)² / (n − 1)]<small>With hypothetical PIQA accuracies of 68%, 70% and 69%, the mean is 69% and the sample standard deviation is 1 percentage point.</small></div>
+<h3>Results template for one budget</h3>
+<p>Repeat at 10%, 20% and 30%. Enter the realized reduction beside the target and keep compression methods within the study’s matching criteria. Split uniform variants into individual rows. Dashes mean no result has been entered.</p>
+<div class="scroll"><table><thead><tr><th>Method</th><th>MAC cut</th><th>ARC-E</th><th>ARC-C</th><th>PIQA</th><th>HellaSwag</th><th>WinoGrande</th></tr></thead><tbody>
+<tr><td>Dense</td><td>0%</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr><tr><td>Pruning only</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr><tr><td>SVD only</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr><tr><td>Fixed rule</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr><tr><td>Fixed-operator search</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr><tr><td>Uniform variant</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr><tr><td>Random search</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr><tr><td>EvoHybrid-SLM</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+</tbody></table></div>
+<p>Higher accuracy indicates more correct answers. Interpret each benchmark against its dense reference and matched alternatives. If accuracy falls while perplexity stays close to the dense value, report the discrepancy. It limits how broadly one can generalize from language modeling to the specific tasks tested.</p>
+</section>
+<section id="drafts" class="printbreak" data-title="Chapter 3 wording" data-group="Writing and defense">
+<div class="kicker">Part III · Thesis preparation</div>
+<h2>Suggested Chapter 3 wording</h2>
+<p class="note">These paragraphs describe the planned procedures in the future tense. Update them to match the recorded implementation and completed experiments when reporting results.</p>
+<h3>Resource use</h3>
+<p>The study will measure the computational resources required to construct the hybrid compression database, search for compression configurations and evaluate the selected models. For each stage, the researchers will record elapsed wall-clock time, peak GPU memory allocated to tensors and peak resident host memory. These measurements will document the feasibility of completing the experiments within the available time and the 8 GB GPU memory constraint.</p>
+<p>Database construction will include activation covariance collection, OBS structured pruning, whitened SVD, local reconstruction diagnostics and storage of the compression alternatives. The researchers will distinguish this shared preparation cost from the recurring costs of loading the database, preparing dense reference outputs and evaluating candidate configurations. Final evaluation will include test KL divergence and perplexity on identical scored positions in the held-out test windows. The researchers will record the cost of subsequent zero-shot testing separately.</p>
+<p>The researchers will synchronize GPU work at timing boundaries and record memory peaks separately for each phase. They will document the hardware, software versions, numerical precision, context length, batch size and cache placement. Chunked processing of vocabulary logits and cached or streamed reference outputs will help control peak memory demand. The study will report these measurements as evidence of experimental feasibility. Establishing changes in deployed inference latency or throughput would require separate measurements under a controlled workload.</p>
+<h3>Zero-shot accuracy and testing procedure</h3>
+<p>After completing the compression matrix, the researchers will assess downstream performance using ARC-Easy and ARC-Challenge for science question answering (Clark et al., 2018), PIQA for physical commonsense (Bisk et al., 2020), HellaSwag for event completion (Zellers et al., 2019) and WinoGrande for contextual reference resolution (Sakaguchi et al., 2020). The study will use these results as supporting evidence of capability preservation.</p>
+<p>The researchers will freeze the final allocations selected for each method, budget and applicable random seed before examining benchmark scores. They will evaluate the original Qwen2.5-0.5B checkpoint first and then reconstruct each compressed model from its saved allocation and database entries. They will verify the active compression configuration and realized counted MACs before testing each model.</p>
+<p>The researchers will use a fixed version of the EleutherAI Language Model Evaluation Harness (Gao et al., 2024). Each task will retain its standardized prompt template across all models. The researchers will hold the tokenizer, dataset revisions, designated evaluation items, precision and scoring procedure constant. Each model will receive zero solved demonstrations and undergo no parameter updates during testing.</p>
+<p>For each item, the harness will score the candidate answers or continuations under the task’s specified likelihood rule. The researchers will compare the highest-scoring option with the correct label and calculate accuracy as the percentage of correct predictions. They will report each benchmark separately, express differences from the dense reference in percentage points and summarize variation across independent search seeds using the mean and sample standard deviation.</p>
+<p>Benchmark accuracy will remain outside calibration, evolutionary selection and hyperparameter tuning. The researchers will defer these evaluations until the primary compression experiments are complete. Until then, conclusions about model quality will remain limited to the language-modeling evidence available from held-out test KL divergence and perplexity.</p>
+</section>
+<section id="defense" data-title="Defense questions">
+<h2>Practice the defense</h2>
+<p>Try answering aloud before revealing the suggested response.</p>
+<button id="reveal">Show all answers</button>
+<details><summary>Is 30% a computational limit for SVD?</summary><p>It is our highest planned whole-model budget. Rank determines each projection’s break-even point. The first paired ranks of 416 and 682 already save work. Lower ranks save more MACs, and we use held-out tests to assess the quality cost. <a href="#svd-limit">Review the calculations</a>.</p></details>
+<details><summary>Why measure resources if you already count MACs?</summary><p>Counted MACs describe linear-projection arithmetic per token. The resource profile tells us how long it takes to construct and search the database and how much memory the experiment needs. The two measurements answer different research questions.</p></details>
+<details><summary>Does a 5.73 GB peak prove the whole study fits an 8 GB GPU?</summary><p>It supports feasibility for the profiled run under the recorded allocation metric. The short profile reused a database. We still need measurements for construction, individual stages, other workloads and memory outside the tensor allocator.</p></details>
+<details><summary>Why can’t you claim a 30% speedup?</summary><p>The counted arithmetic excludes part of inference. Two low-rank multiplications can introduce an intermediate tensor and another kernel launch. A speed claim requires direct latency and throughput measurements under controlled deployment conditions.</p></details>
+<details><summary>Why these five benchmarks?</summary><p>The ARC subsets cover science questions of different difficulty. PIQA tests physical commonsense, HellaSwag tests event completion and WinoGrande tests reference resolution. Together they probe several ways compression could affect task performance.</p></details>
+<details><summary>How will you actually test a compressed model?</summary><p>We will reconstruct its saved allocation, check its active layers and cost, and pass that exact model to the fixed harness. We will score the same questions and options as the dense reference, compare predictions with labels and summarize each task across search seeds.</p></details>
+<details><summary>Why zero demonstrations?</summary><p>Our goal is to measure behavior immediately after training-free compression. Using zero examples removes variability from selecting and ordering demonstrations. It says nothing about the checkpoint’s original exposure to benchmark text.</p></details>
+<details><summary>Why use KL for selection?</summary><p>KL can detect a distribution shift even if the highest-ranked answer stays the same. It gives us a continuous fitness signal. Reserving the downstream questions for frozen models also protects their independence and reduces search cost.</p></details>
+<details><summary>What if perplexity looks good but accuracy declines?</summary><p>We would report both findings. Preserving next-token performance on WikiText-2 may coexist with reduced accuracy on a particular task. We would examine paired questions and seed variation before interpreting that difference.</p></details>
+<details><summary>Can you claim reasoning was preserved before running these tasks?</summary><p>No. The completed language-modeling tests support conclusions only about the measured corpus and settings. Once available, the five benchmark scores will support narrower claims about performance on those tasks.</p></details>
+</section>
+<section id="references" data-title="References and evidence">
+<h2>References and evidence</h2>
+<p>All lessons and calculations work offline. The following external links open the original research and harness definitions. The task links follow the repository’s main branch. Record the exact commit used when running the experiments.</p>
+<ul class="refs">
+<li><a href="https://arxiv.org/abs/1803.05457">Clark et al. (2018). Think you have Solved Question Answering? Try ARC, the AI2 Reasoning Challenge.</a></li>
+<li><a href="https://arxiv.org/abs/1911.11641">Bisk et al. (2020). PIQA: Reasoning about Physical Commonsense in Natural Language.</a></li>
+<li><a href="https://aclanthology.org/P19-1472/">Zellers et al. (2019). HellaSwag: Can a Machine Really Finish Your Sentence?</a></li>
+<li><a href="https://arxiv.org/abs/1907.10641">Sakaguchi et al. (2020). WinoGrande: An Adversarial Winograd Schema Challenge at Scale.</a></li>
+<li>Gao et al. (2024). <a href="https://github.com/EleutherAI/lm-evaluation-harness">EleutherAI Language Model Evaluation Harness</a>. See the <a href="https://github.com/EleutherAI/lm-evaluation-harness/blob/main/docs/interface.md">evaluation settings</a> and <a href="https://github.com/EleutherAI/lm-evaluation-harness/blob/main/lm_eval/api/task.py">scoring implementation</a>.</li>
+<li>Task definitions for <a href="https://github.com/EleutherAI/lm-evaluation-harness/blob/main/lm_eval/tasks/arc/arc_easy.yaml">ARC-Easy</a>, <a href="https://github.com/EleutherAI/lm-evaluation-harness/blob/main/lm_eval/tasks/arc/arc_challenge.yaml">ARC-Challenge</a>, <a href="https://github.com/EleutherAI/lm-evaluation-harness/blob/main/lm_eval/tasks/piqa/piqa.yaml">PIQA</a>, <a href="https://github.com/EleutherAI/lm-evaluation-harness/blob/main/lm_eval/tasks/hellaswag/hellaswag.yaml">HellaSwag</a>, <a href="https://github.com/EleutherAI/lm-evaluation-harness/blob/main/lm_eval/tasks/winogrande/default.yaml">WinoGrande</a> and <a href="https://github.com/EleutherAI/lm-evaluation-harness/blob/main/lm_eval/tasks/winogrande/preprocess_winogrande.py">WinoGrande preprocessing</a>.</li>
+</ul>
+<h3>Project sources</h3>
+<ul class="refs"><li><code>docs/submissions/Chapter3.pdf</code> · Sections 3.6 and 3.7 describe the metrics, benchmark deferral and limitations.</li>
+<li><code>AGENTS.md</code> · Model scope, counted MACs, data isolation, 8 GB constraint and reproducibility requirements.</li>
+<li><code>docs/audit/svd_obs_pairing_30pct_2026-12-15.md</code> · Reproducible rung and budget checks against the audited v4 configuration.</li>
+<li><code>HANDOFF.md</code> · Preliminary probe database and short profiling results. The figures in this guide reproduce the recorded values without rerunning the experiments.</li>
+<li><code>src/evohybrid/benchmark.py</code> · Timing boundaries, memory counters and projection formula.</li>
+<li><code>configs/qwen05_probe.json</code> and <code>configs/qwen05_smoke.json</code> · Zero-shot evaluation remains unset.</li></ul>
+<div class="actions"><a href="#home">Back to overview</a><a href="#protocol">Review the procedure</a></div>
+</section>
+</div></main></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), all=selector=>Array.from(document.querySelectorAll(selector));
+const body=document.body, mobile=matchMedia('(max-width:970px)'), sections=all('main section');
+let readingSize=19;
+function setSize(size){
+  readingSize=Math.min(25,Math.max(16,size));
+  body.style.setProperty('--font',readingSize+'px');
+  $('smaller').disabled=readingSize===16;$('larger').disabled=readingSize===25;
+  track();
+}
+$('smaller').onclick=()=>setSize(readingSize-1);
+$('larger').onclick=()=>setSize(readingSize+1);
+$('theme').onclick=()=>{$('theme').setAttribute('aria-pressed',body.classList.toggle('dusk'))};
+function menu(open){
+  body.classList.toggle('open',mobile.matches&&open);
+  body.classList.toggle('fold',!mobile.matches&&!open);
+  $('toggle').setAttribute('aria-expanded',open);
+  if(open&&mobile.matches)$('find').focus();
+}
+$('toggle').onclick=()=>menu($('toggle').getAttribute('aria-expanded')!=='true');
+$('veil').onclick=()=>menu(false);
+mobile.addEventListener('change',()=>menu(!mobile.matches));menu(!mobile.matches);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&body.classList.contains('open')){menu(false);$('toggle').focus()}});
+let group;
+sections.forEach((s,i)=>{
+  if(s.dataset.group){
+    group=document.createElement('div');
+    const title=document.createElement('div');title.className='sidehead';title.textContent=s.dataset.group;
+    group.append(title);$('contents').append(group);
+  }
+  const link=document.createElement('a');link.className='sidelink';link.href='#'+s.id;
+  const num=document.createElement('span');num.textContent=String(i+1).padStart(2,'0');
+  link.append(num,s.dataset.title);group.append(link);
+});
+const links=all('.sidelink');
+$('rail').addEventListener('click',e=>{if(mobile.matches&&e.target.closest('a'))menu(false)});
+const empty=document.createElement('div');empty.className='sidehead';empty.textContent='No matching lessons';empty.hidden=true;$('contents').after(empty);
+$('find').oninput=()=>{
+  const term=$('find').value.toLowerCase().trim();
+  links.forEach((a,i)=>a.hidden=!(sections[i].textContent+' '+a.textContent).toLowerCase().includes(term));
+  all('#contents>div').forEach(g=>g.hidden=!g.querySelector('a:not([hidden])'));
+  empty.hidden=links.some(l=>!l.hidden);
+};
+function mark(a,b){if(b)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')}
+const tabs=all('.toplink');
+function track(){
+  const max=Math.max(1,document.documentElement.scrollHeight-innerHeight);
+  const progress=Math.max(0,Math.min(100,Math.round(scrollY/max*100)))+'%';
+  $('meter').style.width=progress;$('percent').textContent=progress;
+  let current=sections.findLastIndex(s=>s.getBoundingClientRect().top<=125);
+  if(scrollY>=max-2)current=sections.length-1;
+  links.forEach((l,i)=>mark(l,i===current));
+  const mode=current<0?'home':(['protocol','scoring','report'].includes(sections[current].id)?'protocol':['drafts','defense'].includes(sections[current].id)?sections[current].id:'home');
+  tabs.forEach(a=>mark(a,a.hash==='#'+mode));
+}
+addEventListener('scroll',track,{passive:true});addEventListener('resize',track);
+let opened=[];
+addEventListener('beforeprint',()=>{opened=all('details:not([open])');opened.forEach(d=>d.open=true)});
+addEventListener('afterprint',()=>{opened.forEach(d=>d.open=false);opened=[]});
+$('print').onclick=()=>window.print();
+const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:3});
+function calcTime(){
+  const fields=['gen','lam','secs','setup','runs'].map($);
+  if(fields.some(f=>!f.value||!f.validity.valid))return $('runtimeOut').textContent='Enter valid positive values. Setup may be zero.';
+  const [g,l,t,f,r]=fields.map(x=>x.valueAsNumber), n=1+g*l, seconds=f+n*t;
+  $('runtimeOut').textContent=fmt(n)+' candidate slots per run × '+fmt(t)+' s + '+fmt(f)+' s setup = '+fmt(seconds)+' s ('+fmt(seconds/3600)+' h) per run. Total for '+fmt(r)+' run'+(r===1?'':'s')+' ≈ '+fmt(seconds*r/3600)+' h.';
+}
+$('runtime').oninput=calcTime;
+$('probe').onclick=()=>{$('secs').value='0.925';calcTime()};
+$('resetTime').onclick=()=>{all('#runtime input').forEach(f=>f.value=f.defaultValue);calcTime()};
+function bar(row,n,max,unit){
+  row.querySelector('b').style.width=(100*n/max)+'%';row.querySelector('em').textContent=fmt(n)+unit;
+}
+function memory(){
+  const vals=all('[data-reading]').map((row,i)=>{
+    const n=i===3?+$('svd').value:+row.dataset.reading;bar(row,n,10,' GB');return n;
+  });
+  const peak=Math.max(...vals);
+  $('memoryOut').textContent='Mean '+fmt(vals.reduce((a,b)=>a+b)/5)+' GB · Peak '+fmt(peak)+' GB. '+(peak>8?'Over the 8 GB limit by '+fmt(peak-8)+' GB.':peak===8?'At the limit with no headroom.':fmt(8-peak)+' GB below the allocation limit, before other GPU use.');
+}
+$('svd').oninput=memory;
+function flip(){
+  const d=+$('flip').value;
+  all('[data-choice]').forEach((row,i)=>bar(row,[41,39,41-d,39+d][i],100,'%'));
+  $('flipOut').textContent='Shift of '+fmt(d)+' pp. Dense selects B. '+(d>1?'Compressed selects C and misses the item.':d===1?'The compressed scores tie. The scoring implementation determines the tie break.':'Compressed also selects B.');
+}
+$('flip').oninput=flip;
+function accuracy(){
+ const inputs=['total','dense','compressed'].map($),[n,d,c]=inputs.map(f=>f.valueAsNumber);
+ if(inputs.some(f=>!f.value||!f.validity.valid)||d>n||c>n)return $('accOut').textContent='Use whole numbers. Enter at least one item and correct counts from zero to the total.';
+ const delta=(c-d)*100/n;
+ $('accOut').textContent='Dense '+d+'/'+n+' = '+fmt(100*d/n)+'%. Compressed '+c+'/'+n+' = '+fmt(100*c/n)+'%. Change '+(delta>0?'+':'')+fmt(delta)+' pp.';
+}
+$('report').oninput=accuracy;
+$('resetAcc').onclick=()=>{all('#report input').forEach(x=>x.value=x.defaultValue);accuracy()};
+const quizzes=all('.quiz');
+function tally(){
+ const done=quizzes.filter(q=>q.dataset.attempt);
+ $('quizCount').textContent=done.length+' of 5 attempted · '+done.filter(q=>q.dataset.attempt==='yes').length+' correct on latest try';
+}
+quizzes.forEach(q=>{
+ const buttons=Array.from(q.querySelectorAll('button'));
+ buttons.forEach((b,i)=>b.onclick=()=>{
+   buttons.forEach(a=>a.setAttribute('aria-pressed',a===b));
+   const yes=i===+q.dataset.correct;q.dataset.attempt=yes?'yes':'no';
+   q.querySelector('output').textContent=yes?'Correct. '+q.querySelector('details p').textContent.slice(3):'Try again or reveal the explanation.';
+   tally();
+ });
+});
+$('clearQuiz').onclick=()=>{quizzes.forEach(q=>{delete q.dataset.attempt;q.querySelector('output').textContent='';q.querySelector('details').open=false});all('.quiz button').forEach(b=>b.setAttribute('aria-pressed',false));tally()};
+const checks=all('#checklist input');
+function countChecks(){$('checkCount').textContent=checks.filter(x=>x.checked).length+' of '+checks.length+' reviewed'}
+$('checklist').onchange=countChecks;$('resetChecks').onclick=()=>{checks.forEach(x=>x.checked=false);countChecks()};
+const answers=all('#defense details');
+function revealLabel(){$('reveal').textContent=answers.every(x=>x.open)?'Hide all answers':'Show all answers';track()}
+$('reveal').onclick=()=>{const show=answers.some(x=>!x.open);answers.forEach(x=>x.open=show);revealLabel()};
+all('details').forEach(d=>d.ontoggle=revealLabel);
+calcTime();memory();flip();accuracy();countChecks();track();
+</script><script>
+(()=>{
+ function calculate(event){
+  const tool=event.target.closest('.rank-tool');
+  if(!tool)return;
+  const m=Number(tool.querySelector('[data-shape]').value), n=896, dense=m*n;
+  const input=tool.querySelector('[data-width]'), output=tool.querySelector('output');
+  if(event.type==='click'){
+   const mode=event.target.dataset.example;
+   if(!mode)return;
+   const last=Math.ceil(dense/(m+n))-1;
+   input.value=mode==='first'?(m===896?416:682):mode==='last'?last:mode==='next'?last+1:627;
+  }
+  const r=input.valueAsNumber;
+  if(!Number.isInteger(r)||r<1||r>896){output.textContent='Enter a whole rank from 1 to 896.';return}
+  const cost=r*(m+n),change=(Math.abs(cost-dense)*100/dense).toFixed(2);
+  output.textContent='Rank '+r+' · '+(100*(1-r/n)).toFixed(2)+'% discarded. Dense '+dense.toLocaleString('en-US')+' MACs. Factors '+cost.toLocaleString('en-US')+' MACs. '+(cost===dense?'Break-even. Both costs are equal.':(cost>dense?'Cost rises by ':'Cost falls by ')+change+'%.');
+ }
+ document.addEventListener('input',calculate);
+ document.addEventListener('click',calculate);
+})();
+</script>
+</body></html>
