@@ -1,7 +1,7 @@
 {
   "probe": "cross-type adjustment comparison",
   "date": "2026-12-17",
-  "search_code_version": 2,
+  "search_code_version": 3,
   "geometries": {
     "0.5B": {
       "build_hash": "1c7c0d0286c34520545547424a8e2021530c3653b712e37e8a6cfa499b0676b3",
