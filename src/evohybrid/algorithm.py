@@ -234,7 +234,8 @@ class SearchProblem:
             "version": self.cross_type if hasattr(self, "cross_type") else "one_rung",
             "adjust": self.cross_adjust if hasattr(self, "cross_adjust") else "rung",
             "attempts": 0, "returned": 0, "accepted": 0,
-            "rejected": {}, "by_direction": {"attention": 0, "mlp": 0},
+            "rejected": {}, "rejected_by_direction": {},
+            "by_direction": {"attention": 0, "mlp": 0},
             "attempts_by_direction": {"attention": 0, "mlp": 0},
             "accepted_by_direction": {"attention": 0, "mlp": 0},
             "adjusted": 0, "residual_abs_max": 0,
@@ -267,6 +268,13 @@ class SearchProblem:
             reason = info.get("reason") or "unknown"
             self.cross_stats["rejected"][reason] = \
                 self.cross_stats["rejected"].get(reason, 0) + 1
+            # Attribute the rejection to the direction that was attempted, so a
+            # rejection can never be counted without saying which side it was on
+            # (the 50-generation pilot recorded 9 control rejects and could not
+            # say which direction they came from).
+            if direction in self.cross_stats["by_direction"]:
+                per = self.cross_stats["rejected_by_direction"]
+                per[direction] = per.get(direction, 0) + 1
 
     def note_accepted(self, info: dict | None) -> None:
         """Mark a cross-type move as accepted by the (1+lambda) comparison."""
@@ -279,6 +287,7 @@ class SearchProblem:
     def cross_stats_summary(self) -> dict:
         out = dict(self.cross_stats)
         out["rejected"] = dict(out["rejected"])
+        out["rejected_by_direction"] = dict(out["rejected_by_direction"])
         out["by_direction"] = dict(out["by_direction"])
         out["attempts_by_direction"] = dict(out["attempts_by_direction"])
         out["accepted_by_direction"] = dict(out["accepted_by_direction"])
@@ -965,7 +974,8 @@ def _generation_record(problem: SearchProblem, gen: int, ch: Chromosome, fitness
     cost = problem.cost(ch)
     width = max(1, problem.budget_hi - problem.budget_lo)
     info = info or {}
-    batch = {"attempted": 0, "returned": 0, "by_direction": {}, "rejected": {}}
+    batch = {"attempted": 0, "returned": 0, "by_direction": {}, "rejected": {},
+             "rejected_by_direction": {}}
     for row in cross_infos or []:
         if not row or not row.get("cross_type_attempted"):
             continue
@@ -978,6 +988,10 @@ def _generation_record(problem: SearchProblem, gen: int, ch: Chromosome, fitness
         else:
             reason = ci.get("reason") or "unknown"
             batch["rejected"][reason] = batch["rejected"].get(reason, 0) + 1
+            d = ci.get("direction")
+            if d:
+                per = batch["rejected_by_direction"]
+                per[d] = per.get(d, 0) + 1
     return {
         "generation": int(gen),
         "fitness": float(fitness),
