@@ -8,9 +8,9 @@ change the search protocol: mutation, the MAC band and its repair, the (1+λ) ac
 `search_hash` is unchanged too, because every cluster setting lives in the config's `runtime`
 section, which is not hashed.
 
-Status: the local path and the distributed plumbing are tested on CPU (see "What has been
-tested"). **No run on real GPUs, on two machines, or over a VPN has been done yet.** Those are the
-first validation steps in the checklist at the end.
+For two RTX 4060 desktops and an RTX 5050 Laptop, [start with the machine setup](#3-two-pcs-and-a-laptop).
+The backend has passed single-machine CPU tests. Multi-machine CUDA, LAN and VPN runs
+still need validation.
 
 ## 1. How it works
 
@@ -23,13 +23,12 @@ first validation steps in the checklist at the end.
      (this process, in order)            one persistent actor per GPU (Ray)
                                            /           |            \
                                    worker 0        worker 1       worker N
-                                  RTX 4060 Ti      RTX 3060       other GPU
+                                  RTX 4060         RTX 4060       RTX 5050 Laptop
 ```
 
 - `evohybrid.fitness_backend` defines the interface. A backend receives a list of candidates for
   one stage and returns one value per candidate, **in the order it received them, after all of them
-  are finished**. The coordinator then ranks. Because of that barrier, the order in which workers
-  finish cannot change ranking or selection.
+  are finished**. For the same scores, completion order cannot change the ranking.
 - Each generation sends at most one batch per stage: up to 16 new offspring for stage 1, the 4
   survivors for stage 2, and the finalist for stage 3 (cached candidates are not re-sent). The
   random restarts of the start chromosome are one batch of three.
@@ -60,155 +59,455 @@ by construction.
 
 ### Failure handling
 
-- If a task raises an error, its worker dies, or it runs longer than `task_timeout_s`, the task is
-  retried on a different worker, up to `max_retries` extra attempts.
+- If a search task raises an error, its worker dies, or it exceeds `task_timeout_s`, RayBackend
+  retries it up to `max_retries` times. It prefers an idle worker that has not tried that task.
 - A worker that times out is killed and retired, because a running evaluation cannot be safely
   interrupted. A worker that fails `max_worker_failures` tasks in a row is retired too.
 - If a task cannot be completed, or no workers remain, the backend raises `BackendError`. The search
   stops **inside** the generation, before ranking or acceptance. Nothing is skipped, and no
   placeholder value is ever ranked.
-- `experiments` writes the usual `<tag>.failed.json` record and then stops the whole grid instead
-  of failing every remaining cell the same way. Cells that are already complete are skipped when the
-  grid is restarted (existing behaviour).
-- Every task is counted once. Identical candidates in one batch are evaluated once and the value is
-  shared, and a second result for a finished task would be logged as a duplicate and ignored.
+- For a `BackendError` during search, `experiments` writes `<tag>.failed.json` and stops the grid.
+  Startup, cross-check and held-out test errors fall outside this retry and recording loop.
+  Restarting the grid skips completed cells.
+- Identical candidates within a batch share one evaluation. The coordinator counts each
+  successful task once and ignores any duplicate result.
 
 ### What each run records (Ray mode)
 
 - `backend` in the result JSON: cluster resources and nodes, each worker's host, IP, GPU name and
   memory, CUDA runtime, package versions, Ray version, code revision, database path, load time,
   dense round-off, settings, and all failures and retirements.
-- `worker_stats`: tasks per stage, busy time and peak VRAM for each worker.
-- `<tag>.tasks.jsonl` next to the result (or `<out>.tasks.jsonl` for `staged_run`): one row per
-  attempt with the batch, stage, task id, worker, host, attempt number, status, fitness, evaluation
-  seconds, wall seconds and peak VRAM.
+- `worker_stats` records tasks per stage, busy time and peak allocated VRAM per worker.
+  These counters accumulate across cells in one grid invocation.
+- The `.tasks.jsonl` file next to the result records batch, stage, task ID, worker, host,
+  attempt number and status. Successful attempts include fitness, timings and peak VRAM.
+  Failed attempts include the error.
 - Seeds, configs, hashes and provenance are recorded exactly as in a local run.
 
 ## 2. Local mode (default, one GPU)
 
-Nothing changes. These commands are the same as before; `--backend local` is the default.
+The supplied probe config defaults to `--backend local`.
 
 ```text
 python -m evohybrid.experiments --config configs/qwen05_probe.json --db outputs/databases/qwen05_probe_v2 --arms hybrid --targets 0.20 --seeds 0 --test-finalists --out-dir outputs/results/staged_single
 python -m evohybrid.staged_run --config configs/qwen05_probe.json --db outputs/databases/qwen05_probe_v2 --mode staged --out outputs/results/f61_staged_t020_s0.json
 ```
 
-## 3. Distributed LAN mode
+## 3. Two PCs and a laptop
 
-### 3.1 Operating system
+Start with the two desktops. Add the laptop between runs, then repeat the checks. This example
+assumes one CUDA GPU per participating machine and a trusted private LAN. Replace the example
+addresses with the machines’ actual LAN IPv4 addresses. Keep them stable for the run.
 
-Use **Linux** on every machine if you can. Ray's own documentation says that on Windows "support
-for multi-node Ray clusters is currently experimental and untested"
-([Ray installation docs](https://docs.ray.io/en/master/installation.html)). Single-machine Ray on
-Windows works, but a two-PC cluster of Windows machines is not a supported setup. Options, best
-first:
+| Machine | Example IP | Job |
+|---|---|---|
+| PC 1, RTX 4060 | `192.168.1.100` | Ray head, search coordinator, GPU worker, result files |
+| PC 2, RTX 4060 | `192.168.1.101` | GPU worker |
+| Laptop, RTX 5050 | `192.168.1.102` | Optional third GPU worker, plugged in with sleep disabled |
 
-1. Native Linux (for example Ubuntu 22.04 or 24.04) with the NVIDIA driver.
-2. WSL2 on Windows 11 with **mirrored networking** (so the WSL2 IP is the LAN IP) and the NVIDIA
-   WSL driver. Check that `nvidia-smi` works inside WSL2. This is not verified for this project.
-3. Native Windows on both machines: try it only with the check command in 3.6, and expect problems.
+Only PC 1 launches the search. Each GPU must fit a complete model and evaluation. The cards
+do not pool VRAM. If the laptop lacks memory or a stable connection, leave it out of Ray and
+use it as an SSH terminal to PC 1. In that case, run the coordinator inside `tmux` on PC 1
+so closing the laptop leaves the search running. The terminal needs no model, database or Ray.
+A CPU-only head is also possible with `--num-gpus=0`. It still needs the project, database,
+tokenizer and data. Run the local GPU comparison on a GPU desktop in that case.
 
-All machines must run the same Python minor version and the same Ray version (Ray refuses to
-connect otherwise). Keep PyTorch and Transformers at the same versions too. Different CUDA builds
-are allowed for different GPUs, but they are recorded per worker.
+### 3.1 Prepare Linux on each participating machine
 
-### 3.2 Install on every machine
+[Ray supports multi-node deployments on Linux](https://docs.ray.io/en/latest/cluster/getting-started.html).
+Use native Ubuntu 24.04 with a working NVIDIA driver where possible. The following Windows 11
+22H2+ path uses WSL2 and still needs validation on your network.
 
-```text
-git clone <your copy of the repository> && cd thesis-evolutionary-pruning
-git checkout <the same commit on every machine>
-python -m venv .venv && source .venv/bin/activate
-# install the PyTorch wheel for this machine's driver first (https://pytorch.org/get-started/locally/)
-python -m pip install -e ".[wikitext,ray]"
+1. Install or update the Windows NVIDIA driver. [NVIDIA’s WSL guide](https://docs.nvidia.com/cuda/wsl-user-guide/index.html)
+   explains why installing a Linux display driver inside WSL can break GPU access.
+2. For a new installation, run `wsl --install -d Ubuntu-24.04` in administrator PowerShell.
+   Restart if prompted, open Ubuntu and create the Linux user. Run `wsl --update` and
+   `wsl --list --verbose` in PowerShell. Confirm version 2. See [Install WSL](https://learn.microsoft.com/en-us/windows/wsl/install).
+3. Merge the following setting into `%UserProfile%\.wslconfig`. Save work in all WSL sessions,
+   run `wsl --shutdown` in PowerShell, then reopen Ubuntu. Check Windows and Hyper-V firewall
+   rules in section 3.4. [Mirrored networking](https://learn.microsoft.com/en-us/windows/wsl/networking#mirrored-mode-networking)
+   allows LAN peers to reach WSL directly.
+
+```ini
+[wsl2]
+networkingMode=mirrored
 ```
 
-### 3.3 Local artifacts on every machine
+Run the remaining commands in **Bash inside Linux**, including on Windows hosts.
 
-Every worker reads these from its own disk. Nothing large crosses the network.
+```bash
+nvidia-smi
+ip -br -4 addr
+free -h
+df -h "$HOME"
+```
 
-- **The database**: copy the built directory (for example `outputs/databases/qwen05_probe_v2`) to
-  each machine, or build it once per machine from the same config. Then check with
-  `python -m evohybrid.database info --db <path>` that `build_hash` matches. If the path differs
-  from the coordinator's, set `EVOHYBRID_DB=<local path>` in the shell **before** `ray start` on
-  that machine.
-- **The model**: the Hugging Face cache must contain `Qwen/Qwen2.5-0.5B` at the pinned revision. Run
-  one local command once with internet access, or copy the cache directory. To run with no internet,
-  set `HF_HUB_OFFLINE=1` and `HF_DATASETS_OFFLINE=1` before `ray start`.
-- **The data**: the `datasets` cache must contain WikiText-2, because the worker rebuilds the
-  fitness split and checks it against the coordinator. Any difference is refused at startup.
+Check host RAM as well as VRAM. [WSL defaults to half the host's RAM](https://learn.microsoft.com/en-us/windows/wsl/wsl-config).
+A 16 GB laptop can be tight. The screen reference and one default streamed chunk each use
+about 2.49 GB of host memory (8,192 × 151,936 × 2 bytes), alongside database pages, Python,
+Ray and the OS. Check `free -h` and `nvidia-smi` during the trial. Keep peak VRAM within 8 GB.
 
-### 3.4 Network
+### 3.2 Install the same environment on each node
 
-- Use one private network; wired Ethernet is best. No internet access is needed during the run.
-- Ask the department whether you may run cluster services and open ports between the machines.
-- Pin Ray's ports so you can open exactly those in the firewall, **only** for the other cluster
-  machines:
+Use a full checkout. `distributed-files.zip` contains only selected files and lacks the configs
+and core modules. For a fresh Ubuntu checkout, run the following on each machine.
 
-| Port | Use |
-|---|---|
-| 6379 | head node (GCS), what `--address` points to |
-| 8076 | object manager (set with `--object-manager-port`) |
-| 8077 | node manager (set with `--node-manager-port`) |
-| 10002–10100 | worker processes (`--min-worker-port`, `--max-worker-port`) |
-| 8265 | dashboard (optional; keep it closed or local only) |
+```bash
+sudo apt-get update
+sudo apt-get install -y git python3.12-venv
+git clone --branch distribute https://github.com/fallerfare/thesis-evolutionary-pruning.git
+cd thesis-evolutionary-pruning
+git rev-parse HEAD
+git status --short
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+```
 
-Never expose these ports to the internet. Ray runs any code that a connected client sends.
+Compare revisions. If they differ, use `git checkout --detach <PC-1-commit>` on the other
+clean checkouts. Keep the working trees clean. Choose the same CUDA-enabled PyTorch wheel
+for all cards and drivers using the [PyTorch installer](https://pytorch.org/get-started/locally/).
+For the RTX 5050 Laptop and RTX 4060 desktops with compatible drivers, try the
+[CUDA 13.0 build](https://pytorch.org/blog/pytorch-2-12-release-blog/).
+
+```bash
+python -m pip install torch --index-url https://download.pytorch.org/whl/cu130
+python -m pip install -e ".[wikitext,ray,dev]" "ray[default]==2.61.0"
+python -m pip check
+python -V
+python -m pip freeze --exclude-editable > "$HOME/evohybrid-packages.txt"
+python - <<'PY'
+import torch, ray, transformers, datasets
+print(torch.__version__, torch.version.cuda, ray.__version__, transformers.__version__, datasets.__version__)
+assert torch.cuda.is_available() and torch.cuda.is_bf16_supported()
+x = torch.ones((64, 64), device="cuda", dtype=torch.bfloat16)
+print(torch.cuda.get_device_name(), (x @ x)[0, 0].item())  # expect 64.0
+PY
+```
+
+Use the same Python minor and exact Ray version. Compare the package lists and align
+PyTorch, Transformers, NumPy and datasets. Run these tests before starting the cluster.
+The Ray tests create a local CPU runtime. A skip for missing Ray leaves that path untested.
+
+```bash
+python -m pytest -q tests/test_fitness_backend.py tests/test_ray_backend.py
+```
+
+### 3.3 Build once on PC 1 and copy to the workers
+
+From the repository root in the active environment, set these variables **on each machine**.
+Repeat them if you open a new shell. Use an absolute local path on every node so Ray workers
+can find the database regardless of their working directory.
+
+```bash
+export CFG=configs/qwen05_probe.json
+export EVOHYBRID_DB="$PWD/outputs/databases/qwen05_probe_v2"
+export HEAD_IP=192.168.1.100
+mkdir -p outputs/runtime outputs/databases
+```
+
+On **PC 1 only**, build into an empty destination. You can reuse a complete, compatible
+database. The reader requires `format_version: 3` even though this example directory ends in
+`_v2`. Generate the checksum list for the database you will use.
+
+```bash
+python -m evohybrid.database build --config "$CFG" --out "$EVOHYBRID_DB" --device cuda
+(cd "$EVOHYBRID_DB" && find . -type f -print0 | sort -z | xargs -0 sha256sum) > outputs/runtime/db.sha256
+```
+
+Copy the **entire directory** and `outputs/runtime/db.sha256` to the same relative locations
+on PC 2 and the laptop. Use removable storage or an existing secure file transfer. For example,
+with SSH enabled on PC 1, run these from each worker's checkout with a fresh destination.
+Replace `user` and adjust the remote path if needed.
+
+```bash
+scp -r "user@$HEAD_IP:thesis-evolutionary-pruning/outputs/databases/qwen05_probe_v2" outputs/databases/
+scp "user@$HEAD_IP:thesis-evolutionary-pruning/outputs/runtime/db.sha256" outputs/runtime/
+```
+
+On **every node**, verify all files against PC 1. The `build_hash` identifies the build
+configuration. Only the file checksums verify that the copies contain the same bytes.
+With internet access, populate the pinned Qwen2.5-0.5B, tokenizer and WikiText-2 caches
+and verify the 192-window fitness rebuild before starting Ray.
+
+```bash
+(cd "$EVOHYBRID_DB" && sha256sum -c -) < outputs/runtime/db.sha256
+python -m evohybrid.database info --db "$EVOHYBRID_DB"
+python - <<'PY'
+import os
+from evohybrid import stages
+from evohybrid.adapters import qwen
+from evohybrid.config import load_config
+from evohybrid.database import HybridDatabase
+from evohybrid.ray_backend import coordinator_stages
+cfg = load_config(os.environ["CFG"])
+db = HybridDatabase(os.environ["EVOHYBRID_DB"])
+assert db.build_hash == cfg.build_hash, "Database and config differ"
+print(db.build_hash)
+coordinator_stages(cfg, db, 192, stages.DEFAULT_SCHEDULE)
+m = cfg.model
+qwen.load_model(m["id"], "cuda", m["dtype"], m["revision"])
+PY
+export HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1
+```
+
+Stop on any error. For a CPU-only head, omit the CUDA checks and model load there.
+Set the offline variables **before** `ray start` and keep them in the coordinator shell.
+If a cache is missing, stop Ray on that node, unset both offline variables, repeat the cache
+step, then restart it. Keep the code compatibility check enabled.
+
+### 3.4 Set up Ray on PC 1, PC 2 and the laptop
+
+**PC 1 creates the cluster token once.** PC 2 and the laptop use copies of that token.
+If the laptop only serves as an SSH terminal, skip Ray setup on it.
+
+#### Restrict network access
+
+Use wired Ethernet where possible. Only run Ray on a network you control or have permission
+to use. Any client with cluster access can execute code on the nodes. Restrict inbound traffic
+to the other participating IPs on the private interface. Never forward Ray ports through a router.
+For an untrusted LAN, use an isolated private VPN (section 4).
+See [Ray security](https://docs.ray.io/en/latest/ray-security/index.html) and
+[Ray ports](https://docs.ray.io/en/latest/core/configure.html#ports-configurations).
+
+| Destination | TCP ports in the commands below | Service |
+|---|---|---|
+| PC 1 | 6379 | Head control service (GCS) |
+| Every node | 8076, 8077 | Object and node managers |
+| Every node | 8078, 8079, 8080, 8081 | Runtime environment agent, dashboard agent gRPC and HTTP, metrics |
+| Every node | 10002–10100 | Worker processes |
+
+Allow peer traffic in both directions. Keep the dashboard (8265) and Ray Client (10001)
+closed to the network. This setup runs the Python driver directly on PC 1. If a port is in
+use, change the corresponding flag and firewall rule together. On WSL check both the host
+and Hyper-V firewalls. Avoid global inbound exceptions.
+
+#### All participating machines — prepare the shell
+
+Use Ubuntu Bash in the project directory with the environment from section 3.2.
+Repeat this block in each new shell used to start Ray, check status or run the coordinator.
+Use PC 1’s actual LAN IP on every machine.
+
+```bash
+source .venv/bin/activate
+ray --version
+export HEAD_IP=192.168.1.100
+unset RAY_AUTH_TOKEN
+export RAY_AUTH_MODE=token
+export RAY_AUTH_TOKEN_PATH="$HOME/.ray/evohybrid.token"
+mkdir -p "$HOME/.ray"
+```
+
+#### PC 1 — generate or reuse the head token
+
+[Ray 2.61 enables token authentication by default](https://docs.ray.io/en/latest/core/internals/token-authentication.html).
+The command below keeps an existing EvoHybrid token. On first setup it temporarily clears
+the custom path so Ray can generate or reuse its default token at `~/.ray/auth_token`.
+It copies that token to `~/.ray/evohybrid.token` without displaying it. If the default
+token belongs to another cluster, use the dedicated token option below instead.
+
+```bash
+if [[ ! -e "$RAY_AUTH_TOKEN_PATH" ]]; then
+  (unset RAY_AUTH_TOKEN_PATH && ray get-auth-token --generate >/dev/null) &&
+    install -m 600 "$HOME/.ray/auth_token" "$RAY_AUTH_TOKEN_PATH"
+fi
+```
+
+**Only if PC 1’s default token belongs to another cluster**, create a separate secret
+with this alternative. It refuses to overwrite an existing EvoHybrid token.
+
+```bash
+(umask 077 && set -o noclobber && python -c 'import secrets; print(secrets.token_hex(32))' > "$RAY_AUTH_TOKEN_PATH")
+```
+
+#### PC 2 and laptop — copy PC 1’s token
+
+Run this on **each GPU worker** if PC 1 has SSH enabled. Replace `user` with PC 1’s
+Linux username. Verify the SSH host key before accepting a new connection. Alternatively,
+transfer PC 1’s `~/.ray/evohybrid.token` privately to the same path on each worker.
+Leave each worker’s default `~/.ray/auth_token` intact. Local tests may have created
+different tokens there.
+
+```bash
+(umask 077 && scp "user@$HEAD_IP:.ray/evohybrid.token" "$RAY_AUTH_TOKEN_PATH")
+```
+
+#### All participating machines — verify the token
+
+```bash
+chmod 600 "$RAY_AUTH_TOKEN_PATH" &&
+  ray get-auth-token >/dev/null && echo "Token OK"
+```
+
+Wait for `Token OK` on each machine before starting Ray. This confirms that the local
+file is readable. Joining PC 1 in section 3.5 verifies that the tokens match. If a worker
+reports an authentication error, repeat the copy from PC 1 and check the shell settings.
+Keep token files and their contents out of Git, logs, screenshots and chat.
 
 ### 3.5 Start the cluster
 
-On the head machine (example IP 192.168.1.100, which also runs the coordinator and one worker):
+In each prepared Bash shell, define the same options. This example assumes Ray 2.61.0.
+Check `ray start --help` if your version differs.
 
-```text
+```bash
+ray get-auth-token >/dev/null
+ports=(--object-manager-port=8076 --node-manager-port=8077
+       --runtime-env-agent-port=8078 --dashboard-agent-grpc-port=8079
+       --dashboard-agent-listen-port=8080 --metrics-export-port=8081
+       --min-worker-port=10002 --max-worker-port=10100)
+```
+
+**PC 1** starts the head once. It also advertises its RTX 4060.
+
+```bash
+ray start --head --node-ip-address="$HEAD_IP" --port=6379 --include-dashboard=false \
+  "${ports[@]}" --num-gpus=1 --disable-usage-stats
+```
+
+Wait for `Ray runtime started`. **Before connecting PC 2**, check the head in the same
+Ubuntu terminal on PC 1.
+
+```bash
+ray status --address="$HEAD_IP:6379"
+```
+
+Expect one active node and one GPU in total. If the check fails, follow
+[Troubleshoot Ray on PC 1](#troubleshoot-ray-on-pc-1) before adding workers.
+
+**PC 2** joins using its own IP and the head address.
+
+```bash
+ray start --address="$HEAD_IP:6379" --node-ip-address=192.168.1.101 \
+  "${ports[@]}" --num-gpus=1 --disable-usage-stats
+```
+
+Run sections 3.6 and 3.7 with two GPUs first. Between runs, **the laptop** can then join.
+
+```bash
+ray start --address="$HEAD_IP:6379" --node-ip-address=192.168.1.102 \
+  "${ports[@]}" --num-gpus=1 --disable-usage-stats
+```
+
+#### Troubleshoot Ray on PC 1
+
+If `ray status` reports `ConnectionError: Could not find any running Ray instance`,
+the current shell could not discover a cluster. The command only checks status.
+The head may still be running in a different environment.
+
+1. Open the same Ubuntu installation on **PC 1** that you used for setup. On Windows,
+   open the Ubuntu WSL2 terminal. Activate the project environment and check the LAN address.
+
+```bash
+cd ~/thesis-evolutionary-pruning
 source .venv/bin/activate
-export EVOHYBRID_DB=$PWD/outputs/databases/qwen05_probe_v2   # only if paths differ
-ray start --head --node-ip-address=192.168.1.100 --port=6379 \
-  --object-manager-port=8076 --node-manager-port=8077 \
-  --min-worker-port=10002 --max-worker-port=10100 --num-gpus=1 --disable-usage-stats
+command -v ray
+ray --version
+hostname -I
+ip -br -4 addr
 ```
 
-On each additional machine (example 192.168.1.101):
+2. Confirm that `ray` comes from `.venv/bin`. Replace the example below with PC 1’s
+   LAN IPv4 from the interface reachable by PC 2. If WSL only shows a private NAT
+   address, revisit [mirrored networking](#31-prepare-linux-on-each-participating-machine).
+   Restore the shared token settings and check whether anything is listening on port 6379.
 
-```text
-source .venv/bin/activate
-export EVOHYBRID_DB=/path/to/qwen05_probe_v2               # only if paths differ
-ray start --address=192.168.1.100:6379 --node-ip-address=192.168.1.101 \
-  --object-manager-port=8076 --node-manager-port=8077 \
-  --min-worker-port=10002 --max-worker-port=10100 --num-gpus=1 --disable-usage-stats
+```bash
+export HEAD_IP=192.168.1.100
+unset RAY_AUTH_TOKEN
+export RAY_AUTH_MODE=token
+export RAY_AUTH_TOKEN_PATH="$HOME/.ray/evohybrid.token"
+ray get-auth-token >/dev/null
+ss -ltnp 'sport = :6379'
 ```
 
-`ray status` on any machine should show every node and the total GPU count. To add a third or
-fourth computer later, repeat the second command on it. No source code changes are needed: the
-backend starts one worker per GPU it finds (or `runtime.ray.num_workers`).
+3. Choose the next step based on the output.
 
-### 3.6 Check the cluster before a real run
+   - **Token check failed.** Repeat the [Ray setup for PC 1](#34-set-up-ray-on-pc-1-pc-2-and-the-laptop)
+     before continuing.
+   - **A listener appears.** Try `ray status --address="$HEAD_IP:6379"`. If it works,
+     keep using the explicit address. If it fails, identify the listener and check the
+     address, port and token used at startup before starting another head.
+   - **No listener appears.** If the head uses the guide’s port, restore the database
+     path and offline variables from section 3.3 in any new shell. Repeat the
+     [section 3.5](#35-start-the-cluster) options block and PC 1 startup command, then
+     repeat the explicit status check. The options block sets the ports for the firewall.
 
-```text
-python -m evohybrid.ray_backend check --config configs/qwen05_probe.json \
-  --db outputs/databases/qwen05_probe_v2 --address 192.168.1.100:6379 --out outputs/runtime/cluster_check.json
+If startup still fails, save the full `ray start --head` error, `ray --version` output
+and the shell you used. Check `/tmp/ray/session_latest/logs/gcs_server.err` if it exists.
+Keep the token private.
+
+### 3.6 Verify membership and cross-GPU results on PC 1
+
+```bash
+ray status --address="$HEAD_IP:6379"
+N=2   # change to 3 after the laptop joins
+python -m evohybrid.ray_backend check --config "$CFG" --db "$EVOHYBRID_DB" \
+  --address "$HEAD_IP:6379" --out "outputs/runtime/cluster_check_$N.json"
 ```
 
-This starts the workers, runs the compatibility gate, prints each worker's host, GPU and load time,
-then scores the dense model and the fixed-rule allocation at all three stages **on every worker**
-and prints the spread between GPUs. Keep the JSON: it is the cross-GPU numerical record that the
-thesis needs (see section 5).
+**Stop if the counts or hosts are wrong.** Expect two active nodes and two GPUs initially,
+then three of each. The backend uses the GPUs Ray advertises. A check with one missing
+machine can still succeed. Inspect `backend.workers` for the expected IPs and GPU names.
+The report should contain six candidate/stage combinations (dense and fixed rule, three
+stages each), each with one finite score per worker. Check `worker_stats` for peak VRAM,
+and keep the report. The command reports numerical spread without imposing a threshold.
+Follow section 5 before interpreting results.
 
-### 3.7 Run
+If a node is missing, check its advertised LAN IP, token file, software versions and firewall.
+If the check reports a split or code mismatch, compare Git state, caches and checksums.
+If a worker runs out of memory, leave it out and recheck the remaining cluster. Restart the
+affected Ray node after changing exported variables. Workers inherit their startup environment.
 
-```text
-python -m evohybrid.experiments --config configs/qwen05_probe.json --db outputs/databases/qwen05_probe_v2 \
-  --arms hybrid --targets 0.20 --seeds 0 --test-finalists --out-dir outputs/results/ray_single \
-  --backend ray --address 192.168.1.100:6379
+### 3.7 Compare trial runs on PC 1, then launch the search
 
-python -m evohybrid.staged_run --config configs/qwen05_probe.json --db outputs/databases/qwen05_probe_v2 \
-  --mode staged --out outputs/results/f61_staged_t020_s0_ray.json --backend ray --address 192.168.1.100:6379
+Use separate directories for local, two-GPU, three-GPU and production results. The grid
+runner skips completed filenames even when the backend or generation count changes.
+Start with one generation at 20% whole-model counted MAC reduction on Qwen2.5-0.5B.
+Run the commands sequentially so the local model releases its GPU before Ray starts actors.
+
+```bash
+trial=(--config "$CFG" --db "$EVOHYBRID_DB" --arms hybrid --targets 0.20 --seeds 0)
+G=1
+python -m evohybrid.experiments "${trial[@]}" --generations "$G" --backend local \
+  --out-dir "outputs/results/local_g$G"
+python -m evohybrid.experiments "${trial[@]}" --generations "$G" --backend ray \
+  --address "$HEAD_IP:6379" --out-dir "outputs/results/ray${N}_g$G"
+python - "$N" "$G" <<'PY'
+import json, sys
+from pathlib import Path
+n, g = sys.argv[1:]
+def read(folder):
+    path = Path("outputs/results") / folder / "hybrid_t0.20_s0.json"
+    data = json.loads(path.read_text())
+    assert data["staged"] and data["generations_run"] == int(g)
+    return data
+a, b = read(f"local_g{g}"), read(f"ray{n}_g{g}")
+for key in ("build_hash", "search_hash", "eval_hash", "stage_records", "history", "best"):
+    print(key, "equal" if a[key] == b[key] else "DIFFERS")
+print("Worker stats", b["worker_stats"])
+print("Failures", b["backend"]["failures"])
+print("Search seconds, local and Ray", a["timings"]["search_s"], b["timings"]["search_s"])
+PY
 ```
 
-Run the coordinator on the head machine. It stays connected for the whole search; if it exits, the
-workers are released. `--flat` (experiments) and `--mode flat` (staged_run) are local diagnostics
-only, and are refused with `--backend ray`. The test evaluation (`--test-finalists`, or by default
-in `staged_run`) runs on a worker, on that worker's copy of the test split.
+Investigate differences and failures. Check `hybrid_t0.20_s0.tasks.jsonl` for successful
+work on each expected host. Repeat the block with `G=10`. After adding the laptop, repeat
+3.6 and both trials with `N=3`. Reuse the matching local control. Compare timings and scores
+before deciding whether to include the laptop. A slow GPU can hold up the whole stage.
+To exclude it, run `ray stop` on the laptop between runs and recheck membership on PC 1.
 
-To stop the cluster: `ray stop` on every machine.
+For a full-length **single cell** with held-out test KL and perplexity, use the following on PC 1.
+The [README](../../README.md#run-the-full-staged-grid) lists the full grid. Use the same
+`--backend ray --address "$HEAD_IP:6379"` flags and a separate production directory for it.
+
+```bash
+python -m evohybrid.experiments "${trial[@]}" --test-finalists --backend ray \
+  --address "$HEAD_IP:6379" --out-dir "outputs/results/ray${N}_production"
+```
+
+Keep the coordinator alive. The first live worker evaluates the held-out test split.
+`--flat` and `staged_run --mode flat` are local diagnostics. When finished, run `ray stop`
+on each participating worker machine, then on PC 1. This stops the local Ray services.
 
 ### 3.8 Configuration (optional)
 
@@ -241,8 +540,9 @@ CLI flags override these. The section is validated by `config.validate_config`. 
 
 ## 4. Optional: different locations over a private VPN
 
-The same backend works over a private VPN such as [Tailscale](https://tailscale.com/). It is not a
-dependency of the code.
+For Tailscale, follow the [separate setup guide for two PCs and a laptop](TAILSCALE.md).
+It covers access grants, Linux and WSL2 addresses, authentication and trial runs.
+The following general steps apply to other private VPNs.
 
 1. Install the VPN on every machine and confirm that the machines can reach each other's VPN
    addresses (for example `ping 100.x.y.z`), and that the ports in 3.4 are open on the VPN interface.
@@ -266,17 +566,18 @@ number. The CPU tests showed two things:
   (Ray sets `OMP_NUM_THREADS=1` in workers when it is unset), fitness values differed by about
   1e-8 relative. All decisions were still the same in that small run, but that is not a guarantee.
 
-On GPUs the KL is computed on the device, but **different GPU models (4060 Ti vs 3060) are not
-assumed to give bitwise equal values**. Before quoting distributed results:
+The RTX 4060 and RTX 5050 Laptop may give different KL values. Before quoting distributed
+results, check whether the differences affect decisions.
 
 1. Run `ray_backend check` and record the spread at each stage.
-2. Compare the spread with the fitness differences that decide rankings and acceptances (the
-   per-generation `stage_records` show how close the competing values are).
-3. Run one short search locally and with the cluster, with the same seed, and compare
-   `stage_records`. Document any difference in trajectory.
+2. Compare the spread with the parent and finalist fitness gap in `stage_records` for the
+   hybrid trials. The records show the best score and the indices retained at each stage.
+   They omit the full ranking, so these two probe candidates cannot rule out every rank change.
+3. Compare `kept`, `finalist`, `accepted` and the final allocation across same-seed trials.
+   Distinguish small score differences from changes in which candidates survived.
 
-If the spread can flip a ranking, the cleanest fix is to run each stage on a single GPU model, or to
-accept the difference and report it. Do not change the search to hide it.
+If adding the laptop changes decisions, document the divergence and repeat the check with
+the two RTX 4060s. The backend has no per-stage GPU model selector.
 
 ## 6. What has been tested, and what has not
 
@@ -297,9 +598,10 @@ Tested in a CPU-only container (no GPU, one machine):
   with two CPU workers produced identical results when thread settings matched (see section 5), and
   `ray_backend check` ran.
 
-Not tested (no GPUs or second machine were available):
+The single-machine Windows CPU rerun with Python 3.12 and Ray 2.61.0 passed 34 fitness
+backend tests and 9 Ray tests. The following still need validation on the machines.
 
-- CUDA workers, VRAM use, and the RTX 4060 Ti / RTX 3060 pair.
+- CUDA workers, VRAM use, and the two RTX 4060s with the RTX 5050 Laptop.
 - Two or more machines over LAN, firewall and port settings, WSL2 or Windows clusters.
 - VPN mode.
 - Speedup. The ideal round counts in the design document are upper bounds: stage 2 has four
@@ -315,16 +617,16 @@ Not tested (no GPUs or second machine were available):
 | 4 One candidate on each GPU | `ray_backend check` | no OOM; times recorded |
 | 5 Cross-GPU comparison | `ray_backend check --out ...` | spread recorded and assessed (section 5) |
 | 6 One generation | `experiments ... --generations 1 --backend ray` vs local | same `stage_records`, or the difference is documented |
-| 7 Short search | 10 generations, local vs Ray, same seed | coherent result; `tasks.jsonl` has no duplicates or missing tasks |
-| 8 Worker failure | stop one worker's machine (`ray stop`) mid-run | tasks retried on the others; run finishes, or aborts with a clear error |
-| 9 Scaling | add a third node with `ray start` | picked up with no code change |
-| 10 Benchmark | full search, local vs Ray | wall time, speedup, per-worker busy time and peak VRAM from `worker_stats` |
+| 7 Short search | 10 generations, local vs Ray, same seed | one successful attempt per task ID in the completed run's task log |
+| 8 Optional failure drill | during a disposable trial only, stop Ray on PC 2, then rejoin after the trial | retries succeed or the search stops with a clear error |
+| 9 Scaling | add the laptop between runs and repeat steps 2–7 | three distinct worker hosts evaluate candidates |
+| 10 Benchmark | full search, local vs Ray | compare `timings.search_s` and wall time separately, record busy time and VRAM from `worker_stats` |
 
 ## 8. Limitations and future work
 
 - Workers cannot join or leave during a run, and a retired worker is not restarted. Restart the
   search to use it again; completed grid cells are skipped.
 - One candidate is never split across GPUs.
-- There is no coordinator checkpoint/resume of RNG and cache state inside a search. The existing
-  `checkpoint_every` partial JSON is still written. A long run that dies restarts its cell.
+- An interrupted search restarts its cell. The `staged_run` partial JSON records progress.
+  Neither runner restores RNG and cache state from it.
 - The coordinator and its connection to the head node are a single point of failure.

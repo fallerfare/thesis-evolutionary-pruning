@@ -50,7 +50,7 @@ https://pytorch.org/get-started/locally/.
 | `evohybrid.benchmark` | Runtime and memory profiler, flat-search prediction |
 
 Old per-linear modules (`qwen_model.py`, `LevelGrid`, the v1 manifest reader) are deliberately gone.
-Database format version 2 rejects v1 databases.
+The reader requires manifest format 3. The directory suffix `_v2` in the examples is just a name.
 
 ## Quickstart
 
@@ -82,9 +82,9 @@ Check `staged` in `outputs/results/staged_single/hybrid_t0.20_s0.json`: it shoul
 
 `--backend ray --address <head-ip>:6379` on `evohybrid.experiments` or `evohybrid.staged_run`
 evaluates each stage's candidates on a Ray cluster, one worker per GPU, with the same search
-semantics and `search_hash` as a local run. Install with `pip install -e ".[ray]"`. Setup, the
-cluster check, failure handling and what has and has not been validated are in
-`docs/distributed/SETUP.md`.
+semantics and `search_hash` as a local run. Install with `pip install -e ".[wikitext,ray]"`.
+Follow the [two PCs and a laptop setup](docs/distributed/SETUP.md#3-two-pcs-and-a-laptop)
+to copy the database, start Ray, check each GPU and compare a trial run with local search.
 
 ### Run the full staged grid
 
