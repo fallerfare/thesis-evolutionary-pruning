@@ -9,9 +9,9 @@ budgets/operator configurations; production integration and instrumentation are
 in place on branch `crosstype`; the fairness fixes are implemented except for the
 separate `baselines.py` flat table. The model-dependent \(p_{\text{cross}}\)
 selection and multi-seed power are **prepared, not run**.
-**Commit:** base `b6da27e` plus uncommitted changes on `crosstype`; every result
-records `provenance.git_state()` (commit, dirty flag, worktree hash) until the
-branch is committed.
+**Commit:** `crosstype` at `576da74` (commits `3d08f41`, `d19a92c`, `e0b6a1f`,
+`576da74`); the tree is clean and every result records
+`provenance.git_state()` (commit, dirty flag, worktree hash).
 **Probe:** `docs/audit/probes/probe_cross_type_redesign.py` (reference) and
 `docs/audit/probes/probe_cross_type_models.py` (production, both geometries) →
 `docs/audit/probes/out/`.
@@ -522,6 +522,13 @@ removes the large adjustment, at 11–12 genes and 11–12 rung steps; it never
 calls `_repair`. **Selected experimental design: `cross_type='matched'`,
 `cross_adjust='k'`.** The original `one_rung` mutation remains the default
 control, and `cross_adjust='rung'` remains the default for the matched mode.
+
+**Sign verification.** `test_k_adjust_preserves_signs_without_general_repair`
+monkeypatches `_repair` to raise, draws 100 per direction, and asserts every
+returned child is in band, `adjusted == 0`, `residual_total == residual`, and
+attention/MLP totals move in the intended directions. The two-geometry probe
+also records zero `sign` rejections for `k`; every returned child passed the same
+check.
 
 ---
 
