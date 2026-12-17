@@ -1,7 +1,7 @@
 # Pre-registration: \(p_{\text{cross}}\) selection for the matched mutation
 
-**Date:** 2026-12-17
-**Status:** 50-generation pilot **run** (results in `p_cross_pilot_results_2026-12-17.md`); 200-generation comparison **not run**. No test KL or perplexity has been read.
+**Date:** 2026-12-18
+**Status:** 50-generation pilot **run** (results in `p_cross_pilot_results_2026-12-17.md`); 200-generation A/B **run** and the matched variant **rejected** (results in `p_cross_ab200_results_2026-12-18.md`). No test KL or perplexity has been read.
 **Scope:** choose the application probability of the cost-matched cross-type
 mutation on the common 64K finalist fitness, then decide whether to adopt it. The full grid
 is out of scope.

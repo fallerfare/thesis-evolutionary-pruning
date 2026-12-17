@@ -7,8 +7,9 @@ Chapter 3 and the confirmatory grid.
 **Status:** CPU structural audits complete for **both** geometries and all
 budgets/operator configurations; production integration and instrumentation are
 in place on branch `crosstype`; the fairness fixes are implemented except for the
-separate `baselines.py` flat table. The 50-generation \(p_{\text{cross}}\) pilot
-has been run; the 200-generation comparison and multi-seed power are **not run**.
+separate `baselines.py` flat table. The 50-generation pilot and the 200-generation
+A/B have both been run; the A/B **rejects** the matched mutation
+(`p_cross_ab200_results_2026-12-18.md`) and multi-seed power is still unrun.
 **Commit:** `crosstype` (clean tree; commits `3d08f41`, `d19a92c`, `e0b6a1f`,
 `576da74`, `ca782a1`, `b0dab58`, `82e495c`); `git rev-parse HEAD` is the
 authoritative revision, and every result records `provenance.git_state()`
@@ -547,12 +548,12 @@ three policies), band arithmetic, instrumentation, determinism, fairness runner
 fixes, literature, docs inventory.
 
 **Not run / open:**
-1. 200-generation A/B — **6.2 h GPU**, required before adoption; the 50-generation
-   pilot is done (`matched_0.30` candidate); the surrogate does not decide.
+1. ~~200-generation A/B~~ — **run 2026-12-18; the matched mutation is rejected**
+   (+0.017475 nats raw, +0.008048 at F7-matched cost; `p_cross_ab200_results_2026-12-18.md`).
 2. Multi-seed power — the grid's 3 seeds; the A/B is a one-seed design check.
 3. `baselines.py` flat table — label or rebuild; not a grid arm.
-4. Band rationale rewrite + 12-entry docs inventory — required if adopted; the
-   band-uniqueness sentence becomes wrong only under the new residual.
+4. Band rationale rewrite + 12-entry docs inventory — **not required**, because the
+   mutation is not adopted; the band-uniqueness sentence stays true for the current move.
 
 **Recommendation.** Commit `crosstype`; run the 4 × 50-generation pilot on the
 common 64K finalist fitness with `cross_adjust='k'`; freeze \(p_{\text{cross}}\);
