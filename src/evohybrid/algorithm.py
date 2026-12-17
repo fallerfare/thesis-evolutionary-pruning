@@ -235,6 +235,8 @@ class SearchProblem:
             "adjust": self.cross_adjust if hasattr(self, "cross_adjust") else "rung",
             "attempts": 0, "returned": 0, "accepted": 0,
             "rejected": {}, "by_direction": {"attention": 0, "mlp": 0},
+            "attempts_by_direction": {"attention": 0, "mlp": 0},
+            "accepted_by_direction": {"attention": 0, "mlp": 0},
             "adjusted": 0, "residual_abs_max": 0,
             "residual_sum": 0, "rung_steps_sum": 0, "genes_sum": 0,
         }
@@ -249,6 +251,7 @@ class SearchProblem:
         direction = info.get("direction")
         if direction in self.cross_stats["by_direction"]:
             self.cross_stats["by_direction"][direction] += 1
+            self.cross_stats["attempts_by_direction"][direction] += 1
         if info.get("feasible"):
             self.cross_stats["returned"] += 1
             residual = info.get("residual")
@@ -268,11 +271,16 @@ class SearchProblem:
         """Mark a cross-type move as accepted by the (1+lambda) comparison."""
         if info and info.get("feasible") and info.get("direction"):
             self.cross_stats["accepted"] += 1
+            d = info["direction"]
+            if d in self.cross_stats["accepted_by_direction"]:
+                self.cross_stats["accepted_by_direction"][d] += 1
 
     def cross_stats_summary(self) -> dict:
         out = dict(self.cross_stats)
         out["rejected"] = dict(out["rejected"])
         out["by_direction"] = dict(out["by_direction"])
+        out["attempts_by_direction"] = dict(out["attempts_by_direction"])
+        out["accepted_by_direction"] = dict(out["accepted_by_direction"])
         returned = max(1, out["returned"])
         out["residual_abs_mean"] = out["residual_sum"] / returned
         out["rung_steps_mean"] = out["rung_steps_sum"] / returned
