@@ -69,7 +69,7 @@ recorded in `docs/audit/methodology_audit_2026-12-10.md` §B and `docs/audit/sam
 | Work | What it already does | Distance from ours |
 |---|---|---|
 | LS-PRISM (*Neural Networks* 192:107909, 2025) | **Per-layer operator selection**: low-rank on selected matrices, unstructured sparsity elsewhere, dynamic ranks, optional LoRA | selection is greedy (retain-if-it-helps), per matrix, unstructured, parameter-budgeted. Ours: searched, per block, structural, MAC-budgeted. **Cite it or the gap claim fails** (R07/R08). Abstract web-verified; PDF not in the local corpus |
-| SPQ / LoRAP | fixed hybrid assignment at matched compression | they never test the assignment |
+| SPQ / LoRAP | [LoRAP Table 8](https://arxiv.org/html/2404.09695v1#S4.T8) compares methods within each sublayer. [SPQ Figures 2–3](https://aclanthology.org/2026.lrec-1.489.pdf#page=5) compare where to apply each method at similar weight memory. | Both motivate the fixed assignment. Neither tests compensated OBS against whitened SVD under the thesis's matched MAC budgets. See the [evidence audit](../../../research/SVD_VS_OBS_LITERATURE_AUDIT.md). |
 | LPAF (arXiv:2306.14152) | sequential prune → factorise | the deferred extension (A08) |
 | LoSparse (ICML 2023), OATS (ICLR 2025), ARMOR (ICLR 2026), global rank+sparsity (2025) | composite low-rank + sparse *within* a matrix | different variable: not an operator choice |
 | SVD-LLM V2, HiSVD, Duo-SVD | per-matrix rank allocation | same-operator allocation |
