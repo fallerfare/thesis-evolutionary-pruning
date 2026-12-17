@@ -57,8 +57,9 @@ Supersession chain is about status columns only — each file's findings stand i
 | `mlp_group_granularity_defense_2026-12-14.md` | 12-14 | defense | `contract.MLP_GROUP = 32` | Source and arithmetic behind the channel-group granularity |
 | `operator_prior_provenance_audit_2026-12-15.md` | 12-15 | audit | "SVD on attention / prune on MLP" prior | No threat to the design as searched; two sentences require care |
 | `evolutionary_search_audit_2026-12-17.md` | 12-17 | audit | Search algorithm, baselines and comparison fairness | S1–S9; the first cross-type move was one-way at 10/20 %, the random arm was a one-step shell, static/search fidelity differed |
-| `cross_type_redesign_audit_2026-12-17.md` | 12-17 | audit + integration | Cost-matched cross-type mutation on both geometries | Structural gates pass; production = reference; band rationale changes; fairness fixes; GPU pilot prepared, not run |
-| `p_cross_preregistration_2026-12-17.md` | 12-17 | pre-registration | \(p_{\text{cross}}\) selection on preliminary fitness | Four variants, selection and adoption rules frozen before the 9.3 h GPU pilot |
+| `cross_type_redesign_audit_2026-12-17.md` | 12-17 | audit + integration | Cost-matched cross-type mutation on both geometries | Structural gates pass; production = reference; band rationale changes; fairness fixes; 50-gen pilot run |
+| `p_cross_preregistration_2026-12-17.md` | 12-17 | pre-registration | \(p_{\text{cross}}\) selection on the 64K finalist | Four variants, selection and adoption rules frozen before the 9.3 h GPU pilot |
+| `p_cross_pilot_results_2026-12-17.md` | 12-17 | result report | 50-generation pilot, 4 variants | `matched_0.30` best matched (0.400413 vs 0.400558); 200-gen A/B not run |
 
 ## codebase/ — code, config and test audits
 

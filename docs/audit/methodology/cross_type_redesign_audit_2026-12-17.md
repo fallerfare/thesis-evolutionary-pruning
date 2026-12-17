@@ -7,8 +7,8 @@ Chapter 3 and the confirmatory grid.
 **Status:** CPU structural audits complete for **both** geometries and all
 budgets/operator configurations; production integration and instrumentation are
 in place on branch `crosstype`; the fairness fixes are implemented except for the
-separate `baselines.py` flat table. The model-dependent \(p_{\text{cross}}\)
-selection and multi-seed power are **prepared, not run**.
+separate `baselines.py` flat table. The 50-generation \(p_{\text{cross}}\) pilot
+has been run; the 200-generation comparison and multi-seed power are **not run**.
 **Commit:** `crosstype` (clean tree; commits `3d08f41`, `d19a92c`, `e0b6a1f`,
 `576da74`, `ca782a1`, `b0dab58`, `82e495c`); `git rev-parse HEAD` is the
 authoritative revision, and every result records `provenance.git_state()`
@@ -42,17 +42,16 @@ the selectable control.
 | 10 | Optional ablations | Concentrated vs distributed allocation, \(k\pm1\), adjust vs reject | **Priced, not run** |
 | 11 | Production integration | `cross_type` selectable; matched path bypasses `_repair`; production = reference on 400/400 draws | **Pass** |
 | 12 | Instrumentation | Per-generation split/cost/band/fitness; cross-type attempts/directions/rejections/residuals/rung steps/genes/acceptance | **Pass** |
-| 13 | GPU experiment preparation | Pre-registration + `p_cross_selection.py`; 9.3 h estimate; not run | **Prepared** |
+| 13 | GPU experiment | 50-generation pilot run; `matched_0.30` best matched (0.400413 vs control 0.400558); 200-gen A/B not run | **Pilot pass; review** |
 
 **Bottom line:** the production matched mutation passes the structural gates on
 both geometries, all budgets and all four operator configurations. It removes
 the one-way first move and makes both split directions reachable from every
-tested start. It is larger (12 rung steps, 12 genes at 0.5 B; 11–12 at 1.5 B)
-and its preliminary-fitness effect is unmeasured. The band's *derivation*
-changes even if its width is retained. The grid runner now uses a shared start,
-a true random arm and final-fidelity static scoring; the model \(p_{\text{cross}}\)
-experiment is prepared but not run. Do not adopt until that pilot and the
-confirmatory A/B land.
+tested start. It is larger (12 rung steps, 12 genes at 0.5 B; 11–12 at 1.5 B).
+The 50-generation pilot puts `matched_0.30` at 0.400413 against the control's
+0.400558 (−0.000145), with 0.05/0.15 worse by 0.019–0.021 nats; the 200-generation
+comparison has not run. The band's *derivation* changes even if its width is
+retained. Do not adopt on the pilot alone.
 
 ---
 
@@ -477,6 +476,13 @@ read from this table.
 | matched | cost-matched | `k` | 0.15 |
 | matched | cost-matched | `k` | 0.30 |
 
+**Pilot result.** The 50-generation pilot ran at `bebcfb8` (clean, code version 3);
+the full table is in `p_cross_pilot_results_2026-12-17.md`. Best matched candidate:
+`matched_0.30`, 64K KL **0.400413** vs control **0.400558** (−0.000145), realized
+MAC reduction 20.477 % vs 20.130 %. `matched_0.05` and `0.15` are worse by
+0.0207 and 0.0189 nats. All four still improve at generation 50, so this is not a
+converged ranking; the 200-generation A/B is **not launched**.
+
 Fixed: 0.5 B, 20 %, shared start, seed 0, staged 8K/32K/64K, survivors 4/1,
 \(\lambda=16\). **Selection metric:** the common **64K finalist** fitness after 50
 generations (the 8K screen is recorded but not used); ties choose the lower
@@ -541,8 +547,8 @@ three policies), band arithmetic, instrumentation, determinism, fairness runner
 fixes, literature, docs inventory.
 
 **Not run / open:**
-1. \(p_{\text{cross}}\) pilot and 200-gen A/B — **9.3 h GPU**, required before
-   adoption; the surrogate does not decide.
+1. 200-generation A/B — **6.2 h GPU**, required before adoption; the 50-generation
+   pilot is done (`matched_0.30` candidate); the surrogate does not decide.
 2. Multi-seed power — the grid's 3 seeds; the A/B is a one-seed design check.
 3. `baselines.py` flat table — label or rebuild; not a grid arm.
 4. Band rationale rewrite + 12-entry docs inventory — required if adopted; the
