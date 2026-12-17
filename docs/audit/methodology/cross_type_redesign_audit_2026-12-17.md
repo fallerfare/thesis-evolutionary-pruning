@@ -9,9 +9,10 @@ budgets/operator configurations; production integration and instrumentation are
 in place on branch `crosstype`; the fairness fixes are implemented except for the
 separate `baselines.py` flat table. The model-dependent \(p_{\text{cross}}\)
 selection and multi-seed power are **prepared, not run**.
-**Commit:** `crosstype` at `b0dab58` (commits `3d08f41`, `d19a92c`, `e0b6a1f`,
-`576da74`, `ca782a1`, `b0dab58`); the tree is clean and every result records
-`provenance.git_state()` (commit, dirty flag, worktree hash).
+**Commit:** `crosstype` (clean tree; commits `3d08f41`, `d19a92c`, `e0b6a1f`,
+`576da74`, `ca782a1`, `b0dab58`, `82e495c`); `git rev-parse HEAD` is the
+authoritative revision, and every result records `provenance.git_state()`
+(commit, dirty flag, worktree hash).
 **Probe:** `docs/audit/probes/probe_cross_type_redesign.py` (reference) and
 `docs/audit/probes/probe_cross_type_models.py` (production, both geometries) →
 `docs/audit/probes/out/`.
