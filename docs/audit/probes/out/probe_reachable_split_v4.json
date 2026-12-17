@@ -1,0 +1,63 @@
+{
+ "build_hash": "1c7c0d0286c34520545547424a8e2021530c3653b712e37e8a6cfa499b0676b3",
+ "config": "configs/qwen05_probe.json",
+ "targets": {
+  "0.10": {
+   "band": [
+    442095287,
+    444565094
+   ],
+   "min_share": 0.03574108654299227,
+   "max_share": 0.14386713163902756,
+   "dense_share": 0.12307692307692308,
+   "min_split": [
+    11010048,
+    297040128
+   ],
+   "max_split": [
+    44040192,
+    262076928
+   ],
+   "n_distinct_attention_totals": 289,
+   "n_distinct_mlp_totals": 64440
+  },
+  "0.20": {
+   "band": [
+    392699165,
+    395168972
+   ],
+   "min_share": 0.04250423975047734,
+   "max_share": 0.17131726437303568,
+   "dense_share": 0.12307692307692308,
+   "min_split": [
+    11010048,
+    248024064
+   ],
+   "max_split": [
+    44040192,
+    213027840
+   ],
+   "n_distinct_attention_totals": 289,
+   "n_distinct_mlp_totals": 64440
+  },
+  "0.30": {
+   "band": [
+    343303044,
+    345772851
+   ],
+   "min_share": 0.05272216419776696,
+   "max_share": 0.21168701006495244,
+   "dense_share": 0.12307692307692308,
+   "min_split": [
+    11010048,
+    197821440
+   ],
+   "max_split": [
+    44040192,
+    164003712
+   ],
+   "n_distinct_attention_totals": 289,
+   "n_distinct_mlp_totals": 64440
+  }
+ }
+}

@@ -1,0 +1,33 @@
+{
+ "build_hash": "1c7c0d0286c34520545547424a8e2021530c3653b712e37e8a6cfa499b0676b3",
+ "config": "configs/qwen05_probe.json",
+ "db": "outputs/databases/qwen05_probe_v4",
+ "mean_blocks_macs": 232939392.00000033,
+ "sd_blocks_macs": 14632817.745214771,
+ "targets": {
+  "0.10": {
+   "block_window": [
+    305960632,
+    308430438
+   ],
+   "p_in_band": 4.566808875144223e-08,
+   "p_within_one_mlp_rung": 1.0760553727521655e-07
+  },
+  "0.20": {
+   "block_window": [
+    256564510,
+    259034316
+   ],
+   "p_in_band": 0.016137478448557563,
+   "p_within_one_mlp_rung": 0.03322744157961105
+  },
+  "0.30": {
+   "block_window": [
+    207168389,
+    209638195
+   ],
+   "p_in_band": 0.01675636779514861,
+   "p_within_one_mlp_rung": 0.034485727117340124
+  }
+ }
+}
