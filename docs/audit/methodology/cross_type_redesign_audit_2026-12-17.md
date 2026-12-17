@@ -32,7 +32,7 @@ the selectable control.
 | 1 | Mutation fidelity | 0.5 B reference + **1.5 B production**, all targets/operator modes: every returned child feasible and sign-preserving; residual measured, not nominal | **Pass** |
 | 2 | Budget/band fuzz | 10,000/target (0.5 B) + 5,000/cell × 24 cells (1.5 B): 0 out-of-band, 0 sign failures, both directions | **Pass** |
 | 3 | Directional reachability | 1,000/1,000 (0.5 B) and 200/200 per cell (1.5 B) both directions; the \(\pm\) control reaches 97.8–99.95 % of the global max | **Pass** — S1 fixed |
-| 4 | Locality and \(p_{\text{cross}}\) | 12 rung steps / 12 genes at 0.5 B; 11–12 at 1.5 B; surrogate suggests 0.05–0.15, not evidence; model A/B prepared, not run | **Conditional** — model gate |
+| 4 | Locality and \(p_{\text{cross}}\) | 12 rung steps / 12 genes at 0.5 B; 11–12 at 1.5 B; `k` adjustment selected; surrogate suggests 0.05–0.15, not evidence; 64K model A/B prepared, not run | **Conditional** — model gate |
 | 5 | Fairness / comparability | S2/S3/S4/S9 fixed in the grid runner; `baselines.py` flat table remains a diagnostic; E10 wording corrected | **Pass with one residual** |
 | 6 | Reproducibility / hash | Same seed identical; `search_code_version`, `mutation_version`, `db_hash`, `effective_search`, commit/dirty recorded | **Pass** |
 | 7 | Literature / priority | EvoPress matches steps **within** a type; DarwinLM's ladder is per type; the cross-type \(k\)-for-1 is an adaptation | **Pass** — no priority claim |
@@ -540,13 +540,13 @@ fixes, literature, docs inventory.
 4. Band rationale rewrite + 12-entry docs inventory — required if adopted; the
    band-uniqueness sentence becomes wrong only under the new residual.
 
-**Recommendation.** Commit `crosstype`; run the 4 × 50-generation pilot on
-preliminary fitness; freeze \(p_{\text{cross}}\); run the 2 × 200-generation A/B.
-Adopt only if the matched variant is within 0.0012 nats of the control (or
-better) and the structural gates still hold. If it is worse, keep the original
-and restrict the claim to “the split moves, but the first move is one-way at
-10/20 %”; that negative result is defensible. Do not launch the grid from this
-audit.
+**Recommendation.** Commit `crosstype`; run the 4 × 50-generation pilot on the
+common 64K finalist fitness with `cross_adjust='k'`; freeze \(p_{\text{cross}}\);
+run the 2 × 200-generation A/B. Adopt only if the matched variant is within
+0.0012 nats of the control (or better), the realized MACs are reported, and the
+structural gates still hold. If it is worse, keep the original and restrict the
+claim to “the split moves, but the first move is one-way at 10/20 %”; that
+negative result is defensible. Do not launch the grid from this audit.
 
 ---
 
