@@ -69,6 +69,47 @@ def test_matched_is_deterministic_for_a_seed():
     assert run(11) != run(12)
 
 
+def test_k_adjust_preserves_signs_without_general_repair():
+    p = matched_problem(cross_adjust="k")
+    parent = p.uniform_allocation()
+
+    def boom(*_a, **_k):
+        raise AssertionError("the k-adjust path must not call _repair")
+
+    p._repair = boom
+    rng = np.random.default_rng(19)
+    returned = 0
+    for direction in ("attention", "mlp"):
+        for _ in range(100):
+            child, info = p._cross_type_matched(parent, rng, direction)
+            if child is None:
+                assert info["reason"] in {"no_candidates", "insufficient_rungs", "band", "sign"}
+                continue
+            returned += 1
+            assert p.feasible(child)
+            assert info["adjusted"] == 0
+            assert info["residual_total"] == info["residual"]
+            att_p, mlp_p = p.type_macs(parent)["attention"], p.type_macs(parent)["mlp"]
+            att_c, mlp_c = p.type_macs(child)["attention"], p.type_macs(child)["mlp"]
+            if direction == "attention":
+                assert att_c > att_p and mlp_c < mlp_p
+            else:
+                assert att_c < att_p and mlp_c > mlp_p
+    assert returned > 0
+
+
+def test_k_adjust_records_alternatives():
+    p = matched_problem(cross_adjust="k")
+    parent = p.uniform_allocation()
+    rng = np.random.default_rng(23)
+    for _ in range(50):
+        _child, info = p._cross_type_matched(parent, rng, "attention")
+        if info.get("k_alternatives"):
+            assert info["k"] in info["k_alternatives"]
+            return
+    pytest.skip("no in-band k alternative in this tiny state space")
+
+
 def test_original_mutation_remains_selectable_as_control():
     p = matched_problem(cross_type="one_rung")
     assert p.cross_type == "one_rung"

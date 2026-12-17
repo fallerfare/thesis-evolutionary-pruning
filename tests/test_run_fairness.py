@@ -92,7 +92,7 @@ def test_matched_search_is_deterministic_for_a_seed():
             stage_fns=[lambda e: float(sum(x.rung for x in e)),
                        lambda e: float(sum(x.rung for x in e)) * 2],
             survivors=[1], shared_start=start, cross_type="matched",
-            p_cross_type=1.0, generations=2)
+            cross_adjust="k", p_cross_type=1.0, generations=2)
         return res.best.key(), list(res.history), res.cross_stats
 
     a = run_once()

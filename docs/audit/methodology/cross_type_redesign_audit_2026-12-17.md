@@ -351,13 +351,15 @@ None are required for the methodology; the first is the only one that changes th
 ## 12. Production integration and instrumentation
 
 **Implementation.** `SearchProblem` now takes `cross_type='one_rung'|'matched'`
-(`algorithm.py`); `_cross_type_swap` dispatches to `_cross_type_one_rung` (the
-control) or `_cross_type_matched` (the experimental exchange). The matched path
-uses `_compress_one`, `_decompress_one`, `_allocate_cross_rungs` and
+and `cross_adjust='rung'|'k'|'reject'` (`algorithm.py`);
+`_cross_type_swap` dispatches to `_cross_type_one_rung` (the control) or
+`_cross_type_matched` (the experimental exchange). The matched path uses
+`_compress_one`, `_decompress_one`, `_allocate_cross_rungs` and
 `_choose_cross_k`, never calls the general `_repair`, and returns only children
 that pass `feasible()` and the type-total sign check. `build_problem` reads
-`search.cross_type`; configs default to `one_rung`, so existing configs keep the
-old behaviour.
+`search.cross_type` and `search.cross_adjust`; configs default to
+`one_rung`/`rung`, so existing configs keep the old behaviour. The selected
+experimental design is `matched` + `cross_adjust='k'` (§16b).
 
 **Production equals the reference.** 400 sampled draws (200 per direction) on
 `qwen05_probe_v4` at 20 %, same parent and RNG seed: identical child key, \(k\)
@@ -382,9 +384,9 @@ and residual in **400/400**.
 The staged runner records the same event for the finalist of each generation;
 the random arm records its screening best and its final-stage finalist pool.
 
-**Tests.** `pytest` → **132 passed, 16 skipped**; new tests cover the matched
-fidelity/signs, the no-`_repair` path, determinism, the one-rung control, shared
-starts, static final fidelity, and true random sampling.
+**Tests.** `pytest` → **133 passed, 17 skipped**; new tests cover the matched
+fidelity/signs, the no-`_repair` path, determinism, the one-rung control, the
+`k`-adjust policy, shared starts, static final fidelity, and true random sampling.
 
 ---
 
@@ -467,29 +469,68 @@ read from this table.
 `docs/audit/methodology/p_cross_preregistration_2026-12-17.md` and
 `src/evohybrid/p_cross_selection.py` define:
 
-| Variant | Mutation | \(p_{\text{cross}}\) |
-|---|---|---:|
-| control | one-rung | 0.30 |
-| matched | cost-matched | 0.05 |
-| matched | cost-matched | 0.15 |
-| matched | cost-matched | 0.30 |
+| Variant | Mutation | Adjustment | \(p_{\text{cross}}\) |
+|---|---|---|---:|
+| control | one-rung | general band repair | 0.30 |
+| matched | cost-matched | `k` | 0.05 |
+| matched | cost-matched | `k` | 0.15 |
+| matched | cost-matched | `k` | 0.30 |
 
 Fixed: 0.5 B, 20 %, shared start, seed 0, staged 8K/32K/64K, survivors 4/1,
-\(\lambda=16\). **Selection metric:** stage-0 8,192-token fitness after 50
-generations; ties choose the lower \(p_{\text{cross}}\). **Adoption:** the selected
-matched variant's 200-generation preliminary fitness must be no worse than the
-control by more than 0.0012 nats (the lower end of the measured 0.05 pp matching
-price), with both directions returned; test KL/PPL are never read. **Cost:**
-4 × 50-gen ≈3.1 h + 2 × 200-gen ≈6.2 h = **9.3 h**. No grid is launched from this
-plan.
+\(\lambda=16\). **Selection metric:** the common **64K finalist** fitness after 50
+generations (the 8K screen is recorded but not used); ties choose the lower
+\(p_{\text{cross}}\). **Adoption:** the selected matched variant's 200-generation
+**64K finalist** fitness must be no worse than the control by more than 0.0012
+nats (the lower end of the measured 0.05 pp matching price), with both directions
+returned; every row reports its realized whole-model MACs alongside the KL. Test
+KL/PPL are never read. **Cost:** 4 × 50-gen ≈3.1 h + 2 × 200-gen ≈6.2 h = **9.3 h**.
+No grid is launched from this plan.
+
+---
+
+## 16b. Adjustment-policy investigation (selected design: `cross_adjust='k'`)
+
+`docs/audit/probes/probe_cross_adjust.py` compares three policies on both
+geometries, all three targets, all four operator configurations, forced
+attention/MLP directions and 50 random starts/cell (1,000 fuzz draws/cell).
+
+| Policy | What it does | 1.5 B/30 % hybrid final residual | Rejection | Direction feasibility |
+|---|---|---:|---:|---|
+| `rung` (current) | nearest \(k\), then one same-direction MLP/attention rung | **3,987,456** MACs post-adjustment | 0/1,000 | 1.00 / 1.00 |
+| `k` (selected) | try \(k-2…k+2\), keep the in-band candidate with the smallest constructed residual | **224,256** MACs | 0/1,000 | 1.00 / 1.00 |
+| `reject` | nearest \(k\); reject if out of band | 196,608 MACs | 79/1,000 | 0.96 / 0.92 |
+
+The large `rung` number is the 4.12M MLP rung that the current fallback can add
+when the parent is at the band edge; it is not the constructed exchange. `k`
+removes it by selecting ten or eleven attention rungs instead, with no rejection
+and no loss of directional feasibility.
+
+**Both geometries, worst cell by policy:**
+
+| Geometry | Policy | Max final \|residual\| | Adjustment count | Rejection range | Direction feasibility (min) | Rung steps / genes |
+|---|---|---:|---:|---:|---:|---|
+| 0.5 B | `rung` | 97,536 | 0–116/1,000 | 0 | 1.00 | 11–12 / 11–12 |
+| 0.5 B | `k` | 97,536 | **0** | **0** | 1.00 | 11–12 / 11–12 |
+| 0.5 B | `reject` | 34,432 | 0 | 0.6–11.6 % | 0.84 (MLP) | 11–12 / 11–12 |
+| 1.5 B | `rung` | 3,987,456 | 5–108/1,000 | 0 | 1.00 | 11–12 / 11–12 |
+| 1.5 B | `k` | **224,256** | **0** | **0** | 1.00 | 11–12 / 11–12 |
+| 1.5 B | `reject` | 196,608 | 0 | 0.5–10.8 % | 0.86 (MLP) | 11–12 / 11–12 |
+
+`reject` has the smallest residual but loses 8–16 % of the MLP direction at
+30 % and rejects up to 11.6 % of draws. `k` keeps both directions at 1.00 and
+removes the large adjustment, at 11–12 genes and 11–12 rung steps; it never
+calls `_repair`. **Selected experimental design: `cross_type='matched'`,
+`cross_adjust='k'`.** The original `one_rung` mutation remains the default
+control, and `cross_adjust='rung'` remains the default for the matched mode.
 
 ---
 
 ## 17. Go / no-go and estimated costs
 
 **Passed (CPU):** production/reference equality, both-geometry fidelity, 5,000/cell
-fuzz, 200-start reachability, band arithmetic, instrumentation, determinism,
-fairness runner fixes, literature, docs inventory.
+fuzz, 200-start reachability, adjustment-policy comparison (both geometries,
+three policies), band arithmetic, instrumentation, determinism, fairness runner
+fixes, literature, docs inventory.
 
 **Not run / open:**
 1. \(p_{\text{cross}}\) pilot and 200-gen A/B — **9.3 h GPU**, required before

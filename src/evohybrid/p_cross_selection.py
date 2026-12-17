@@ -1,8 +1,9 @@
 """Pre-registered p_cross_type selection for the matched cross-type mutation.
 
 This runner is deliberately separate from the confirmatory grid.  It compares
-the four variants on **preliminary (stage-0, 8,192-token) fitness** only and
-never reads test KL or perplexity.
+the four variants on the **common 64K finalist fitness** only and never reads
+test KL or perplexity.  The 8K screening number is reported but is not the
+selection metric.
 
     # plan and cost only, no model/GPU
     PYTHONPATH=src .venv/Scripts/python.exe -m evohybrid.p_cross_selection --dry-run
@@ -59,7 +60,7 @@ def parse_args(argv=None):
 def plan(generations: int):
     print("p_cross_type selection plan")
     print(f"  variants: {', '.join(v[0] for v in VARIANTS)}")
-    print(f"  selection metric: preliminary (stage-0 8,192-token) fitness; test never read")
+    print("  selection metric: common 64K finalist fitness; 8K screening reported only; test never read")
     print(f"  generations: {generations}")
     est = len(VARIANTS) * (COST_50_GEN_H if generations <= 50 else COST_200_GEN_H)
     print(f"  estimated GPU time: {est:.2f} h (0.5B, staged)")
@@ -108,12 +109,18 @@ def main(argv=None):
             generations=args.generations, lam=args.lam,
             stage_fns=stage_fns, survivors=stage_mod.DEFAULT_SURVIVORS,
             stage_meta=stage_mod.describe_stages(stage_list, stage_mod.DEFAULT_SURVIVORS, blocks),
-            shared_start=start, cross_type=cross_type, p_cross_type=p_cross, log_every=10)
+            shared_start=start, cross_type=cross_type, p_cross_type=p_cross,
+            cross_adjust=("k" if cross_type == "matched" else "rung"), log_every=10)
         prelim = float(stage_fns[0](problem.entries(res.best)))
         row = {
             "variant": label, "cross_type": cross_type, "p_cross_type": p_cross,
-            "preliminary_fitness": prelim,
-            "final_fitness": float(res.best_fitness),
+            "cross_adjust": ("k" if cross_type == "matched" else "rung"),
+            "mutation_version": f"{cross_type}:{'k' if cross_type == 'matched' else 'rung'}",
+            "screening_fitness_8k": prelim,
+            "finalist_fitness_64k": float(res.best_fitness),
+            "realized_whole_macs": int(problem.cost(res.best)),
+            "realized_whole_reduction": float(problem.realised(res.best)[0]),
+            "band": {"lo": int(problem.budget_lo), "hi": int(problem.budget_hi)},
             "per_type": problem.per_type(res.best),
             "attention_share": problem.per_type(res.best)["attention"]["share"],
             "cross_type_stats": res.cross_stats,
@@ -126,24 +133,26 @@ def main(argv=None):
             "last_generation": (res.generation_records[-1] if res.generation_records else None),
         }
         rows.append(row)
-        print(f"  preliminary {prelim:.6f} | final {res.best_fitness:.6f} | "
+        print(f"  screening(8K) {prelim:.6f} | finalist(64K) {res.best_fitness:.6f} | "
+              f"whole MACs {row['realized_whole_macs']:,} | "
               f"attention {row['attention_share']:.5f} | "
               f"cross {res.cross_stats.get('returned')}/{res.cross_stats.get('attempts')}")
 
-    # Selection: preliminary only.  Within 1e-4, choose the lower p_cross; a
-    # remaining tie keeps the original control.
-    best_fit = min(r["preliminary_fitness"] for r in rows)
-    near = [r for r in rows if r["preliminary_fitness"] - best_fit <= 1e-4]
+    # Selection: common 64K finalist fitness only.  Within 1e-4, choose the lower
+    # p_cross; a remaining tie keeps the original control.
+    best_fit = min(r["finalist_fitness_64k"] for r in rows)
+    near = [r for r in rows if r["finalist_fitness_64k"] - best_fit <= 1e-4]
     chosen = min(near, key=lambda r: (r["p_cross_type"],
                                       0 if r["cross_type"] == "one_rung" else 1,
                                       r["variant"]))
     control = next(r for r in rows if r["variant"] == "original_0.30")
-    print(f"\nselected (preliminary): {chosen['variant']}")
-    print(f"  control preliminary: {control['preliminary_fitness']:.6f}")
+    print(f"\nselected (64K finalist): {chosen['variant']}")
+    print(f"  control finalist: {control['finalist_fitness_64k']:.6f}")
     payload = {
         "status": "done", "target": args.target, "seed": args.seed,
-        "generations": args.generations, "selection_metric": "preliminary_stage0_fitness",
-        "test_read": False, "rows": rows, "selected": chosen["variant"],
+        "generations": args.generations,
+        "selection_metric": "finalist_fitness_64k", "test_read": False,
+        "rows": rows, "selected": chosen["variant"],
         "control": control["variant"],
         "elapsed_s": time.time() - t0,
         "provenance": provenance.git_state(),

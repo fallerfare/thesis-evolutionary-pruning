@@ -397,6 +397,8 @@ def validate_config(cfg: Config, dims: contract.ModelDims | None = None) -> None
          "search.p_cross_type must be in [0, 1]")
     need(search.get("cross_type", "one_rung") in {"one_rung", "matched"},
          "search.cross_type must be one_rung or matched")
+    need(search.get("cross_adjust", "rung") in {"rung", "k", "reject"},
+         "search.cross_adjust must be rung, k, or reject")
     need(isinstance(search.get("allocation_repair", True), bool),
          "search.allocation_repair must be a boolean")
     need(search.get("uniform_operator_rule", "alternate")

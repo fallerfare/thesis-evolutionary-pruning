@@ -32,6 +32,7 @@ OP_CODES = {"dense": DENSE, "prune": PRUNE, "svd": SVD}
 FitnessFn = Callable[[Sequence[BlockEntry]], float]
 INIT_MODES = {"uniform", "fixed", "random"}
 CROSS_TYPE_MODES = {"one_rung", "matched"}
+CROSS_ADJUST_MODES = {"rung", "k", "reject"}
 # Bumped when the *search* code changes behaviour without a configuration change.
 # `search_hash` is the configuration hash only, so this is what a run record uses
 # to say which mutation produced it (see provenance.git_state for the commit).
@@ -91,7 +92,7 @@ class SearchProblem:
                  repair: bool = True, operator_rule: str = "alternate",
                  init_mode: str = "uniform", init_restarts: int = 1,
                  dims: contract.ModelDims | None = None,
-                 cross_type: str = "one_rung"):
+                 cross_type: str = "one_rung", cross_adjust: str = "rung"):
         self.blocks = list(blocks)
         self.db = db
         self.target = float(target)
@@ -110,6 +111,10 @@ class SearchProblem:
             raise ValueError(f"cross_type must be one of {sorted(CROSS_TYPE_MODES)}; "
                              f"got {cross_type!r}")
         self.cross_type = str(cross_type)
+        if cross_adjust not in CROSS_ADJUST_MODES:
+            raise ValueError(f"cross_adjust must be one of {sorted(CROSS_ADJUST_MODES)}; "
+                             f"got {cross_adjust!r}")
+        self.cross_adjust = str(cross_adjust)
         self.repair = bool(repair)
         if operator_rule not in OPERATOR_RULES:
             raise ValueError(f"operator_rule must be one of {sorted(OPERATOR_RULES)}; "
@@ -227,6 +232,7 @@ class SearchProblem:
     def _new_cross_stats(self) -> dict:
         return {
             "version": self.cross_type if hasattr(self, "cross_type") else "one_rung",
+            "adjust": self.cross_adjust if hasattr(self, "cross_adjust") else "rung",
             "attempts": 0, "returned": 0, "accepted": 0,
             "rejected": {}, "by_direction": {"attention": 0, "mlp": 0},
             "adjusted": 0, "residual_abs_max": 0,
@@ -544,25 +550,11 @@ class SearchProblem:
             return None
         return max(1, min(int(round(abs(mlp_step) / abs(att_step))), max_k))
 
-    def _cross_type_matched(self, parent: Chromosome, rng, direction: Optional[str] = None):
-        """Cost-matched k-for-1 exchange (experimental cross_type='matched').
-
-        Direction 'attention' compresses one MLP block by one rung and
-        decompresses k attention rungs; direction 'mlp' is the mirror.  k comes
-        from the *actual* stored rung costs.  A child outside the band gets at
-        most one same-direction rung adjustment; otherwise it is rejected.  The
-        general band repair is deliberately not called on this path.
-
-        ``direction`` is for audits: production passes None (uniform draw).
-        """
-        if direction is None:
-            direction = "attention" if rng.random() < 0.5 else "mlp"
-        if direction not in ("attention", "mlp"):
-            raise ValueError("direction must be 'attention' or 'mlp'")
+    def _matched_context(self, parent: Chromosome, rng, direction: str):
+        """Pick the MLP exchange and the attention rung pool once per draw."""
         att = list(self._by_type["attention"])
         mlp = list(self._by_type["mlp"])
         att_steps = []
-
         if direction == "attention":
             comp = [i for i in mlp if parent.rungs[i] < self._max_rung[i]]
             decomp = [i for i in att if parent.rungs[i] > 0]
@@ -571,7 +563,7 @@ class SearchProblem:
                               "reason": "no_candidates", "residual": None,
                               "adjusted": 0, "rung_steps": 0, "genes_changed": 0}
             m = int(rng.choice(comp))
-            c1, mlp_step = self._compress_one(parent, m, rng)
+            base, mlp_step = self._compress_one(parent, m, rng)
             for i in decomp:
                 d = self._decompress_one(parent, i)
                 if d is not None:
@@ -580,96 +572,149 @@ class SearchProblem:
                 return None, {"direction": direction, "feasible": False,
                               "reason": "no_candidates", "residual": None,
                               "adjusted": 0, "rung_steps": 0, "genes_changed": 0}
-            k = self._choose_cross_k(mlp_step, statistics.median(att_steps),
-                                     sum(int(parent.rungs[i]) for i in decomp))
-            plan = self._allocate_cross_rungs(parent, decomp, k, "decompress", rng) if k else None
-            if plan is None:
-                return None, {"direction": direction, "feasible": False,
-                              "reason": "insufficient_rungs", "residual": None,
-                              "adjusted": 0, "rung_steps": 0, "genes_changed": 0}
-            child = c1
-            att_total = 0
-            for i in plan:
+            return {"direction": direction, "base": base, "mlp_step": mlp_step,
+                    "pool": decomp, "att_steps": att_steps, "mode": "decompress",
+                    "capacity": sum(int(parent.rungs[i]) for i in decomp)}, None
+        comp = [i for i in att if parent.rungs[i] < self._max_rung[i]]
+        decomp = [i for i in mlp if parent.rungs[i] > 0]
+        if not comp or not decomp:
+            return None, {"direction": direction, "feasible": False,
+                          "reason": "no_candidates", "residual": None,
+                          "adjusted": 0, "rung_steps": 0, "genes_changed": 0}
+        d = int(rng.choice(decomp))
+        base, mlp_step = self._decompress_one(parent, d)
+        for i in comp:
+            c = self._compress_one(parent, i, rng)
+            if c is not None:
+                att_steps.append(c[1])
+        if not att_steps:
+            return None, {"direction": direction, "feasible": False,
+                          "reason": "no_candidates", "residual": None,
+                          "adjusted": 0, "rung_steps": 0, "genes_changed": 0}
+        return {"direction": direction, "base": base, "mlp_step": mlp_step,
+                "pool": comp, "att_steps": att_steps, "mode": "compress",
+                "capacity": sum(self._max_rung[i] - int(parent.rungs[i]) for i in comp)}, None
+
+    def _matched_build(self, parent: Chromosome, ctx: dict, k: int, rng):
+        """Build one k-for-1 child; no band adjustment."""
+        plan = self._allocate_cross_rungs(parent, ctx["pool"], k, ctx["mode"], rng) if k else None
+        if plan is None:
+            return None, {"direction": ctx["direction"], "k": int(k), "feasible": False,
+                          "reason": "insufficient_rungs", "residual": None,
+                          "adjusted": 0, "rung_steps": 0, "genes_changed": 0}
+        child = ctx["base"].copy()
+        att_total = 0
+        for i in plan:
+            if ctx["mode"] == "decompress":
                 child, step = self._decompress_one(child, i)
-                att_total += step
-            residual = att_total + mlp_step
-            constructed_residual = residual
-            sign_ok = lambda c: (self.type_macs(c)["attention"] > self.type_macs(parent)["attention"]
-                                 and self.type_macs(c)["mlp"] < self.type_macs(parent)["mlp"])
-        else:
-            comp = [i for i in att if parent.rungs[i] < self._max_rung[i]]
-            decomp = [i for i in mlp if parent.rungs[i] > 0]
-            if not comp or not decomp:
-                return None, {"direction": direction, "feasible": False,
-                              "reason": "no_candidates", "residual": None,
-                              "adjusted": 0, "rung_steps": 0, "genes_changed": 0}
-            d = int(rng.choice(decomp))
-            c1, mlp_step = self._decompress_one(parent, d)
-            for i in comp:
-                c = self._compress_one(parent, i, rng)
-                if c is not None:
-                    att_steps.append(c[1])
-            if not att_steps:
-                return None, {"direction": direction, "feasible": False,
-                              "reason": "no_candidates", "residual": None,
-                              "adjusted": 0, "rung_steps": 0, "genes_changed": 0}
-            k = self._choose_cross_k(mlp_step, statistics.median(att_steps),
-                                     sum(self._max_rung[i] - int(parent.rungs[i]) for i in comp))
-            plan = self._allocate_cross_rungs(parent, comp, k, "compress", rng) if k else None
-            if plan is None:
-                return None, {"direction": direction, "feasible": False,
-                              "reason": "insufficient_rungs", "residual": None,
-                              "adjusted": 0, "rung_steps": 0, "genes_changed": 0}
-            child = c1
-            att_total = 0
-            for i in plan:
-                child, step = self._compress_one(child, i, rng)
-                att_total += step
-            residual = att_total + mlp_step
-            constructed_residual = residual
-            sign_ok = lambda c: (self.type_macs(c)["attention"] < self.type_macs(parent)["attention"]
-                                 and self.type_macs(c)["mlp"] > self.type_macs(parent)["mlp"])
-
-        adjusted = 0
-        adjustment_step = 0
-        c0 = self.cost(child)
-        if not (self.budget_lo <= c0 <= self.budget_hi):
-            if c0 < self.budget_lo:
-                pool = [i for i in (att if direction == "attention" else mlp)
-                        if child.rungs[i] > 0]
-                for i in pool:
-                    cand, step = self._decompress_one(child, i)
-                    if step > 0 and self.budget_lo <= self.cost(cand) <= self.budget_hi:
-                        child, adjusted = cand, 1
-                        adjustment_step = step
-                        residual += step
-                        break
             else:
-                pool = [i for i in (mlp if direction == "attention" else att)
-                        if child.rungs[i] < self._max_rung[i]]
-                for i in pool:
-                    cand, step = self._compress_one(child, i, rng)
-                    if step < 0 and self.budget_lo <= self.cost(cand) <= self.budget_hi:
-                        child, adjusted = cand, 1
-                        adjustment_step = step
-                        residual += step
-                        break
-
+                child, step = self._compress_one(child, i, rng)
+            att_total += step
+        residual = att_total + ctx["mlp_step"]
+        if ctx["direction"] == "attention":
+            sign_ok = (self.type_macs(child)["attention"] > self.type_macs(parent)["attention"]
+                       and self.type_macs(child)["mlp"] < self.type_macs(parent)["mlp"])
+        else:
+            sign_ok = (self.type_macs(child)["attention"] < self.type_macs(parent)["attention"]
+                       and self.type_macs(child)["mlp"] > self.type_macs(parent)["mlp"])
         legal = self.budget_lo <= self.cost(child) <= self.budget_hi
         info = {
-            "direction": direction,
-            "k": int(k),
-            "residual": int(constructed_residual),
-            "residual_total": int(residual),
-            "adjustment_step": int(adjustment_step),
-            "adjusted": int(adjusted),
+            "direction": ctx["direction"], "k": int(k),
+            "residual": int(residual), "residual_total": int(residual),
+            "adjustment_step": 0, "adjusted": 0,
             "rung_steps": int(np.abs(child.rungs.astype(np.int64) - parent.rungs.astype(np.int64)).sum()),
             "genes_changed": int(np.sum(child.rungs != parent.rungs)),
-            "feasible": bool(legal and sign_ok(child)),
-            "repaired": False,
-            "reason": ("band" if not legal else None if sign_ok(child) else "sign"),
+            "feasible": bool(legal and sign_ok), "repaired": False,
+            "reason": ("band" if not legal else None if sign_ok else "sign"),
         }
-        if not info["feasible"]:
+        return child, info
+
+    def _matched_adjust(self, parent: Chromosome, child: Chromosome, direction: str,
+                        residual: int, rng):
+        """At most one same-direction rung to return to the band."""
+        c0 = self.cost(child)
+        if self.budget_lo <= c0 <= self.budget_hi:
+            return child, 0, 0, residual
+        att = list(self._by_type["attention"])
+        mlp = list(self._by_type["mlp"])
+        if c0 < self.budget_lo:
+            pool = [i for i in (att if direction == "attention" else mlp)
+                    if child.rungs[i] > 0]
+            for i in pool:
+                cand, step = self._decompress_one(child, i)
+                if step > 0 and self.budget_lo <= self.cost(cand) <= self.budget_hi:
+                    return cand, 1, step, residual + step
+        else:
+            pool = [i for i in (mlp if direction == "attention" else att)
+                    if child.rungs[i] < self._max_rung[i]]
+            for i in pool:
+                cand, step = self._compress_one(child, i, rng)
+                if step < 0 and self.budget_lo <= self.cost(cand) <= self.budget_hi:
+                    return cand, 1, step, residual + step
+        return child, 0, 0, residual
+
+    def _cross_type_matched(self, parent: Chromosome, rng, direction: Optional[str] = None):
+        """Cost-matched k-for-1 exchange (experimental cross_type='matched').
+
+        Direction 'attention' compresses one MLP block by one rung and
+        decompresses k attention rungs; direction 'mlp' is the mirror.  k comes
+        from the *actual* stored rung costs.  ``cross_adjust`` chooses the
+        out-of-band policy:
+
+        * ``rung``  — one same-direction rung (the current production behaviour);
+        * ``k``     — try k-2…k+2 and keep the in-band candidate with the
+                      smallest |constructed residual|;
+        * ``reject``— reject any child outside the band.
+
+        The general band repair is never called on this path.
+        """
+        if direction is None:
+            direction = "attention" if rng.random() < 0.5 else "mlp"
+        if direction not in ("attention", "mlp"):
+            raise ValueError("direction must be 'attention' or 'mlp'")
+        ctx, err = self._matched_context(parent, rng, direction)
+        if ctx is None:
+            return None, err
+        k0 = self._choose_cross_k(ctx["mlp_step"], statistics.median(ctx["att_steps"]),
+                                  ctx["capacity"])
+        if k0 is None:
+            return None, {"direction": direction, "feasible": False,
+                          "reason": "insufficient_rungs", "residual": None,
+                          "adjusted": 0, "rung_steps": 0, "genes_changed": 0}
+
+        if self.cross_adjust == "k":
+            options = []
+            lo, hi = max(1, k0 - 2), min(ctx["capacity"], k0 + 2)
+            for k in range(lo, hi + 1):
+                child, info = self._matched_build(parent, ctx, k, rng)
+                if info["feasible"]:
+                    options.append((abs(info["residual"]), abs(k - k0), k, child, info))
+            if not options:
+                return None, {"direction": direction, "feasible": False,
+                              "reason": "band", "residual": None, "adjusted": 0,
+                              "rung_steps": 0, "genes_changed": 0}
+            _, _, _, child, info = min(options, key=lambda t: (t[0], t[1], t[2]))
+            info["k_alternatives"] = [int(x[2]) for x in options]
+            return child, info
+
+        child, info = self._matched_build(parent, ctx, k0, rng)
+        if child is None:
+            return None, info
+        if info.get("reason") == "sign":
+            return None, info
+        if self.cross_adjust == "reject":
+            return (child if info["feasible"] else None), info
+        if info["feasible"]:
+            return child, info
+
+        child, adjusted, step, total = self._matched_adjust(
+            parent, child, direction, info["residual"], rng)
+        info["adjusted"] = int(adjusted)
+        info["adjustment_step"] = int(step)
+        info["residual_total"] = int(total)
+        if not self.feasible(child):
+            info["feasible"] = False
+            info["reason"] = "band"
             return None, info
         return child, info
 
@@ -1397,6 +1442,7 @@ def build_problem(cfg, db, target: float, strategy: str, **kwargs) -> SearchProb
     kwargs.setdefault("init_restarts", int(cfg.search.get("init_restarts", 1) or 1))
     kwargs.setdefault("p_cross_type", float(cfg.search.get("p_cross_type", 0.3)))
     kwargs.setdefault("cross_type", str(cfg.search.get("cross_type", "one_rung")))
+    kwargs.setdefault("cross_adjust", str(cfg.search.get("cross_adjust", "rung")))
     if strategy == "prune":
         return SearchProblem(db.blocks, db, target, delta, operator_filter=("prune",), **kwargs)
     if strategy == "svd":
@@ -1411,6 +1457,7 @@ def run(cfg, db, target: float, strategy: str, seed: int = 0, *,
         model=None, compressor=None, fitness=None, generations: int | None = None,
         lam: int | None = None, patience: int | None = None, p_op_switch: float | None = None,
         p_cross_type: float | None = None, cross_type: str | None = None,
+        cross_adjust: str | None = None,
         shared_start: Chromosome | None = None,
         log_every: int = 0, callback=None, holder: dict | None = None,
         stage_fns: Optional[Sequence[FitnessFn]] = None,
@@ -1428,8 +1475,11 @@ def run(cfg, db, target: float, strategy: str, seed: int = 0, *,
                          if p_cross_type is None else p_cross_type)
     cross_type = str(cfg.search.get("cross_type", "one_rung")
                      if cross_type is None else cross_type)
+    cross_adjust = str(cfg.search.get("cross_adjust", "rung")
+                       if cross_adjust is None else cross_adjust)
     problem = build_problem(cfg, db, target, strategy, p_op_switch=p_op_switch,
-                            p_cross_type=p_cross_type, cross_type=cross_type)
+                            p_cross_type=p_cross_type, cross_type=cross_type,
+                            cross_adjust=cross_adjust)
     if fitness is None and stage_fns:
         fitness = stage_fns[0]
     meta = {
@@ -1439,9 +1489,10 @@ def run(cfg, db, target: float, strategy: str, seed: int = 0, *,
         "search_hash": cfg.search_hash,
         "eval_hash": cfg.eval_hash,
         "search_code_version": SEARCH_CODE_VERSION,
-        "mutation_version": problem.cross_type,
+        "mutation_version": f"{problem.cross_type}:{problem.cross_adjust}",
         "effective_search": {
             "cross_type": problem.cross_type,
+            "cross_adjust": problem.cross_adjust,
             "p_cross_type": problem.p_cross_type,
             "p_op_switch": problem.p_op_switch,
             "lambda": lam,
@@ -1460,6 +1511,7 @@ def run(cfg, db, target: float, strategy: str, seed: int = 0, *,
         "p_op_switch": p_op_switch,
         "p_cross_type": problem.p_cross_type,
         "cross_type": problem.cross_type,
+        "cross_adjust": problem.cross_adjust,
         "allocation_repair": problem.repair,
         "uniform_operator_rule": (
             "fixed_rule" if strategy in {"fixed_rule", "fixed_operator"}
