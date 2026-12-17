@@ -36,7 +36,7 @@ CROSS_ADJUST_MODES = {"rung", "k", "reject"}
 # Bumped when the *search* code changes behaviour without a configuration change.
 # `search_hash` is the configuration hash only, so this is what a run record uses
 # to say which mutation produced it (see provenance.git_state for the commit).
-SEARCH_CODE_VERSION = 2
+SEARCH_CODE_VERSION = 3
 # Operator-assignment rules for the *unsearched* arms and for any block that a
 # mutation or the band repair raises out of the dense state.  These are declared
 # rules only: no rule may read a measured error, so the search's only objective

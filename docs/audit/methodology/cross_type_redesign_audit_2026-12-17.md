@@ -263,8 +263,8 @@ grid. No mixed-fidelity comparison should use it.
   deterministic.
 - `search_hash` is the config hash (`config.py:99`); it does **not** cover
   `algorithm.py`. A code change from the current mutation to the matched one
-  therefore leaves `search_hash` unchanged. `search_code_version = 2` and
-  `mutation_version = cross_type` now carry that distinction, and
+  therefore leaves `search_hash` unchanged. `search_code_version = 3` and
+  `mutation_version = cross_type:cross_adjust` now carry that distinction, and
   `provenance.git_state()` records the commit and dirty flag.
 - **Resolved:** every result carries the code version and mutation version; the
   only remaining condition is to commit the branch before the GPU pilot so the
@@ -451,7 +451,7 @@ read from this table.
 
 ## 15. Reproducibility
 
-- `SEARCH_CODE_VERSION = 2` and `mutation_version = problem.cross_type` are in
+- `SEARCH_CODE_VERSION = 3` and `mutation_version = cross_type:cross_adjust` are in
   every result; `effective_search` records `cross_type`, `p_cross_type`,
   `p_op_switch`, `lambda`, `generations`, `patience`, `band_delta`, `repair`.
 - `db_hash` is recorded next to `build_hash`; `provenance.git_state()` records
