@@ -117,10 +117,13 @@ depth argument behind the withdrawal does not change.
 **Already true in code.** `init: random`, `init_restarts: 3` in every config; it has already changed
 `search_hash`. To declare in Ch. 3 §search and `CONTRACT` §IV.E.
 
-**Evidence.** At the 10 % budget the *starting point* dominated the result: proxy-steered start 2.865 KL,
-fixed-rule start 0.567, random ×3 start 0.626 (2-generation wiring check). The proxy start is the hybrid arm's
-own worst point — the analytic proxy ranks SVD better at 24/24 rungs of both block types by 3.4–12×, while
-model KL has prune winning every MLP rung by 2.5–4×.
+**Evidence.** The starting point dominated the result, but the quoted numbers are not one
+comparison: at 20 % on build `9a4d0c9e` the proxy-steered start was 2.865 KL against 0.567 for a
+fixed-rule start; a separate 10 % run on build `5f62dc21` began at 0.626 for a random ×3 start.
+Only 2.865 vs 0.567 is same-build/same-target; the 0.626 is a different budget and database and is
+**not** the 10 % counterpart of that pair. The proxy start is the hybrid arm's own worst point — the
+analytic proxy ranks SVD better at 24/24 rungs of both block types by 3.4–12×, while model KL has
+prune winning every MLP rung by 2.5–4×.
 
 **Refusal changes.** Every arm's starting point, and the comparability of every run recorded before
 2026-12-12.

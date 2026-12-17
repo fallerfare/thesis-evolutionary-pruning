@@ -1,0 +1,1808 @@
+{
+  "probe": "production matched cross-type structural audit",
+  "date": "2026-12-17",
+  "search_code_version": 2,
+  "geometries": {
+    "0.5B": {
+      "build_hash": "1c7c0d0286c34520545547424a8e2021530c3653b712e37e8a6cfa499b0676b3",
+      "dims": {
+        "hidden": 896,
+        "intermediate": 4864,
+        "vocab": 151936,
+        "layers": 24,
+        "q_heads": 14,
+        "kv_heads": 2,
+        "head_dim": 64
+      },
+      "blocks": 48,
+      "targets": {
+        "0.1": {
+          "hybrid": {
+            "fidelity": [
+              {
+                "direction": "attention",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "11": 500
+                },
+                "residual_min": -34432,
+                "residual_max": -27904,
+                "residual_mean": -30792.448,
+                "max_abs_residual": 34432,
+                "max_abs_residual_total": 34432,
+                "max_abs_adjustment_step": 0,
+                "adjusted": 0,
+                "rung_steps_mean": 12.0,
+                "genes_mean": 12.0
+              },
+              {
+                "direction": "mlp",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "11": 500
+                },
+                "residual_min": 17152,
+                "residual_max": 28672,
+                "residual_mean": 23478.784,
+                "max_abs_residual": 28672,
+                "max_abs_residual_total": 28672,
+                "max_abs_adjustment_step": 0,
+                "adjusted": 0,
+                "rung_steps_mean": 12.0,
+                "genes_mean": 12.0
+              }
+            ],
+            "fuzz": {
+              "starts": 100,
+              "draws": 5000,
+              "returned": 5000,
+              "rejected": {},
+              "out_of_band": 0,
+              "sign_fail": 0,
+              "adjusted": 5,
+              "directions": {
+                "mlp": 2572,
+                "attention": 2428
+              },
+              "residual_max_abs": 34432
+            },
+            "reachability": {
+              "starts": 200,
+              "directions": {
+                "attention": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": 0.00411162144,
+                  "shift_max": 0.004474043584,
+                  "shift_mean": 0.004132877728
+                },
+                "mlp": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": -0.004130753657,
+                  "shift_max": -0.004110471903,
+                  "shift_mean": -0.004120860334
+                }
+              }
+            }
+          },
+          "prune": {
+            "fidelity": [
+              {
+                "direction": "attention",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "11": 500
+                },
+                "residual_min": -28672,
+                "residual_max": -28672,
+                "residual_mean": -28672.0,
+                "max_abs_residual": 28672,
+                "max_abs_residual_total": 28672,
+                "max_abs_adjustment_step": 0,
+                "adjusted": 0,
+                "rung_steps_mean": 12.0,
+                "genes_mean": 12.0
+              },
+              {
+                "direction": "mlp",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "11": 500
+                },
+                "residual_min": 28672,
+                "residual_max": 28672,
+                "residual_mean": 28672.0,
+                "max_abs_residual": 28672,
+                "max_abs_residual_total": 28672,
+                "max_abs_adjustment_step": 0,
+                "adjusted": 0,
+                "rung_steps_mean": 12.0,
+                "genes_mean": 12.0
+              }
+            ],
+            "fuzz": {
+              "starts": 100,
+              "draws": 5000,
+              "returned": 5000,
+              "rejected": {},
+              "out_of_band": 0,
+              "sign_fail": 0,
+              "adjusted": 26,
+              "directions": {
+                "mlp": 2512,
+                "attention": 2488
+              },
+              "residual_max_abs": 28672
+            },
+            "reachability": {
+              "starts": 200,
+              "directions": {
+                "attention": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": 0.004114581024,
+                  "shift_max": 0.004470469683,
+                  "shift_mean": 0.004128063784
+                },
+                "mlp": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": -0.004132032272,
+                  "shift_max": -0.004113813092,
+                  "shift_mean": -0.004122215783
+                }
+              }
+            }
+          },
+          "svd": {
+            "fidelity": [
+              {
+                "direction": "attention",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "11": 500
+                },
+                "residual_min": -34432,
+                "residual_max": -17152,
+                "residual_mean": -29181.184,
+                "max_abs_residual": 34432,
+                "max_abs_residual_total": 34432,
+                "max_abs_adjustment_step": 0,
+                "adjusted": 0,
+                "rung_steps_mean": 12.0,
+                "genes_mean": 12.0
+              },
+              {
+                "direction": "mlp",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "11": 500
+                },
+                "residual_min": 17152,
+                "residual_max": 34432,
+                "residual_mean": 19744.0,
+                "max_abs_residual": 34432,
+                "max_abs_residual_total": 34432,
+                "max_abs_adjustment_step": 0,
+                "adjusted": 0,
+                "rung_steps_mean": 12.0,
+                "genes_mean": 12.0
+              }
+            ],
+            "fuzz": {
+              "starts": 100,
+              "draws": 5000,
+              "returned": 5000,
+              "rejected": {},
+              "out_of_band": 0,
+              "sign_fail": 0,
+              "adjusted": 21,
+              "directions": {
+                "mlp": 2512,
+                "attention": 2488
+              },
+              "residual_max_abs": 34432
+            },
+            "reachability": {
+              "starts": 200,
+              "directions": {
+                "attention": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": 0.004112875401,
+                  "shift_max": 0.004474893635,
+                  "shift_mean": 0.00412660357
+                },
+                "mlp": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": -0.004133280469,
+                  "shift_max": -0.004110384477,
+                  "shift_mean": -0.004119314344
+                }
+              }
+            }
+          },
+          "fixed_operator": {
+            "fidelity": [
+              {
+                "direction": "attention",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "11": 500
+                },
+                "residual_min": -28672,
+                "residual_max": -28672,
+                "residual_mean": -28672.0,
+                "max_abs_residual": 28672,
+                "max_abs_residual_total": 28672,
+                "max_abs_adjustment_step": 0,
+                "adjusted": 0,
+                "rung_steps_mean": 12.0,
+                "genes_mean": 12.0
+              },
+              {
+                "direction": "mlp",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "11": 500
+                },
+                "residual_min": 28672,
+                "residual_max": 28672,
+                "residual_mean": 28672.0,
+                "max_abs_residual": 28672,
+                "max_abs_residual_total": 28672,
+                "max_abs_adjustment_step": 0,
+                "adjusted": 0,
+                "rung_steps_mean": 12.0,
+                "genes_mean": 12.0
+              }
+            ],
+            "fuzz": {
+              "starts": 100,
+              "draws": 5000,
+              "returned": 5000,
+              "rejected": {},
+              "out_of_band": 0,
+              "sign_fail": 0,
+              "adjusted": 26,
+              "directions": {
+                "mlp": 2512,
+                "attention": 2488
+              },
+              "residual_max_abs": 28672
+            },
+            "reachability": {
+              "starts": 200,
+              "directions": {
+                "attention": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": 0.004114581024,
+                  "shift_max": 0.004470469683,
+                  "shift_mean": 0.004128063784
+                },
+                "mlp": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": -0.004132032272,
+                  "shift_max": -0.004113813092,
+                  "shift_mean": -0.004122215783
+                }
+              }
+            }
+          }
+        },
+        "0.2": {
+          "hybrid": {
+            "fidelity": [
+              {
+                "direction": "attention",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "11": 500
+                },
+                "residual_min": -34432,
+                "residual_max": -17152,
+                "residual_mean": -29037.568,
+                "max_abs_residual": 34432,
+                "max_abs_residual_total": 34432,
+                "max_abs_adjustment_step": 0,
+                "adjusted": 0,
+                "rung_steps_mean": 12.0,
+                "genes_mean": 12.0
+              },
+              {
+                "direction": "mlp",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "11": 500
+                },
+                "residual_min": 17152,
+                "residual_max": 34432,
+                "residual_mean": 27793.408,
+                "max_abs_residual": 34432,
+                "max_abs_residual_total": 34432,
+                "max_abs_adjustment_step": 0,
+                "adjusted": 0,
+                "rung_steps_mean": 12.0,
+                "genes_mean": 12.0
+              }
+            ],
+            "fuzz": {
+              "starts": 100,
+              "draws": 5000,
+              "returned": 5000,
+              "rejected": {},
+              "out_of_band": 0,
+              "sign_fail": 0,
+              "adjusted": 0,
+              "directions": {
+                "mlp": 2482,
+                "attention": 2518
+              },
+              "residual_max_abs": 34432
+            },
+            "reachability": {
+              "starts": 200,
+              "directions": {
+                "attention": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": 0.004881648689,
+                  "shift_max": 0.005329937167,
+                  "shift_mean": 0.004925523922
+                },
+                "mlp": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": -0.004928189196,
+                  "shift_max": -0.004882008087,
+                  "shift_mean": -0.004913414605
+                }
+              }
+            }
+          },
+          "prune": {
+            "fidelity": [
+              {
+                "direction": "attention",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "11": 500
+                },
+                "residual_min": -28672,
+                "residual_max": -28672,
+                "residual_mean": -28672.0,
+                "max_abs_residual": 28672,
+                "max_abs_residual_total": 28672,
+                "max_abs_adjustment_step": 0,
+                "adjusted": 0,
+                "rung_steps_mean": 12.0,
+                "genes_mean": 12.0
+              },
+              {
+                "direction": "mlp",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "11": 500
+                },
+                "residual_min": 28672,
+                "residual_max": 28672,
+                "residual_mean": 28672.0,
+                "max_abs_residual": 28672,
+                "max_abs_residual_total": 28672,
+                "max_abs_adjustment_step": 0,
+                "adjusted": 0,
+                "rung_steps_mean": 12.0,
+                "genes_mean": 12.0
+              }
+            ],
+            "fuzz": {
+              "starts": 100,
+              "draws": 5000,
+              "returned": 5000,
+              "rejected": {},
+              "out_of_band": 0,
+              "sign_fail": 0,
+              "adjusted": 82,
+              "directions": {
+                "mlp": 2512,
+                "attention": 2488
+              },
+              "residual_max_abs": 28672
+            },
+            "reachability": {
+              "starts": 200,
+              "directions": {
+                "attention": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": 0.00488181222,
+                  "shift_max": 0.005330474117,
+                  "shift_mean": 0.004920849738
+                },
+                "mlp": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": -0.00528266755,
+                  "shift_max": -0.00488181222,
+                  "shift_mean": -0.004917781536
+                }
+              }
+            }
+          },
+          "svd": {
+            "fidelity": [
+              {
+                "direction": "attention",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "11": 500
+                },
+                "residual_min": -34432,
+                "residual_max": -17152,
+                "residual_mean": -31356.928,
+                "max_abs_residual": 34432,
+                "max_abs_residual_total": 34432,
+                "max_abs_adjustment_step": 0,
+                "adjusted": 0,
+                "rung_steps_mean": 12.0,
+                "genes_mean": 12.0
+              },
+              {
+                "direction": "mlp",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "11": 500
+                },
+                "residual_min": 17152,
+                "residual_max": 34432,
+                "residual_mean": 23726.848,
+                "max_abs_residual": 34432,
+                "max_abs_residual_total": 34432,
+                "max_abs_adjustment_step": 0,
+                "adjusted": 0,
+                "rung_steps_mean": 12.0,
+                "genes_mean": 12.0
+              }
+            ],
+            "fuzz": {
+              "starts": 100,
+              "draws": 5000,
+              "returned": 5000,
+              "rejected": {},
+              "out_of_band": 0,
+              "sign_fail": 0,
+              "adjusted": 111,
+              "directions": {
+                "mlp": 2507,
+                "attention": 2493
+              },
+              "residual_max_abs": 34432
+            },
+            "reachability": {
+              "starts": 200,
+              "directions": {
+                "attention": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": 0.004880012658,
+                  "shift_max": 0.005328151389,
+                  "shift_mean": 0.004924122236
+                },
+                "mlp": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": -0.005284537639,
+                  "shift_max": -0.004880959696,
+                  "shift_mean": -0.004914444965
+                }
+              }
+            }
+          },
+          "fixed_operator": {
+            "fidelity": [
+              {
+                "direction": "attention",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "11": 500
+                },
+                "residual_min": -28672,
+                "residual_max": -28672,
+                "residual_mean": -28672.0,
+                "max_abs_residual": 28672,
+                "max_abs_residual_total": 28672,
+                "max_abs_adjustment_step": 0,
+                "adjusted": 0,
+                "rung_steps_mean": 12.0,
+                "genes_mean": 12.0
+              },
+              {
+                "direction": "mlp",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "11": 500
+                },
+                "residual_min": 28672,
+                "residual_max": 28672,
+                "residual_mean": 28672.0,
+                "max_abs_residual": 28672,
+                "max_abs_residual_total": 28672,
+                "max_abs_adjustment_step": 0,
+                "adjusted": 0,
+                "rung_steps_mean": 12.0,
+                "genes_mean": 12.0
+              }
+            ],
+            "fuzz": {
+              "starts": 100,
+              "draws": 5000,
+              "returned": 5000,
+              "rejected": {},
+              "out_of_band": 0,
+              "sign_fail": 0,
+              "adjusted": 82,
+              "directions": {
+                "mlp": 2512,
+                "attention": 2488
+              },
+              "residual_max_abs": 28672
+            },
+            "reachability": {
+              "starts": 200,
+              "directions": {
+                "attention": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": 0.00488181222,
+                  "shift_max": 0.005330474117,
+                  "shift_mean": 0.004920849738
+                },
+                "mlp": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": -0.00528266755,
+                  "shift_max": -0.00488181222,
+                  "shift_mean": -0.004917781536
+                }
+              }
+            }
+          }
+        },
+        "0.3": {
+          "hybrid": {
+            "fidelity": [
+              {
+                "direction": "attention",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "11": 500
+                },
+                "residual_min": -28672,
+                "residual_max": -17152,
+                "residual_mean": -23057.92,
+                "max_abs_residual": 28672,
+                "max_abs_residual_total": 28672,
+                "max_abs_adjustment_step": 0,
+                "adjusted": 0,
+                "rung_steps_mean": 12.0,
+                "genes_mean": 12.0
+              },
+              {
+                "direction": "mlp",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "11": 500
+                },
+                "residual_min": 28672,
+                "residual_max": 34432,
+                "residual_mean": 31068.16,
+                "max_abs_residual": 34432,
+                "max_abs_residual_total": 34432,
+                "max_abs_adjustment_step": 0,
+                "adjusted": 0,
+                "rung_steps_mean": 12.0,
+                "genes_mean": 12.0
+              }
+            ],
+            "fuzz": {
+              "starts": 100,
+              "draws": 5000,
+              "returned": 5000,
+              "rejected": {},
+              "out_of_band": 0,
+              "sign_fail": 0,
+              "adjusted": 272,
+              "directions": {
+                "mlp": 2492,
+                "attention": 2508
+              },
+              "residual_max_abs": 34432
+            },
+            "reachability": {
+              "starts": 200,
+              "directions": {
+                "attention": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": 0.006027763712,
+                  "shift_max": 0.006111221604,
+                  "shift_mean": 0.006042865604
+                },
+                "mlp": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": -0.006524495295,
+                  "shift_max": -0.006028239304,
+                  "shift_mean": -0.006109633309
+                }
+              }
+            }
+          },
+          "prune": {
+            "fidelity": [
+              {
+                "direction": "attention",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "11": 500
+                },
+                "residual_min": -28672,
+                "residual_max": -28672,
+                "residual_mean": -28672.0,
+                "max_abs_residual": 28672,
+                "max_abs_residual_total": 28672,
+                "max_abs_adjustment_step": 0,
+                "adjusted": 0,
+                "rung_steps_mean": 12.0,
+                "genes_mean": 12.0
+              },
+              {
+                "direction": "mlp",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "11": 500
+                },
+                "residual_min": 28672,
+                "residual_max": 28672,
+                "residual_mean": 28672.0,
+                "max_abs_residual": 28672,
+                "max_abs_residual_total": 28672,
+                "max_abs_adjustment_step": 0,
+                "adjusted": 0,
+                "rung_steps_mean": 12.0,
+                "genes_mean": 12.0
+              }
+            ],
+            "fuzz": {
+              "starts": 100,
+              "draws": 5000,
+              "returned": 5000,
+              "rejected": {},
+              "out_of_band": 0,
+              "sign_fail": 0,
+              "adjusted": 373,
+              "directions": {
+                "mlp": 2478,
+                "attention": 2522
+              },
+              "residual_max_abs": 28672
+            },
+            "reachability": {
+              "starts": 200,
+              "directions": {
+                "attention": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": 0.006034499378,
+                  "shift_max": 0.006098494534,
+                  "shift_mean": 0.006043102919
+                },
+                "mlp": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": -0.006516936151,
+                  "shift_max": -0.006032848578,
+                  "shift_mean": -0.006132829237
+                }
+              }
+            }
+          },
+          "svd": {
+            "fidelity": [
+              {
+                "direction": "attention",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "11": 500
+                },
+                "residual_min": -34432,
+                "residual_max": -17152,
+                "residual_mean": -19536.64,
+                "max_abs_residual": 34432,
+                "max_abs_residual_total": 34432,
+                "max_abs_adjustment_step": 0,
+                "adjusted": 0,
+                "rung_steps_mean": 12.0,
+                "genes_mean": 12.0
+              },
+              {
+                "direction": "mlp",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "11": 500
+                },
+                "residual_min": 17152,
+                "residual_max": 34432,
+                "residual_mean": 32600.32,
+                "max_abs_residual": 34432,
+                "max_abs_residual_total": 34432,
+                "max_abs_adjustment_step": 0,
+                "adjusted": 0,
+                "rung_steps_mean": 12.0,
+                "genes_mean": 12.0
+              }
+            ],
+            "fuzz": {
+              "starts": 100,
+              "draws": 5000,
+              "returned": 5000,
+              "rejected": {},
+              "out_of_band": 0,
+              "sign_fail": 0,
+              "adjusted": 572,
+              "directions": {
+                "mlp": 2483,
+                "attention": 2517
+              },
+              "residual_max_abs": 34432
+            },
+            "reachability": {
+              "starts": 200,
+              "directions": {
+                "attention": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": 0.006027363422,
+                  "shift_max": 0.006102030676,
+                  "shift_mean": 0.006039091646
+                },
+                "mlp": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": -0.006526899202,
+                  "shift_max": -0.006027392373,
+                  "shift_mean": -0.006116021388
+                }
+              }
+            }
+          },
+          "fixed_operator": {
+            "fidelity": [
+              {
+                "direction": "attention",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "11": 500
+                },
+                "residual_min": -28672,
+                "residual_max": -28672,
+                "residual_mean": -28672.0,
+                "max_abs_residual": 28672,
+                "max_abs_residual_total": 28672,
+                "max_abs_adjustment_step": 0,
+                "adjusted": 0,
+                "rung_steps_mean": 12.0,
+                "genes_mean": 12.0
+              },
+              {
+                "direction": "mlp",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "11": 500
+                },
+                "residual_min": 28672,
+                "residual_max": 28672,
+                "residual_mean": 28672.0,
+                "max_abs_residual": 28672,
+                "max_abs_residual_total": 28672,
+                "max_abs_adjustment_step": 0,
+                "adjusted": 0,
+                "rung_steps_mean": 12.0,
+                "genes_mean": 12.0
+              }
+            ],
+            "fuzz": {
+              "starts": 100,
+              "draws": 5000,
+              "returned": 5000,
+              "rejected": {},
+              "out_of_band": 0,
+              "sign_fail": 0,
+              "adjusted": 373,
+              "directions": {
+                "mlp": 2478,
+                "attention": 2522
+              },
+              "residual_max_abs": 28672
+            },
+            "reachability": {
+              "starts": 200,
+              "directions": {
+                "attention": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": 0.006034499378,
+                  "shift_max": 0.006098494534,
+                  "shift_mean": 0.006043102919
+                },
+                "mlp": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": -0.006516936151,
+                  "shift_max": -0.006032848578,
+                  "shift_mean": -0.006132829237
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "1.5B": {
+      "build_hash": "a7e8ad76999211f883419105a9bcd5d337bbf4f59782af3953178bf810e60b1e",
+      "dims": {
+        "hidden": 1536,
+        "intermediate": 8960,
+        "vocab": 151936,
+        "layers": 28,
+        "q_heads": 12,
+        "kv_heads": 2,
+        "head_dim": 128
+      },
+      "blocks": 56,
+      "targets": {
+        "0.1": {
+          "hybrid": {
+            "fidelity": [
+              {
+                "direction": "attention",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "11": 252,
+                  "10": 248
+                },
+                "residual_min": -196608,
+                "residual_max": 193536,
+                "residual_mean": -1433.088,
+                "max_abs_residual": 196608,
+                "max_abs_residual_total": 196608,
+                "max_abs_adjustment_step": 0,
+                "adjusted": 0,
+                "rung_steps_mean": 11.504,
+                "genes_mean": 11.504
+              },
+              {
+                "direction": "mlp",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "10": 500
+                },
+                "residual_min": 192768,
+                "residual_max": 192768,
+                "residual_mean": 192768.0,
+                "max_abs_residual": 192768,
+                "max_abs_residual_total": 192768,
+                "max_abs_adjustment_step": 0,
+                "adjusted": 0,
+                "rung_steps_mean": 11.0,
+                "genes_mean": 11.0
+              }
+            ],
+            "fuzz": {
+              "starts": 100,
+              "draws": 5000,
+              "returned": 5000,
+              "rejected": {},
+              "out_of_band": 0,
+              "sign_fail": 0,
+              "adjusted": 87,
+              "directions": {
+                "mlp": 2498,
+                "attention": 2502
+              },
+              "residual_max_abs": 196608
+            },
+            "reachability": {
+              "starts": 200,
+              "directions": {
+                "attention": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": 0.003427231197,
+                  "shift_max": 0.003753733412,
+                  "shift_mean": 0.003583350846
+                },
+                "mlp": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": -0.003753042762,
+                  "shift_max": -0.003426084575,
+                  "shift_mean": -0.003446572495
+                }
+              }
+            }
+          },
+          "prune": {
+            "fidelity": [
+              {
+                "direction": "attention",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "10": 500
+                },
+                "residual_min": -196608,
+                "residual_max": -196608,
+                "residual_mean": -196608.0,
+                "max_abs_residual": 196608,
+                "max_abs_residual_total": 196608,
+                "max_abs_adjustment_step": 0,
+                "adjusted": 0,
+                "rung_steps_mean": 11.0,
+                "genes_mean": 11.0
+              },
+              {
+                "direction": "mlp",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "10": 500
+                },
+                "residual_min": 196608,
+                "residual_max": 196608,
+                "residual_mean": 196608.0,
+                "max_abs_residual": 196608,
+                "max_abs_residual_total": 196608,
+                "max_abs_adjustment_step": 0,
+                "adjusted": 0,
+                "rung_steps_mean": 11.0,
+                "genes_mean": 11.0
+              }
+            ],
+            "fuzz": {
+              "starts": 100,
+              "draws": 5000,
+              "returned": 5000,
+              "rejected": {},
+              "out_of_band": 0,
+              "sign_fail": 0,
+              "adjusted": 202,
+              "directions": {
+                "attention": 2559,
+                "mlp": 2441
+              },
+              "residual_max_abs": 196608
+            },
+            "reachability": {
+              "starts": 200,
+              "directions": {
+                "attention": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": 0.003426425435,
+                  "shift_max": 0.003754107127,
+                  "shift_mean": 0.003446802949
+                },
+                "mlp": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": -0.003440189324,
+                  "shift_max": -0.003425256206,
+                  "shift_mean": -0.003433141866
+                }
+              }
+            }
+          },
+          "svd": {
+            "fidelity": [
+              {
+                "direction": "attention",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "11": 445,
+                  "10": 55
+                },
+                "residual_min": -192768,
+                "residual_max": 193536,
+                "residual_mean": 149420.544,
+                "max_abs_residual": 193536,
+                "max_abs_residual_total": 193536,
+                "max_abs_adjustment_step": 0,
+                "adjusted": 0,
+                "rung_steps_mean": 11.89,
+                "genes_mean": 11.89
+              },
+              {
+                "direction": "mlp",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "10": 500
+                },
+                "residual_min": 192768,
+                "residual_max": 192768,
+                "residual_mean": 192768.0,
+                "max_abs_residual": 192768,
+                "max_abs_residual_total": 192768,
+                "max_abs_adjustment_step": 0,
+                "adjusted": 0,
+                "rung_steps_mean": 11.0,
+                "genes_mean": 11.0
+              }
+            ],
+            "fuzz": {
+              "starts": 100,
+              "draws": 5000,
+              "returned": 5000,
+              "rejected": {},
+              "out_of_band": 0,
+              "sign_fail": 0,
+              "adjusted": 24,
+              "directions": {
+                "attention": 2559,
+                "mlp": 2441
+              },
+              "residual_max_abs": 193536
+            },
+            "reachability": {
+              "starts": 200,
+              "directions": {
+                "attention": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": 0.003427231197,
+                  "shift_max": 0.003754147807,
+                  "shift_mean": 0.003705281264
+                },
+                "mlp": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": -0.003752809349,
+                  "shift_max": -0.00342486735,
+                  "shift_mean": -0.003450076146
+                }
+              }
+            }
+          },
+          "fixed_operator": {
+            "fidelity": [
+              {
+                "direction": "attention",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "10": 500
+                },
+                "residual_min": -196608,
+                "residual_max": -196608,
+                "residual_mean": -196608.0,
+                "max_abs_residual": 196608,
+                "max_abs_residual_total": 196608,
+                "max_abs_adjustment_step": 0,
+                "adjusted": 0,
+                "rung_steps_mean": 11.0,
+                "genes_mean": 11.0
+              },
+              {
+                "direction": "mlp",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "10": 500
+                },
+                "residual_min": 196608,
+                "residual_max": 196608,
+                "residual_mean": 196608.0,
+                "max_abs_residual": 196608,
+                "max_abs_residual_total": 196608,
+                "max_abs_adjustment_step": 0,
+                "adjusted": 0,
+                "rung_steps_mean": 11.0,
+                "genes_mean": 11.0
+              }
+            ],
+            "fuzz": {
+              "starts": 100,
+              "draws": 5000,
+              "returned": 5000,
+              "rejected": {},
+              "out_of_band": 0,
+              "sign_fail": 0,
+              "adjusted": 202,
+              "directions": {
+                "attention": 2559,
+                "mlp": 2441
+              },
+              "residual_max_abs": 196608
+            },
+            "reachability": {
+              "starts": 200,
+              "directions": {
+                "attention": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": 0.003426425435,
+                  "shift_max": 0.003754107127,
+                  "shift_mean": 0.003446802949
+                },
+                "mlp": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": -0.003440189324,
+                  "shift_max": -0.003425256206,
+                  "shift_mean": -0.003433141866
+                }
+              }
+            }
+          }
+        },
+        "0.2": {
+          "hybrid": {
+            "fidelity": [
+              {
+                "direction": "attention",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "11": 144,
+                  "10": 356
+                },
+                "residual_min": -196608,
+                "residual_max": 193536,
+                "residual_mean": -85851.648,
+                "max_abs_residual": 196608,
+                "max_abs_residual_total": 200448,
+                "max_abs_adjustment_step": 393216,
+                "adjusted": 356,
+                "rung_steps_mean": 12.0,
+                "genes_mean": 11.738
+              },
+              {
+                "direction": "mlp",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "10": 500
+                },
+                "residual_min": 192768,
+                "residual_max": 196608,
+                "residual_mean": 194964.48,
+                "max_abs_residual": 196608,
+                "max_abs_residual_total": 196608,
+                "max_abs_adjustment_step": 0,
+                "adjusted": 0,
+                "rung_steps_mean": 11.0,
+                "genes_mean": 11.0
+              }
+            ],
+            "fuzz": {
+              "starts": 100,
+              "draws": 5000,
+              "returned": 5000,
+              "rejected": {},
+              "out_of_band": 0,
+              "sign_fail": 0,
+              "adjusted": 47,
+              "directions": {
+                "mlp": 2505,
+                "attention": 2495
+              },
+              "residual_max_abs": 196608
+            },
+            "reachability": {
+              "starts": 200,
+              "directions": {
+                "attention": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": 0.003959479436,
+                  "shift_max": 0.00433434788,
+                  "shift_mean": 0.004095378569
+                },
+                "mlp": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": -0.004331436127,
+                  "shift_max": -0.003957918082,
+                  "shift_mean": -0.003969355448
+                }
+              }
+            }
+          },
+          "prune": {
+            "fidelity": [
+              {
+                "direction": "attention",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "10": 500
+                },
+                "residual_min": -196608,
+                "residual_max": -196608,
+                "residual_mean": -196608.0,
+                "max_abs_residual": 196608,
+                "max_abs_residual_total": 196608,
+                "max_abs_adjustment_step": 0,
+                "adjusted": 0,
+                "rung_steps_mean": 11.0,
+                "genes_mean": 11.0
+              },
+              {
+                "direction": "mlp",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "10": 500
+                },
+                "residual_min": 196608,
+                "residual_max": 196608,
+                "residual_mean": 196608.0,
+                "max_abs_residual": 196608,
+                "max_abs_residual_total": 196608,
+                "max_abs_adjustment_step": 0,
+                "adjusted": 0,
+                "rung_steps_mean": 11.0,
+                "genes_mean": 11.0
+              }
+            ],
+            "fuzz": {
+              "starts": 100,
+              "draws": 5000,
+              "returned": 5000,
+              "rejected": {},
+              "out_of_band": 0,
+              "sign_fail": 0,
+              "adjusted": 169,
+              "directions": {
+                "attention": 2559,
+                "mlp": 2441
+              },
+              "residual_max_abs": 196608
+            },
+            "reachability": {
+              "starts": 200,
+              "directions": {
+                "attention": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": 0.003958446337,
+                  "shift_max": 0.004333424107,
+                  "shift_mean": 0.003975867556
+                },
+                "mlp": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": -0.003976963916,
+                  "shift_max": -0.003956886358,
+                  "shift_mean": -0.003967200343
+                }
+              }
+            }
+          },
+          "svd": {
+            "fidelity": [
+              {
+                "direction": "attention",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "11": 387,
+                  "10": 113
+                },
+                "residual_min": -192768,
+                "residual_max": 193536,
+                "residual_mean": 101463.552,
+                "max_abs_residual": 193536,
+                "max_abs_residual_total": 193536,
+                "max_abs_adjustment_step": 0,
+                "adjusted": 0,
+                "rung_steps_mean": 11.774,
+                "genes_mean": 11.774
+              },
+              {
+                "direction": "mlp",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "10": 500
+                },
+                "residual_min": 192768,
+                "residual_max": 192768,
+                "residual_mean": 192768.0,
+                "max_abs_residual": 192768,
+                "max_abs_residual_total": 192768,
+                "max_abs_adjustment_step": 0,
+                "adjusted": 0,
+                "rung_steps_mean": 11.0,
+                "genes_mean": 11.0
+              }
+            ],
+            "fuzz": {
+              "starts": 100,
+              "draws": 5000,
+              "returned": 5000,
+              "rejected": {},
+              "out_of_band": 0,
+              "sign_fail": 0,
+              "adjusted": 55,
+              "directions": {
+                "attention": 2559,
+                "mlp": 2441
+              },
+              "residual_max_abs": 193536
+            },
+            "reachability": {
+              "starts": 200,
+              "directions": {
+                "attention": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": 0.003959436569,
+                  "shift_max": 0.004333606236,
+                  "shift_mean": 0.004218755212
+                },
+                "mlp": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": -0.004723081868,
+                  "shift_max": -0.003956408708,
+                  "shift_mean": -0.003981241615
+                }
+              }
+            }
+          },
+          "fixed_operator": {
+            "fidelity": [
+              {
+                "direction": "attention",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "10": 500
+                },
+                "residual_min": -196608,
+                "residual_max": -196608,
+                "residual_mean": -196608.0,
+                "max_abs_residual": 196608,
+                "max_abs_residual_total": 196608,
+                "max_abs_adjustment_step": 0,
+                "adjusted": 0,
+                "rung_steps_mean": 11.0,
+                "genes_mean": 11.0
+              },
+              {
+                "direction": "mlp",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "10": 500
+                },
+                "residual_min": 196608,
+                "residual_max": 196608,
+                "residual_mean": 196608.0,
+                "max_abs_residual": 196608,
+                "max_abs_residual_total": 196608,
+                "max_abs_adjustment_step": 0,
+                "adjusted": 0,
+                "rung_steps_mean": 11.0,
+                "genes_mean": 11.0
+              }
+            ],
+            "fuzz": {
+              "starts": 100,
+              "draws": 5000,
+              "returned": 5000,
+              "rejected": {},
+              "out_of_band": 0,
+              "sign_fail": 0,
+              "adjusted": 169,
+              "directions": {
+                "attention": 2559,
+                "mlp": 2441
+              },
+              "residual_max_abs": 196608
+            },
+            "reachability": {
+              "starts": 200,
+              "directions": {
+                "attention": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": 0.003958446337,
+                  "shift_max": 0.004333424107,
+                  "shift_mean": 0.003975867556
+                },
+                "mlp": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": -0.003976963916,
+                  "shift_max": -0.003956886358,
+                  "shift_mean": -0.003967200343
+                }
+              }
+            }
+          }
+        },
+        "0.3": {
+          "hybrid": {
+            "fidelity": [
+              {
+                "direction": "attention",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "11": 40,
+                  "10": 460
+                },
+                "residual_min": -196608,
+                "residual_max": 193536,
+                "residual_mean": -163645.44,
+                "max_abs_residual": 196608,
+                "max_abs_residual_total": 3931392,
+                "max_abs_adjustment_step": 4124928,
+                "adjusted": 40,
+                "rung_steps_mean": 11.16,
+                "genes_mean": 11.16
+              },
+              {
+                "direction": "mlp",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "10": 383,
+                  "11": 117
+                },
+                "residual_min": -193536,
+                "residual_max": 196608,
+                "residual_mean": 106579.968,
+                "max_abs_residual": 196608,
+                "max_abs_residual_total": 200448,
+                "max_abs_adjustment_step": 393216,
+                "adjusted": 383,
+                "rung_steps_mean": 12.0,
+                "genes_mean": 11.694
+              }
+            ],
+            "fuzz": {
+              "starts": 100,
+              "draws": 5000,
+              "returned": 5000,
+              "rejected": {},
+              "out_of_band": 0,
+              "sign_fail": 0,
+              "adjusted": 403,
+              "directions": {
+                "mlp": 2461,
+                "attention": 2539
+              },
+              "residual_max_abs": 196608
+            },
+            "reachability": {
+              "starts": 200,
+              "directions": {
+                "attention": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": 0.004667086874,
+                  "shift_max": 0.005125386958,
+                  "shift_mean": 0.004741855556
+                },
+                "mlp": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": -0.005119527393,
+                  "shift_max": -0.00466519276,
+                  "shift_mean": -0.004787435632
+                }
+              }
+            }
+          },
+          "prune": {
+            "fidelity": [
+              {
+                "direction": "attention",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "10": 500
+                },
+                "residual_min": -196608,
+                "residual_max": -196608,
+                "residual_mean": -196608.0,
+                "max_abs_residual": 196608,
+                "max_abs_residual_total": 196608,
+                "max_abs_adjustment_step": 0,
+                "adjusted": 0,
+                "rung_steps_mean": 11.0,
+                "genes_mean": 11.0
+              },
+              {
+                "direction": "mlp",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "10": 500
+                },
+                "residual_min": 196608,
+                "residual_max": 196608,
+                "residual_mean": 196608.0,
+                "max_abs_residual": 196608,
+                "max_abs_residual_total": 196608,
+                "max_abs_adjustment_step": 0,
+                "adjusted": 0,
+                "rung_steps_mean": 11.0,
+                "genes_mean": 11.0
+              }
+            ],
+            "fuzz": {
+              "starts": 100,
+              "draws": 5000,
+              "returned": 5000,
+              "rejected": {},
+              "out_of_band": 0,
+              "sign_fail": 0,
+              "adjusted": 509,
+              "directions": {
+                "attention": 2534,
+                "mlp": 2466
+              },
+              "residual_max_abs": 196608
+            },
+            "reachability": {
+              "starts": 200,
+              "directions": {
+                "attention": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": 0.004665269274,
+                  "shift_max": 0.005126453282,
+                  "shift_mean": 0.004700833927
+                },
+                "mlp": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": -0.005086297942,
+                  "shift_max": -0.004665269274,
+                  "shift_mean": -0.004764843645
+                }
+              }
+            }
+          },
+          "svd": {
+            "fidelity": [
+              {
+                "direction": "attention",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "10": 500
+                },
+                "residual_min": -192768,
+                "residual_max": -192768,
+                "residual_mean": -192768.0,
+                "max_abs_residual": 192768,
+                "max_abs_residual_total": 192768,
+                "max_abs_adjustment_step": 0,
+                "adjusted": 0,
+                "rung_steps_mean": 11.0,
+                "genes_mean": 11.0
+              },
+              {
+                "direction": "mlp",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "11": 338,
+                  "10": 162
+                },
+                "residual_min": -193536,
+                "residual_max": 192768,
+                "residual_mean": -62327.808,
+                "max_abs_residual": 193536,
+                "max_abs_residual_total": 193536,
+                "max_abs_adjustment_step": 0,
+                "adjusted": 0,
+                "rung_steps_mean": 11.676,
+                "genes_mean": 11.676
+              }
+            ],
+            "fuzz": {
+              "starts": 100,
+              "draws": 5000,
+              "returned": 5000,
+              "rejected": {},
+              "out_of_band": 0,
+              "sign_fail": 0,
+              "adjusted": 272,
+              "directions": {
+                "attention": 2534,
+                "mlp": 2466
+              },
+              "residual_max_abs": 193536
+            },
+            "reachability": {
+              "starts": 200,
+              "directions": {
+                "attention": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": 0.004665292509,
+                  "shift_max": 0.00512966676,
+                  "shift_mean": 0.004822425688
+                },
+                "mlp": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": -0.005124611453,
+                  "shift_max": -0.004663169208,
+                  "shift_mean": -0.004826900782
+                }
+              }
+            }
+          },
+          "fixed_operator": {
+            "fidelity": [
+              {
+                "direction": "attention",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "10": 500
+                },
+                "residual_min": -196608,
+                "residual_max": -196608,
+                "residual_mean": -196608.0,
+                "max_abs_residual": 196608,
+                "max_abs_residual_total": 196608,
+                "max_abs_adjustment_step": 0,
+                "adjusted": 0,
+                "rung_steps_mean": 11.0,
+                "genes_mean": 11.0
+              },
+              {
+                "direction": "mlp",
+                "draws": 500,
+                "returned": 500,
+                "rejected": {},
+                "k": {
+                  "10": 500
+                },
+                "residual_min": 196608,
+                "residual_max": 196608,
+                "residual_mean": 196608.0,
+                "max_abs_residual": 196608,
+                "max_abs_residual_total": 196608,
+                "max_abs_adjustment_step": 0,
+                "adjusted": 0,
+                "rung_steps_mean": 11.0,
+                "genes_mean": 11.0
+              }
+            ],
+            "fuzz": {
+              "starts": 100,
+              "draws": 5000,
+              "returned": 5000,
+              "rejected": {},
+              "out_of_band": 0,
+              "sign_fail": 0,
+              "adjusted": 509,
+              "directions": {
+                "attention": 2534,
+                "mlp": 2466
+              },
+              "residual_max_abs": 196608
+            },
+            "reachability": {
+              "starts": 200,
+              "directions": {
+                "attention": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": 0.004665269274,
+                  "shift_max": 0.005126453282,
+                  "shift_mean": 0.004700833927
+                },
+                "mlp": {
+                  "returned": 200,
+                  "fraction": 1.0,
+                  "shift_min": -0.005086297942,
+                  "shift_max": -0.004665269274,
+                  "shift_mean": -0.004764843645
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -769,8 +769,11 @@ The search must:
 
 **Initial parent (approved 2026-12-13; E10).** The search starts from a uniformly random feasible
 allocation, drawn three times and keeping the lowest-fitness draw (`init: random`, `init_restarts: 3`).
-The proxy-steered start is withdrawn: at the 10 % budget it began at KL 2.865 against 0.626 for the
-random ×3 start and 0.567 for a fixed-rule start, i.e. initialisation dominated the result.
+The proxy-steered start is withdrawn: on one build and one target (20 %, build `9a4d0c9e`) it began
+at KL 2.865 against 0.567 for a fixed-rule start; a separate 10 % run on build `5f62dc21` began at
+0.626 for a random ×3 start. These three numbers are **not** one comparison: only 2.865 vs 0.567 is
+same-build/same-target, and 0.626 is a different budget and database. The initialisation effect is
+therefore evidenced at 20 %; a matched 10 % comparison is not quoted until it is measured.
 
 The split of counted MACs between attention and MLP is a **searched quantity**, not a constant: the
 cross-type move changes it, and every run reports it (`per_type`, `init_per_type`,

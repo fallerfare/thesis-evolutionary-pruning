@@ -56,6 +56,9 @@ Supersession chain is about status columns only — each file's findings stand i
 | `seeds_and_reproducibility_audit_2026-12-13.md` | 12-13 | audit | Seed count | What is decided about seeds and what the reproducibility claim implies |
 | `mlp_group_granularity_defense_2026-12-14.md` | 12-14 | defense | `contract.MLP_GROUP = 32` | Source and arithmetic behind the channel-group granularity |
 | `operator_prior_provenance_audit_2026-12-15.md` | 12-15 | audit | "SVD on attention / prune on MLP" prior | No threat to the design as searched; two sentences require care |
+| `evolutionary_search_audit_2026-12-17.md` | 12-17 | audit | Search algorithm, baselines and comparison fairness | S1–S9; the first cross-type move was one-way at 10/20 %, the random arm was a one-step shell, static/search fidelity differed |
+| `cross_type_redesign_audit_2026-12-17.md` | 12-17 | audit + integration | Cost-matched cross-type mutation on both geometries | Structural gates pass; production = reference; band rationale changes; fairness fixes; GPU pilot prepared, not run |
+| `p_cross_preregistration_2026-12-17.md` | 12-17 | pre-registration | \(p_{\text{cross}}\) selection on preliminary fitness | Four variants, selection and adoption rules frozen before the 9.3 h GPU pilot |
 
 ## codebase/ — code, config and test audits
 

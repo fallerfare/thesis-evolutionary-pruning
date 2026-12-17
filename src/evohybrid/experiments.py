@@ -128,6 +128,7 @@ def main(argv=None):
             for s in stage_list))
 
     summary = []
+    shared_starts = {}
     for arm in arms:
         for target in targets:
             arm_seeds = seeds[:1] if arm in STATIC else seeds
@@ -146,12 +147,21 @@ def main(argv=None):
                 t0 = time.time()
                 searching = arm not in STATIC
                 try:
+                    shared_start = None
+                    if searching:
+                        key = (float(target), int(seed))
+                        if key not in shared_starts:
+                            ref = algorithm.build_problem(cfg, db, float(target), "hybrid")
+                            shared_starts[key] = ref.start_chromosome(
+                                np.random.default_rng([seed, 0x1F17]), fitness)[0]
+                        shared_start = shared_starts[key]
                     problem, res, meta = algorithm.run(
                         cfg, db, target, arm, seed, model=model, compressor=compressor,
                         fitness=fitness, generations=args.generations, lam=args.lam, log_every=0,
-                        stage_fns=(stage_fns if searching else None),
+                        stage_fns=stage_fns,
                         survivors=(stage_mod.DEFAULT_SURVIVORS if searching and stage_fns else None),
-                        stage_meta=(stage_meta if searching else None))
+                        stage_meta=(stage_meta if searching else None),
+                        shared_start=shared_start)
                 except Exception as exc:  # N6: a failed run leaves a record, never silence
                     path = write_failure(out, tag, arm=arm, seed=seed, target=float(target),
                                          cfg=cfg, db=db, provenance_state=prov, exc=exc,
@@ -201,6 +211,11 @@ def main(argv=None):
                     "uniform_rho": payload.get("uniform_rho"),
                     "operator_mix": problem.operator_mix(res.best),
                     "per_type": payload.get("per_type"),
+                    "cross_type": payload.get("cross_type"),
+                    "mutation_version": payload.get("mutation_version"),
+                    "cross_type_stats": payload.get("cross_type_stats"),
+                    "fitness_fidelity": payload.get("fitness_fidelity"),
+                    "shared_start": payload.get("shared_start"),
                     "attention_share": payload["per_type"]["attention"]["share"],
                     "attention_share_shift": payload.get("attention_share_shift"),
                     "mutation_counts": payload.get("mutation_counts"),
