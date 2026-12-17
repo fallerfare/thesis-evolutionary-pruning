@@ -35,15 +35,17 @@ This is a 50-generation result. `matched_0.30` has the smallest last-10 gain
 
 ## Directional feasibility and acceptance
 
-Every attempted direction returned a feasible candidate (attempts = returned), so
-the structural directional bias is fixed. Acceptance still favours attention:
+Every attempted direction returned a feasible candidate in the matched arms
+(attempts = returned), so the structural directional bias is fixed. The control
+has 250 returned out of 259 attempts; its 9 rejects are not attributed per
+direction in this run. Acceptance still favours attention:
 
-| Variant | Cross attempts | Returned | Accepted | Attention (att/ret/acc) | MLP (att/ret/acc) |
+| Variant | Cross attempts | Returned | Accepted | Attention attempts/accepted | MLP attempts/accepted |
 |---|---:|---:|---:|---:|---:|
-| `original_0.30` | 259 | 250 | 9 | 133 / 133 / 6 | 126 / 126 / 3 |
-| `matched_0.05` | 39 | 39 | 3 | 15 / 15 / 3 | 24 / 24 / 0 |
-| `matched_0.15` | 122 | 122 | 4 | 49 / 49 / 4 | 73 / 73 / 0 |
-| `matched_0.30` | 211 | 211 | 7 | 108 / 108 / 5 | 103 / 103 / 2 |
+| `original_0.30` | 259 | 250 | 9 | 133 / 6 | 126 / 3 |
+| `matched_0.05` | 39 | 39 | 3 | 15 / 3 | 24 / 0 |
+| `matched_0.15` | 122 | 122 | 4 | 49 / 4 | 73 / 0 |
+| `matched_0.30` | 211 | 211 | 7 | 108 / 5 | 103 / 2 |
 
 The matched arms attempt both directions, but 0.05 and 0.15 accept **zero** MLP
 moves over 50 generations; 0.30 accepts two. This is a KL outcome, not a

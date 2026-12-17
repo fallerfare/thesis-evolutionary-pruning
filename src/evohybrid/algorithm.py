@@ -250,10 +250,11 @@ class SearchProblem:
         self.cross_stats["attempts"] += 1
         direction = info.get("direction")
         if direction in self.cross_stats["by_direction"]:
-            self.cross_stats["by_direction"][direction] += 1
             self.cross_stats["attempts_by_direction"][direction] += 1
         if info.get("feasible"):
             self.cross_stats["returned"] += 1
+            if direction in self.cross_stats["by_direction"]:
+                self.cross_stats["by_direction"][direction] += 1
             residual = info.get("residual")
             if residual is not None:
                 self.cross_stats["residual_abs_max"] = max(
