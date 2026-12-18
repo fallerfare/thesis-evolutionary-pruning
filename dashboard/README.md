@@ -53,7 +53,7 @@ rechecks the cluster and starts a single driver on PC 1.
 | Mode | What it does |
 | --- | --- |
 | Check | Evaluates the dense and uniform fixed-rule candidates on every GPU at all three stages. Review the fitness spreads and peak GPU memory before proceeding. |
-| Trial | Runs a staged hybrid search for 1–10 generations at one budget and seed. It skips held-out evaluation. Use it to test the setup. |
+| Trial | Runs a staged hybrid search for 1 to 200 generations at one budget and seed. It skips held-out evaluation. Use it to test the setup. |
 | Grid | Runs selected Qwen2.5-0.5B methods at 10%, 20% or 30% whole-model counted MAC reduction. Searching methods use seeds 0, 1 and 2. Static methods run once per target. The summary includes held-out test KL and perplexity. |
 
 The previous two-GPU check exhausted the laptop's WSL RAM. Check and Trial
@@ -147,6 +147,82 @@ the full report and computed statistics as JSON.
   margin around the target MAC ceiling using Qwen2.5-0.5B geometry.
   Unmatched results are descriptive. It performs no post-hoc equalization,
   materiality decision, cross-budget significance test or automatic win claim.
+
+## Pause, resume and extend
+
+Use the same clean Git revision with `src/evohybrid/checkpoints.py` on every
+node. The original `lan-f5cc6cd` checkout predates these controls. Update the
+runtime paths in Connection settings and restart the dashboard after updating.
+Earlier trial reports lack the random generator state and cannot be resumed.
+
+### Install the packaged runtime on the LAN
+
+With Git access on both machines, run these commands in each Ubuntu checkout
+to create a separate runtime from the published branch.
+
+```bash
+git fetch origin distribute &&
+git worktree add --detach "$HOME/.cache/evohybrid/lan-checkpoint" FETCH_HEAD
+```
+
+For offline deployment, if you have the locally generated
+`outputs/runtime/evohybrid-checkpoints.bundle`, run the
+following once from the project root in Lappy Ubuntu. This assumes the default
+PC 1 SSH details and existing `lan-f5cc6cd` Git checkouts on both machines.
+It adds separate detached worktrees and leaves the old directories available.
+
+```bash
+(
+set -e
+bundle="$PWD/outputs/runtime/evohybrid-checkpoints.bundle"
+head=donkey@10.10.33.198
+key="$HOME/.ssh/evohybrid"
+scp -i "$key" "$bundle" "$head:evohybrid-checkpoints.bundle"
+git -C "$HOME/.cache/evohybrid/lan-f5cc6cd" fetch --no-tags "$bundle" checkpoint-runtime
+git -C "$HOME/.cache/evohybrid/lan-f5cc6cd" worktree add --detach "$HOME/.cache/evohybrid/lan-checkpoint" FETCH_HEAD
+ssh -i "$key" "$head" 'cd ~/.cache/evohybrid/lan-f5cc6cd && git fetch --no-tags "$HOME/evohybrid-checkpoints.bundle" checkpoint-runtime && git worktree add --detach "$HOME/.cache/evohybrid/lan-checkpoint" FETCH_HEAD'
+)
+```
+
+After current jobs finish, stop Ray on the worker and then PC 1. Open the
+updated dashboard from this project. Set both runtime paths to
+`~/.cache/evohybrid/lan-checkpoint`, keeping the database and venv paths.
+Start the head and rejoin the worker so Ray loads the new code. Confirm
+the matching revision in Machines. The database does not need a rebuild.
+
+### Run controls
+
+For new dashboard trials and grids choose **Save every (generations)** from
+1 to 200 (default 10). The latest checkpoint per search replaces the previous
+one atomically. The initial parent, interval multiples, changed settings, a
+pause and the last generation all trigger saves. Checkpoints include the
+initial allocation, parent, NumPy generator state, stage caches, history,
+patience counter, evaluation timings, mutation counts and Ray task records.
+
+Open a job in **Run history** on the laptop.
+
+- **Change settings** queues the save interval and GPU batch size for the next
+  generation boundary. Screen / later windows per forward are 4 / 2 (default),
+  2 / 1 or 1 / 1. The screen reference cache is rebuilt for the new batch.
+  Token counts, offspring count, survivors and held-out evaluation stay fixed.
+  Batch changes may affect numerical round-off. For comparable grid results,
+  keep one batch setting across methods. Changes are recorded in cell reports.
+- **Pause safely** finishes the current generation or grid evaluation, saves
+  progress and releases the GPU workers. Wait for **Paused** before shutting
+  down Ray. A trial already scoring its final result can finish instead.
+- **Resume from checkpoint** rechecks the cluster and starts the driver on
+  PC 1. After a hard interruption, only work after the latest save is repeated.
+  Grid resumes include previously completed cells in the summary. Static
+  allocations have no generations and are saved at cell completion.
+- **Extend trial** sets a new total. For 10 more generations after generation
+  10, enter 20. Previous reports are archived under `previous-*` within the job.
+  A fresh launch from Workspace still starts an independent search.
+
+For a manual staged CLI run, reuse the same output path and arguments with
+`--resume`. Set `--checkpoint-every 5` and `--fitness-batch 2` as needed.
+For trials the checkpoint sits beside `trial.json` as `trial.checkpoint.json`.
+For grids retain the entire output directory. A changed code revision, database
+manifest or search protocol invalidates the checkpoint.
 
 ## Monitor, recover and shut down
 

@@ -264,3 +264,76 @@ def test_runtime_backend_settings_are_validated_and_unhashed():
         raw["runtime"] = bad
         with pytest.raises(ConfigError):
             load_config(raw)
+
+
+def test_resume_grid_preserves_completed_rows(tmp_path):
+    import json
+    from types import SimpleNamespace
+    from evohybrid import experiments, checkpoints as cp
+
+    p = make_problem()
+    db = p.db
+    db.path, db.build_hash, db.dims = tmp_path, "fake", p.dims
+    cfg = SimpleNamespace(search={"budget_band_delta": 0.005, "generations": 4, "lambda": 8,
+                                  "p_op_switch": 0.3, "p_cross_type": 0.3, "init": "uniform",
+                                  "fitness": {"batch_size": 4}},
+                          search_hash="s", eval_hash="e", runtime={})
+    args = experiments.parse_args(["--db", "fake", "--config", "fake", "--out-dir", str(tmp_path),
+                                   "--control", str(tmp_path / "control.json")])
+    fns = make_stages(3)
+    resets = []
+
+    def reset():
+        resets.append(1)
+        if len(resets) == 1:
+            cp.atomic(args.control, {"pause": True})
+
+    def run():
+        experiments._run_grid(args, cfg, db, tmp_path, ["hybrid", "random"], [0.2], [0], {},
+                              fitness=fns[0], stage_fns=fns, stage_meta={}, test_eval=None,
+                              reset=reset, backend=None)
+
+    with pytest.raises(cp.Pause):
+        run()
+    args.resume = True
+    cp.atomic(args.control, {"pause": False})
+    run()
+    rows = json.loads((tmp_path / "summary.json").read_text())["rows"]
+    assert [row["arm"] for row in rows] == ["hybrid", "random"]
+    assert len(resets) == 2
+
+
+def test_trial_extends_saved_search_with_same_initial_draws(tmp_path):
+    import json
+    from types import SimpleNamespace
+    from evohybrid import staged_run
+
+    p = make_problem(layers=6)
+    db = p.db
+    db.path, db.build_hash, db.dims = tmp_path, "fake", p.dims
+    cfg = SimpleNamespace(search={"budget_band_delta": 0.005, "p_cross_type": 0.3,
+                                  "init": "random", "init_restarts": 3,
+                                  "fitness": {"batch_size": 4}},
+                          search_hash="s", eval_hash="e", runtime={})
+    stages = [dict(name=k, windows=4, context_len=8, tokens=32) for k in ("screen", "mid", "finalist")]
+    blocks = dict(block_a_windows=[], block_b_windows=[], test_windows=[], checksums={})
+
+    def trial(name, total, resume=False):
+        path = tmp_path / name
+        args = staged_run.parse_args(["--db", "fake", "--config", "fake", "--mode", "staged",
+                                      "--no-test", "--out", str(path)])
+        args.resume = resume
+        fns = make_stages()
+        for fn in fns:
+            fn.timings = []
+        staged_run._search(args, cfg, db, 0, total, 16, None, [32]*3, [4,1],
+                           stages, blocks, fns, fns, None, None, None)
+        return json.loads(path.read_text())
+
+    full = trial("full.json", 5)
+    earlier = trial("trial.json", 2)
+    resumed = trial("trial.json", 5, resume=True)
+    assert resumed["resume_count"] == 1
+    assert resumed["history"][:3] == earlier["history"]
+    for key in ("init_chromosome_key", "best", "stage_records", "history", "n_evals_per_stage"):
+        assert resumed[key] == full[key]

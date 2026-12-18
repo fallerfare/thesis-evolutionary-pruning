@@ -650,7 +650,7 @@ def evolve_staged(problem: SearchProblem, stages: "Sequence[FitnessFn] | Fitness
                   *, generations: int = 200, lam: int = 16, seed: int = 0,
                   patience: Optional[int] = None, log_every: int = 0,
                   callback: Optional[Callable] = None,
-                  initial: Optional[Chromosome] = None) -> dict:
+                  initial: Optional[Chromosome] = None, checkpoint=None) -> dict:
     """(1+lambda) search under a multi-fidelity fitness schedule.
 
     ``stages`` is ordered by increasing fidelity; ``survivors[k]`` is how many
@@ -712,21 +712,33 @@ def evolve_staged(problem: SearchProblem, stages: "Sequence[FitnessFn] | Fitness
         fit_batch(k, [ch])
         return caches[k][ch.key()]
 
-    parent = initial.copy() if initial is not None else problem.init_chromosome()
-    parent_fit = fit(last, parent)
-    if last > 0:
-        # the screening number is needed every generation to say what the flat
-        # 8K search would have decided about this same pair
-        fit(0, parent)
-    history = [parent_fit]
-    stale = 0
-    records: List[dict] = []
-    t0 = time.time()
-    if log_every:
-        print(f"  gen   0  fitness {parent_fit:.5f}  (initial parent, stage {last + 1})")
-
     gen = 0
-    for gen in range(1, generations + 1):
+    if checkpoint and checkpoint.saved:
+        (gen, parent, caches, history, records, mutation_counts,
+         eval_seconds, stale) = checkpoint.restore(problem, generations, rng)
+        parent_fit = history[-1]
+        n_evals = list(map(len, caches))
+    else:
+        parent = initial.copy() if initial is not None else problem.init_chromosome()
+        parent_fit = fit(last, parent)
+        if last > 0:
+            fit(0, parent)
+        history = [parent_fit]
+        stale = 0
+        records = []
+        if log_every:
+            print(f"  gen   0  fitness {parent_fit:.5f}  (initial parent, stage {last + 1})")
+
+    def boundary():
+        final = gen >= generations or (patience is not None and gen > 0 and stale >= patience)
+        if checkpoint:
+            checkpoint.boundary(problem, gen, parent, last, history, records, rng, caches,
+                                mutation_counts, eval_seconds, stale, final)
+        return final
+
+    t0 = time.time()
+    while not boundary():
+        gen += 1
         kids = []
         for _ in range(lam):
             child, _mc = problem.mutate(parent, rng)
@@ -773,8 +785,6 @@ def evolve_staged(problem: SearchProblem, stages: "Sequence[FitnessFn] | Fitness
                   f"({sum(n_evals)} evals {n_evals}, {time.time() - t0:.0f}s)", flush=True)
         if callback is not None:
             callback(gen, parent, parent_fit, history)
-        if patience is not None and stale >= patience:
-            break
 
     if not problem.feasible(parent):
         raise AssertionError("best chromosome left the budget band")
@@ -822,7 +832,7 @@ def random_search(problem: SearchProblem, fitness_fn: FitnessFn, *, generations:
 
 def random_search_staged(problem: SearchProblem, stages: "Sequence[FitnessFn] | FitnessBackend", *,
                          generations: int = 200, lam: int = 16, seed: int = 0,
-                         initial: Optional[Chromosome] = None, log_every: int = 0) -> dict:
+                         initial: Optional[Chromosome] = None, log_every: int = 0, checkpoint=None) -> dict:
     """No-selection control under the same staged schedule as `evolve_staged`.
 
     Every child is screened at the first fidelity exactly as `random_search`
@@ -874,12 +884,24 @@ def random_search_staged(problem: SearchProblem, stages: "Sequence[FitnessFn] | 
         return caches[k][ch.key()]
 
     base = initial.copy() if initial is not None else problem.init_chromosome()
-    base_screen = fit(0, base)
-    best, best_screen = base, base_screen
-    history = [best_screen]
-    mutation_counts = {"level": 0, "operator": 0, "cross_type": 0}
-    records = []
-    for gen in range(1, generations + 1):
+    if checkpoint and checkpoint.saved:
+        (gen, best, caches, history, records, mutation_counts,
+         eval_seconds, _) = checkpoint.restore(problem, generations, rng)
+        n_evals = list(map(len, caches))
+        best_screen = history[-1]
+    else:
+        gen = 0
+        best, best_screen = base, fit(0, base)
+        history = [best_screen]
+        mutation_counts = {"level": 0, "operator": 0, "cross_type": 0}
+        records = []
+    while True:
+        if checkpoint:
+            checkpoint.boundary(problem, gen, best, 0, history, records, rng, caches,
+                                mutation_counts, eval_seconds, 0, gen >= generations)
+        if gen >= generations:
+            break
+        gen += 1
         children = []
         for _ in range(lam):
             child, mc = problem.mutate(base, rng)
@@ -1070,7 +1092,7 @@ def run(cfg, db, target: float, strategy: str, seed: int = 0, *,
         log_every: int = 0, callback=None, holder: dict | None = None,
         stage_fns: "Optional[Sequence[FitnessFn] | FitnessBackend]" = None,
         survivors: Optional[Sequence[int]] = None,
-        stage_meta: Optional[dict] = None,
+        stage_meta: Optional[dict] = None, checkpoint=None,
         ) -> Tuple[SearchProblem, SearchResult, dict]:
     from . import evaluate as ev
     from . import provenance
@@ -1129,12 +1151,13 @@ def run(cfg, db, target: float, strategy: str, seed: int = 0, *,
         res = SearchResult(ch, fit, [fit], 1 if fitness is not None else 0, 0, [])
         meta["init_per_type"] = problem.per_type(ch)
     else:
-        if strategy == "fixed_operator":
-            initial = problem.fixed_operator_allocation()
-            init_meta = {"init": "fixed", "init_restarts": 1, "init_fitness": None}
-        else:
-            initial, init_meta = problem.start_chromosome(np.random.default_rng([seed, 0x1F17]),
-                                                          fitness)
+        def make_initial():
+            if strategy == "fixed_operator":
+                return problem.fixed_operator_allocation(), {
+                    "init": "fixed", "init_restarts": 1, "init_fitness": None}
+            return problem.start_chromosome(np.random.default_rng([seed, 0x1F17]), fitness)
+
+        initial, init_meta = checkpoint.start(make_initial) if checkpoint else make_initial()
         meta.update(init_meta)
         meta["init_per_type"] = problem.per_type(initial)
         if fitness is not None and init_meta["init_fitness"] is not None:
@@ -1148,12 +1171,12 @@ def run(cfg, db, target: float, strategy: str, seed: int = 0, *,
             if strategy == "random":
                 out = random_search_staged(problem, stage_fns, generations=generations,
                                            lam=lam, seed=seed, initial=initial,
-                                           log_every=log_every)
+                                           log_every=log_every, checkpoint=checkpoint)
             else:
                 out = evolve_staged(problem, stage_fns, surv, generations=generations,
                                     lam=lam, seed=seed, patience=patience,
                                     log_every=log_every, callback=callback,
-                                    initial=initial)
+                                    initial=initial, checkpoint=checkpoint)
             res = out["result"]
             meta["staged"] = True
             meta["survivors"] = out.get("survivors", surv)

@@ -621,22 +621,29 @@ class KLFitness:
         self.last_timings = {}
         self.ref: List[torch.Tensor] = []
         if self.dense_cache:
-            compressor.set_dense()
-            with torch.no_grad():
-                for b in self._batches():
-                    lp = F.log_softmax(self.model(input_ids=b, use_cache=False).logits, dim=-1,
-                                       dtype=torch.float32)
-                    self.ref.append(lp.to(self.cache_dtype).to(cache_device))
-            # V19: this is float round-off of the dense-vs-dense KL that should
-            # be 0 — ~6.5e-6 here, against a paired bootstrap SE ~700x larger.
-            # It is not a statistical "noise floor" and must not be quoted as one.
-            self.dense_roundoff = self._kl()
+            self._cache_reference()
         else:
-            # Dense-vs-dense KL is 0 by construction; a streamed object cannot
-            # measure it without two extra forwards, so the caller passes the
-            # value from the cached object on the same model and token split.
-            self.dense_roundoff = (float(dense_roundoff) if dense_roundoff is not None
-                                   else float("nan"))
+            self.dense_roundoff = float(dense_roundoff) if dense_roundoff is not None else float("nan")
+
+    def set_batch_size(self, size):
+        if self.bs == size:
+            return
+        self.bs = size
+        if self.dense_cache:
+            self.ref.clear()
+            self._cache_reference()
+
+    def _cache_reference(self):
+        self.compressor.set_dense()
+        with torch.no_grad():
+            for b in self._batches():
+                lp = F.log_softmax(self.model(input_ids=b, use_cache=False).logits, dim=-1,
+                                   dtype=torch.float32)
+                self.ref.append(lp.to(self.cache_dtype).to(self.cache_device))
+        # V19: this is float round-off of the dense-vs-dense KL that should
+        # be 0 — ~6.5e-6 here, against a paired bootstrap SE ~700x larger.
+        # It is not a statistical "noise floor" and must not be quoted as one.
+        self.dense_roundoff = self._kl()
 
     def _batches_of(self, ids: torch.Tensor):
         for i in range(0, ids.shape[0], self.bs):

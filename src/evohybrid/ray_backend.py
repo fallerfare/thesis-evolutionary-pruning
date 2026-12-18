@@ -203,6 +203,10 @@ class FitnessWorker:
                 "dense_roundoff": self.state.dense_roundoff,
                 "load_s": self.load_s, **self.state.info}
 
+    def set_fitness_batch(self, batch):
+        for k, fn in enumerate(self.state.fns):
+            fn.set_batch_size(batch if k == 0 else max(1, batch // 2))
+
     def ping(self) -> int:
         return self.index
 
@@ -267,7 +271,8 @@ def build_qwen_worker(spec: dict) -> WorkerState:
     blocks = stage_mod.fitness_blocks(cfg, tokenizer, db, int(spec["n_fitness"]))
     stage_list = stage_mod.stage_tensors(blocks["splits"], spec["schedule"])
     fns = stage_mod.make_stage_fns(cfg, model, compressor, db, stage_list,
-                                   chunk_tokens=spec.get("chunk_tokens"))
+                                   chunk_tokens=spec.get("chunk_tokens"),
+                                   fitness_batch=spec.get("fitness_batch"))
     stored_test = db.load_calibration().get("test")
     rebuilt_test = blocks["splits"]["test"]
 
@@ -351,6 +356,7 @@ class RayBackend(FitnessBackend):
                                f"(resources {self.cluster['resources']}); start workers with GPUs "
                                f"or set runtime.ray.num_workers")
         spec = dict(worker_spec)
+        self.fitness_batch = spec.get("fitness_batch")
         spec["require_same_code"] = bool(self.settings.get("require_same_code", True))
         spec.setdefault("expect", {})["n_stages"] = self._n_stages
         actor_cls = ray.remote(FitnessWorker).options(num_gpus=gpw, max_concurrency=1,
@@ -561,6 +567,13 @@ class RayBackend(FitnessBackend):
                 out.append({"worker": s.index, "error": _short(exc)})
         return out
 
+    def set_fitness_batch(self, batch):
+        if batch == self.fitness_batch:
+            return
+        self.ray.get([s.actor.set_fitness_batch.remote(batch) for s in self.slots if s.alive])
+        self.fitness_batch = batch
+        self.log(f"[ray] fitness batch changed to {batch} screen / {max(1, batch // 2)} streamed")
+
     def pop_task_log(self) -> List[dict]:
         log, self.task_log = self.task_log, []
         return log
@@ -611,7 +624,7 @@ def coordinator_expectations(cfg, db, stage_list, blocks_meta) -> dict:
 
 
 def make_ray_backend(cfg, db, stage_list, blocks_meta, *, schedule, n_fitness: int,
-                     chunk_tokens: Optional[int] = None, model_id: Optional[str] = None,
+                     chunk_tokens: Optional[int] = None, fitness_batch=None, model_id: Optional[str] = None,
                      dtype: Optional[str] = None, settings: Optional[dict] = None,
                      builder: Optional[str] = None, log: Callable[[str], None] = print
                      ) -> RayBackend:
@@ -620,7 +633,7 @@ def make_ray_backend(cfg, db, stage_list, blocks_meta, *, schedule, n_fitness: i
             "db_path": str(db.path),
             "schedule": [int(s) for s in schedule],
             "n_fitness": int(n_fitness),
-            "chunk_tokens": chunk_tokens,
+            "chunk_tokens": chunk_tokens, "fitness_batch": fitness_batch,
             "model_id": model_id, "dtype": dtype,
             "expect": coordinator_expectations(cfg, db, stage_list, blocks_meta)}
     return RayBackend(worker_spec=spec, n_stages=len(stage_list), settings=settings, log=log)

@@ -120,3 +120,80 @@ def test_staged_rejects_bad_survivor_list():
         assert "survivors" in str(exc)
     else:  # pragma: no cover
         raise AssertionError("expected ValueError for a mis-sized survivor list")
+
+
+def test_checkpoint_pause_and_extend_exact_continuation(tmp_path):
+    import json
+    from types import SimpleNamespace
+    import pytest
+    from evohybrid import checkpoints as cp
+    from evohybrid.algorithm import random_search_staged
+
+    args = SimpleNamespace(control=tmp_path / "control.json", resume=False,
+                           checkpoint_every=3, fitness_batch=4)
+    path = tmp_path / "trial.checkpoint.json"
+    for random in (False, True):
+        identity = ["test", random]
+        calls = []
+
+        def fitness(entries):
+            calls.append([(e.operator, e.rung) for e in entries])
+            return _fitness()(entries)
+
+        def run(limit, session=None, callback=None):
+            p = problem()
+            create = lambda: (p.init_chromosome(), {})
+            initial, _ = session.start(create) if session else create()
+            kwargs = dict(initial=initial, seed=32, generations=limit, checkpoint=session)
+            fns = [fitness] * 3
+            if random:
+                return random_search_staged(p, fns, **kwargs)
+            return evolve_staged(p, fns, [4, 1], callback=callback, **kwargs)
+
+        full = run(9)
+        expected, calls = calls, []
+        args.resume = False
+        cp.atomic(args.control, {"every": 3})
+        session = cp.Checkpoint(path, identity, args, None)
+        if random:
+            run(4, session)
+            calls = calls[:-2]  # completed shorter run escalates its winner
+        else:
+            def callback(gen, *_):
+                if gen == 2:
+                    cp.atomic(args.control, {"every": 3, "batch": 2})
+                if gen == 4:
+                    assert json.loads(path.read_text())["search"]["generation"] == 3
+                    cp.atomic(args.control, {"pause": True, "every": 3, "batch": 2})
+
+            with pytest.raises(cp.Pause):
+                run(9, session, callback)
+        assert json.loads(path.read_text())["search"]["generation"] == 4
+        args.resume = True
+        cp.atomic(args.control, {"every": 2, "batch": 2})
+        with pytest.raises(ValueError, match="Incompatible"):
+            cp.Checkpoint(path, ["different"], args, None)
+        resumed = run(9, cp.Checkpoint(path, identity, args, None))
+        assert resumed["records"] == full["records"]
+        assert resumed["result"].history == full["result"].history
+        assert resumed["result"].best.key() == full["result"].best.key()
+        assert resumed["result"].mutation_counts == full["result"].mutation_counts
+        assert resumed["n_evals_per_stage"] == full["n_evals_per_stage"]
+        assert calls == expected
+
+
+def test_batch_resize_preserves_window_alignment():
+    from types import SimpleNamespace
+    import torch
+    from evohybrid.adapters.qwen import KLFitness
+
+    class Model(torch.nn.Embedding):
+        def forward(self, input_ids, use_cache):
+            return SimpleNamespace(logits=super().forward(input_ids))
+
+    fn = KLFitness(Model(8, 5), SimpleNamespace(set_dense=lambda: None), None,
+                   torch.arange(7).view(-1, 1), cache_dtype="float32")
+    for batch in (1, 2, 4):
+        fn.set_batch_size(batch)
+        assert [len(r) for r in fn.ref] == [len(b) for b in fn._batches()]
+        assert abs(fn._kl()) < 1e-6

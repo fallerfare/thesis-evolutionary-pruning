@@ -25,7 +25,7 @@ const icon = name => `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="
 document.querySelectorAll('[data-icon]').forEach(el=>el.outerHTML=icon(el.dataset.icon));
 const page=$('#page'), modal=$('#modal'), dialog=$('#dialogBody');
 let hosts=[], state=null, jobs=null, mode='check', view='workspace', busy=false, timer, watching, pending;
-let opts={chunk:1024,target:20,generations:1,seed:0,arms:['hybrid'],targets:[20]};
+let opts={every:10,batch:4,chunk:1024,target:20,generations:1,seed:0,arms:['hybrid'],targets:[20]};
 const names=['PC 1','Laptop','PC 2'], role=['Head','Worker','Worker'];
 const modes={check:'Compatibility check',trial:'Hybrid trial',grid:'Thesis grid',probe:'Decision probe'};
 const arms={hybrid:'Hybrid',prune:'Prune only',svd:'SVD only',fixed_rule:'Fixed rule',uniform_prune:'Uniform pruning',uniform_svd:'Uniform SVD',random:'Random search'};
@@ -109,6 +109,14 @@ function segments(key,values,selected,label) {
 function choices(key,options) {
   return `<div class="choices">${Object.entries(options).map(([k,v])=>`<label><input type="checkbox" data-option="${key}" value="${k}" ${opts[key].includes(key==='targets'?Number(k):k)?'checked':''}>${v}</label>`).join('')}</div>`;
 }
+function checkpointFields(options,prefix){
+  return `<div class="two">
+    <label class="field">GPU batch (screen / later)<select id="${prefix}batch">
+      ${[1,2,4].map(n=>`<option value="${n}" ${options.batch===n?'selected':''}>${n} / ${Math.max(1,n/2)} windows</option>`).join('')}
+    </select></label>
+    <label class="field">Save every (generations)<input type="number" id="${prefix}every" min="1" max="200" value="${options.every}" required></label>
+  </div><p class="hint">Batch size sets windows per GPU forward pass. Pausing and finishing also save a checkpoint.</p>`;
+}
 function configuration(){
   const targets={10:'10%',20:'20%',30:'30%'};
   const active=jobs?.find(j=>j.state==='running');
@@ -119,8 +127,9 @@ function configuration(){
     ${mode!=='grid'?`<label class="field">Stream chunk size<select id="chunk">${[512,1024,2048,4096,8192].map(n=>`<option value="${n}" ${opts.chunk===n?'selected':''}>${n.toLocaleString('en-US')} tokens</option>`).join('')}</select></label>`:''}
     ${mode==='check'?`<div class="stageList"><h3>Fitness stages</h3>${['Screen','Mid','Finalist'].map((s,i)=>`<div><span>${s}</span><span class="track"><b></b></span><span>${['8,192','32,768','65,536'][i]}</span></div>`).join('')}</div>`:''}
     ${mode==='trial'?`<h3>Whole-model MAC reduction</h3>${segments('target',targets,opts.target,'MAC reduction')}
-       <div class="two"><label class="field">Generations<input type="number" id="generations" min="1" max="10" value="${opts.generations}"></label><label class="field">Seed<select id="seed">${[0,1,2].map(n=>`<option ${opts.seed===n?'selected':''}>${n}</option>`).join('')}</select></label></div>`:''}
+       <div class="two"><label class="field">Generations<input type="number" id="generations" min="1" max="200" value="${opts.generations}"></label><label class="field">Seed<select id="seed">${[0,1,2].map(n=>`<option ${opts.seed===n?'selected':''}>${n}</option>`).join('')}</select></label></div>`:''}
     ${mode==='grid'?`<h3>Whole-model MAC reduction</h3>${choices('targets',targets)}<h3>Methods</h3>${choices('arms',arms)}<p class="hint">Up to 200 generations · seeds 0, 1, 2. Static methods run once per budget.</p><a class="text planner" href="#experiments">Plan all six modes and seeds ${icon('arrow')}</a>`:''}
+    ${mode==='trial'||mode==='grid'?checkpointFields(opts,''):''}
     <div class="tip">${icon('info')}<span>${mode==='grid'?'Grid runs use 8,192-token chunks. The previous WSL run hit its RAM limit at this size.':opts.chunk===1024?'1,024 tokens lowers streamed memory use. Check WSL memory before a longer run.':'Smaller chunks reduce streamed memory use. Stage 1 still caches 8,192 tokens.'}</span></div>
     ${active?`<button class="primary launch" data-do="detail" data-id="${esc(active.id)}">${icon('activity')}View running job</button>`:`<button class="primary launch" data-do="review">${icon('play')}Review ${mode==='grid'?'grid':mode}</button>`}
     <button class="bare preview" data-do="command">${icon('terminal')}View command</button>
@@ -145,7 +154,8 @@ function machines(){
     `<div class="cards">${hosts.map(nodeCard).join('')}</div><div class="lower">${readiness(true)}</div>`;
 }
 function runState(j){
-  return pill(j.state[0].toUpperCase()+j.state.slice(1),({completed:'good',running:'live',cancelled:'',failed:'bad',interrupted:'warn'})[j.state]);
+  if(j.pausing)return pill('Pausing','warn');
+  return pill(j.state[0].toUpperCase()+j.state.slice(1),({completed:'good',running:'live',cancelled:'',failed:'bad',interrupted:'warn',paused:'warn'})[j.state]);
 }
 function jobTitle(j){
   if(j.kind==='probe')return 'Laptop · '+probeName(j.options.key);
@@ -197,12 +207,13 @@ async function review(action,node,previewOnly=false,selection=opts){
   const run=!!modes[action];
   const {command}=await api(action,{node,options:selection,preview:true});
   const title=run?modes[action]:action==='stop'?'Stop Ray on '+names[node]:node?'Join '+names[node]:'Start PC 1';
+  const outdated=['trial','grid'].includes(action)&&state?.facts.some(f=>f.checkpointing===false);
   const blockers=run?Object.keys(checks).filter(k=>!state?.checks[k]&&(k!=='packages'||action==='grid')):[];
   const warning=action==='stop'?'This stops all Ray services for this user on this machine. Confirm other users have finished their work.':
     !run?'Only proceed on your trusted LAN after restricting inbound ports. Ray can execute code on participating machines.':
     action==='grid'?gridCount(selection)+' runs with held-out evaluation. Confirm the larger 8,192-token chunk fits every worker.':
     'Remote runs continue on PC 1 if you close the browser. Review the job in Run history.';
-  const needsCheck=run&&(!state||blockers.length>0);
+  const needsCheck=run&&(!state||outdated||blockers.length>0);
   const next=!state?'Inspect cluster':'View machines';
   pending={op:action,node,options:structuredClone(selection),confirm:hosts[node].ip};
   openDialog(title,`<p>${esc(names[node])} · ${esc(hosts[node].ip)}${run?' · '+hosts.length+' GPUs expected':''}</p>
@@ -210,7 +221,7 @@ async function review(action,node,previewOnly=false,selection=opts){
     <p class="hint">Use Bash on the selected machine. Manual commands save output separately from dashboard history.</p>
     ${previewOnly?'':`<div class="tip">${icon('info')}<span>${esc(warning)}</span></div>
     ${state&&!state.checks.packages&&run?'<p class="error">ML package versions differ or are unknown. Align them before comparing results.</p>':''}
-    ${needsCheck?`<p>${!state?'Inspect the cluster before starting a distributed run.':'Resolve '+blockers.map(k=>checks[k][0]).join(', ')+'.'}</p>`:''}
+    ${needsCheck?`<p>${outdated?'Update the clean runtime checkout on every machine to a revision with checkpoint support.':!state?'Inspect the cluster before starting a distributed run.':'Resolve '+blockers.map(k=>checks[k][0]).join(', ')+'.'}</p>`:''}
     <div class="actions"><button class="secondary" data-do="close">Cancel</button>
       <button class="${action==='stop'?'danger':'primary'}" data-do="${needsCheck?(state?'machines':'inspect'):'confirm'}">${needsCheck?next:run?'Start '+action:title}</button></div>`}`);
 }
@@ -239,6 +250,31 @@ function resultTable(kind,data){
   return `<div class="report" tabindex="0"><table><thead><tr>${headings.map(h=>`<th>${h}</th>`).join('')}</tr></thead>
     <tbody>${rows.map(r=>`<tr>${r.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
+function checkpointPanel(job){
+  if(!job.checkpointing)return ['trial','grid'].includes(job.kind)?'<p class="hint">This older run has no resumable search state.</p>':'';
+  const c=job.checkpoint, o=job.options, active=job.state==='running';
+  const label=c?`Saved at generation ${c.generation}${job.kind==='grid'?' &middot; '+esc(c.cell):''}`:
+    job.kind==='grid'?'Resume skips completed cells':'Waiting for the first checkpoint';
+  return `<section class="checkpoint"><strong>${label}</strong>
+    <p class="hint">Save every ${o.every} generations &middot; GPU batch ${o.batch} / ${Math.max(1,o.batch/2)} windows</p>
+    ${job.pausing?'<p role="status">Finishing the current generation or evaluation before releasing workers.</p>':
+      active?`<div class="actions"><button class="secondary" data-do="tune" data-id="${job.id}">Change settings</button>
+      <button class="primary" data-do="pause" data-id="${job.id}">Pause safely</button></div>`:
+      job.resumable?`<button class="primary" data-do="resume" data-id="${job.id}">${job.state==='completed'?'Extend trial':'Resume from checkpoint'}</button>`:''}
+  </section>`;
+}
+function manageCheckpoint(job,resume){
+  const trial=resume&&job.kind==='trial', gen=job.checkpoint?.generation||0;
+  const min=Math.max(1,gen+Number(job.state==='completed'));
+  const total=job.state==='completed'?Math.min(200,gen+10):job.options.generations;
+  openDialog(resume?'Resume on PC 1':'Change running settings',`
+    <p>${esc(jobTitle(job))} &middot; ${esc(hosts[0].ip)}</p>
+    ${trial?`<label class="field">Total generations, including ${gen} saved<input type="number" id="newTotal" min="${min}" max="200" value="${total}" required></label>`:''}
+    ${checkpointFields(job.options,'new')}
+    <p class="hint">${resume?'The cluster is checked again before starting.':'Changes apply at the next generation boundary. A batch change rebuilds the screen cache.'} Batch changes may affect numerical round-off and are recorded in the report.</p>
+    <div class="actions"><button class="secondary" data-do="detail" data-id="${job.id}">Back</button>
+    <button class="primary" data-do="${resume?'apply-resume':'apply-tune'}" data-id="${job.id}">${resume?'Resume on PC 1':'Apply changes'}</button></div>`);
+}
 async function detail(id,refresh=false){
   clearTimeout(timer);
   if(!refresh) {
@@ -256,6 +292,7 @@ async function detail(id,refresh=false){
   if(!modal.open||watching!==id||!$('#job'))return;
   $('#job').innerHTML=`<div class="line"><strong>${esc(modes[job.kind])}</strong>${runState(job)}</div>
     <p>${esc(jobTitle(job))} · ${Math.max(0,Math.round((job.ended||Date.now()/1000)-job.started))} s</p>
+    ${checkpointPanel(job)}
     ${job.peak?`<p>Peak GPU memory ${job.peak.toFixed(2)} GiB · Maximum fitness spread ${job.spread.toPrecision(3)}</p>`:''}
     ${job.cells?`<p>${job.cells} completed cells. See the summary for held-out test KL and perplexity.</p>`:''}
     ${job.error?`<p class="error">${esc(job.error)}</p>`:''}
@@ -318,8 +355,23 @@ async function dispatch(action,el){
       notice((await api('verify')).message,'good');return;
     case 'sync':case 'local-history':loading(true,'Retrieving run history…');await syncHistory(action==='local-history');notice();return;
     case 'detail':await detail(id);return;
+    case 'resume':case 'tune':
+      manageCheckpoint(jobs.find(j=>j.id===id),action==='resume');return;
+    case 'pause':case 'apply-resume':case 'apply-tune':{
+      const op=action.replace('apply-',''), options={};
+      if(op!=='pause'){
+        for(const field of dialog.querySelectorAll('input'))if(!field.reportValidity())return;
+        options.batch=Number($('#newbatch').value);
+        options.every=Number($('#newevery').value);
+        if($('#newTotal'))options.generations=Number($('#newTotal').value);
+      }
+      loading(true,op==='resume'?'Checking the cluster and resuming on PC 1...':'Sending request to PC 1...');
+      await api(op,{id,confirm:hosts[0].ip,options});
+      notice(op==='resume'?'Resuming on PC 1.':'Request queued for the next safe boundary.','good');
+      await detail(id);return;
+    }
     case 'cancel':
-      if(!window.confirm('Stop this dashboard job? Completed output files will stay on disk.'))return;
+      if(!window.confirm('Stop immediately? Work since the last checkpoint will be lost. Use Pause safely to save this generation.'))return;
       await api('cancel',{id});await detail(id);return;
     case 'report':{
       const data=await api('report',{id});
@@ -357,7 +409,7 @@ document.addEventListener('click',async e=>{
 document.addEventListener('change',e=>{
   const el=e.target;
   if(el.id==='chunk'){opts.chunk=Number(el.value);$('#config').innerHTML=configuration();$('#chunk').focus({preventScroll:true});}
-  if(['seed','generations'].includes(el.id))opts[el.id]=Number(el.value);
+  if(['seed','generations','every','batch'].includes(el.id))opts[el.id]=Number(el.value);
   if(el.dataset.option){
     const k=el.dataset.option;
     opts[k]=[...document.querySelectorAll(`[data-option="${k}"]:checked`)].map(x=>k==='targets'?Number(x.value):x.value);

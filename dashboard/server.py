@@ -112,15 +112,24 @@ def parameters(kind, opts):
             raise ValueError(f"Select at least one valid value for {name}.")
         return [c for c in choices if c in items]
 
+    settings = {}
+    if kind in ("trial", "grid", "resume", "tune"):
+        opts = {"every": 10, "batch": 4, **opts}
+        settings = {"every": number("every", range(1, 201)), "batch": number("batch", (1, 2, 4))}
+    if kind in ("resume", "tune"):
+        if kind == "resume" and "generations" in opts:
+            settings["generations"] = number("generations", range(1, 201))
+        return settings
     if kind == "grid":
-        return {"arms": subset("arms", agent.ARMS), "targets": subset("targets", [10, 20, 30])}
+        return {**settings, "arms": subset("arms", agent.ARMS), "targets": subset("targets", [10, 20, 30])}
     if kind in ("trial", "check"):
         result = {"chunk": number("chunk", [512, 1024, 2048, 4096, 8192])}
         if kind == "trial":
             result.update(
                 target=number("target", [10, 20, 30]),
                 seed=number("seed", [0, 1, 2]),
-                generations=number("generations", range(1, 11)),
+                generations=number("generations", range(1, 201)),
+                **settings,
             )
         return result
     return {}
@@ -234,6 +243,15 @@ def cluster(hosts):
     return {"facts": facts, "checks": checks, "time": time.time()}
 
 
+def require_cluster(hosts, op):
+    state = cluster(hosts)
+    problems = [k for k, ok in state["checks"].items() if not ok and (k != "packages" or op == "grid")]
+    if problems:
+        raise ValueError("Resolve these checks first. " + ", ".join(problems) + ". Refresh the cluster.")
+    if op in ("trial", "grid") and any(f.get("checkpointing") is False for f in state["facts"]):
+        raise ValueError("Update the runtime checkout on every node to the same checkpoint-capable revision.")
+
+
 def preview(op, hosts, index, options):
     def quote(arg):
         if arg.startswith("~/.cache/evohybrid/dashboard/RUN_ID"):
@@ -308,6 +326,17 @@ def dispatch(data):
         return {"message": f"All {results[0]['count']} files match across {len(hosts)} machines."}
     if op == "jobs":
         return invoke(hosts, 0, op)
+    if op in ("pause", "resume", "tune"):
+        job_id = data.get("id")
+        if not isinstance(job_id, str) or not re.fullmatch(r"\d{10}-[0-9a-f]{8}", job_id):
+            raise ValueError("Invalid PC 1 job identifier.")
+        if data.get("confirm") != hosts[0]["ip"]:
+            raise ValueError("Review the target machine again.")
+        options = parameters(op, data.get("options", {}))
+        if op == "resume":
+            kind = invoke(hosts, 0, "detail", job_id)["job"]["kind"]
+            require_cluster(hosts, kind)
+        return invoke(hosts, 0, op, job_id, options)
     if op in ("detail", "report", "cancel", "snapshot"):
         job_id = data.get("id", "")
         if not isinstance(job_id, str) or not re.fullmatch(r"(?:p-)?\d{10}-[0-9a-f]{8}", job_id):
@@ -332,10 +361,7 @@ def dispatch(data):
         if any(j["state"] == "running" for j in jobs):
             raise ValueError("Stop the dashboard job on PC 1 before stopping a worker.")
     if op in agent.RUNS:
-        state = cluster(hosts)
-        problems = [k for k, ok in state["checks"].items() if not ok and (k != "packages" or op == "grid")]
-        if problems:
-            raise ValueError("Resolve these checks first — " + ", ".join(problems) + ". Refresh the cluster.")
+        require_cluster(hosts, op)
     return invoke(hosts, i, op, f"{int(time.time())}-{secrets.token_hex(4)}", options)
 
 

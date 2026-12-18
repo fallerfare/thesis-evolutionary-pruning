@@ -108,7 +108,7 @@ def describe_stages(stages, survivors, blocks_meta: dict | None = None) -> dict:
 
 
 def make_stage_fns(cfg: Config, model, compressor, db: HybridDatabase, stages, *,
-                   chunk_tokens: int | None = None) -> LocalBackend:
+                   chunk_tokens: int | None = None, fitness_batch=None) -> LocalBackend:
     """One KLFitness per stage: cached at the screening fidelity, streamed above it.
 
     The high-fidelity stages hold a chunk reference plus two float32 softmax
@@ -119,7 +119,7 @@ def make_stage_fns(cfg: Config, model, compressor, db: HybridDatabase, stages, *
     ``chunk_tokens`` only groups the streamed dense reference; it changes memory,
     not the estimator (the KL sum is accumulated per batch either way).
     """
-    bs_screen = int(cfg.search["fitness"]["batch_size"])
+    bs_screen = int(fitness_batch or cfg.search["fitness"]["batch_size"])
     extra = {} if chunk_tokens is None else {"chunk_tokens": int(chunk_tokens)}
     fns = []
     for i, s in enumerate(stages):

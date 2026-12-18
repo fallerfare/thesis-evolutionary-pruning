@@ -345,3 +345,63 @@ def test_detached_job_and_cancellation(tmp_path, monkeypatch):
     finally:
         if processes[-1].poll() is None:
             os.killpg(processes[-1].pid, 15)
+
+
+def test_checkpoint_options_and_history(tmp_path):
+    for bad in [{"every": 0}, {"every": True}, {"batch": 8}, {"generations": 201}]:
+        with pytest.raises(ValueError):
+            server.parameters("resume", bad)
+    opts = server.parameters("trial", dict(chunk=512, seed=0, target=20, generations=100,
+                                           batch=2, every=7))
+    cmd = server.preview("trial", server.DEFAULTS, 0, opts)
+    assert "--checkpoint-every 7" in cmd and "--fitness-batch 2" in cmd
+    agent.atomic(tmp_path / "job.json", dict(kind="trial", options=opts, checkpointing=True))
+    agent.atomic(tmp_path / "exit.json", dict(code=75, ended=1))
+    agent.atomic(tmp_path / "control.json", dict(every=5, batch=1, pause=True))
+    agent.atomic(tmp_path / "trial.checkpoint.json", {"search": {"generation": 17}})
+    job = agent.summary(tmp_path)
+    agent.checkpoint_info(tmp_path, job)
+    assert job["state"] == "paused" and job["resumable"] and not job["pausing"]
+    assert job["checkpoint"]["generation"] == 17
+    assert job["options"]["every"] == 5 and job["options"]["batch"] == 1
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="uses file locks")
+def test_resume_does_not_launch_on_worker(monkeypatch):
+    host = server.DEFAULTS[0]
+    name = "1234567890-00000000"
+    folder = agent.ROOT / name
+    folder.mkdir(parents=True)
+    options = dict(chunk=512, seed=0, target=20, generations=10, batch=4, every=3)
+    agent.atomic(folder / "job.json", dict(kind="trial", nodes=["a","b"], options=options,
+                                          checkpointing=True, file="trial.json"))
+    agent.atomic(folder / "exit.json", dict(code=0, ended=1))
+    agent.atomic(folder / "trial.json", dict(status="done"))
+    agent.atomic(folder / "control.json", dict(batch=4, every=3))
+    agent.atomic(folder / "trial.checkpoint.json", {"search":{"generation":10}})
+    req = dict(id=name, nodes=["a","b"], head="a", op="resume", options={"generations":10})
+    with pytest.raises(ValueError, match="later"):
+        agent.control_job(req, host)
+    monkeypatch.setattr(agent, "start_locked", lambda req, host, args, resume: args)
+    req["options"]["generations"] = 20
+    cmd = agent.control_job(req, host)
+    assert "--resume" in cmd and cmd[cmd.index("--generations")+1] == "20"
+    with pytest.raises(ValueError):
+        server.dispatch(dict(op="resume", id="p-"+name, confirm=host["ip"]))
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="uses file locks")
+def test_pause_and_tune_are_queued_without_signalling_workers(monkeypatch):
+    name = "1234567890-abcdef00"
+    folder = agent.ROOT / name
+    folder.mkdir(parents=True)
+    agent.atomic(folder / "job.json", dict(kind="grid", nodes=["head"], options={},
+                                          checkpointing=True, file="summary.json"))
+    agent.atomic(folder / "control.json", dict(batch=4, every=10))
+    monkeypatch.setattr(agent, "running", lambda *_: True)
+    req = dict(id=name, nodes=["head"], op="tune", options=dict(batch=2, every=4))
+    agent.control_job(req, {})
+    agent.control_job(dict(req, op="pause", options={}), {})
+    assert json.loads((folder / "control.json").read_text()) == dict(batch=2, every=4, pause=True)
+    with pytest.raises(ValueError, match="pausing"):
+        agent.control_job(req, {})

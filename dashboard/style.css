@@ -221,3 +221,6 @@ body.busy button { opacity:.75;pointer-events:none }
  .actions button,.actions a{font-size:13px;padding:0 12px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.checkpoint{padding:16px 0;margin:16px 0;border-block:1px solid var(--edge)}
+.checkpoint .actions{justify-content:flex-start;flex-wrap:wrap;margin-top:12px}

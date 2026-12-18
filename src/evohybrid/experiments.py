@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 
 from . import algorithm, evaluate as ev
-from . import provenance
+from . import provenance, checkpoints as cp
 from . import stages as stage_mod
 from .adapters import qwen as qm
 from .config import load_config
@@ -57,6 +57,7 @@ def parse_args(argv=None):
                     help="Ray workers to start (default: one per GPU in the cluster)")
     ap.add_argument("--allow-code-mismatch", action="store_true",
                     help="Ray: accept workers whose git revision differs from the coordinator's")
+    cp.arguments(ap)
     return ap.parse_args(argv)
 
 
@@ -96,6 +97,10 @@ def main(argv=None):
     import torch
 
     cfg = load_config(args.config)
+    if args.flat and (args.control or args.resume):
+        raise SystemExit("Checkpoint resume requires staged mode")
+    if args.force and args.resume:
+        raise SystemExit("Use either --force or --resume")
     prov = provenance.git_state()
     db = HybridDatabase(args.db)
     if db.build_hash != cfg.build_hash:
@@ -141,7 +146,8 @@ def main(argv=None):
                                              stage_mod.DEFAULT_SCHEDULE)
         stage_meta = stage_mod.describe_stages(stage_list, stage_mod.DEFAULT_SURVIVORS,
                                                blocks_meta)
-        stage_fns = stage_mod.make_stage_fns(cfg, model, compressor, db, stage_list)
+        stage_fns = stage_mod.make_stage_fns(cfg, model, compressor, db, stage_list,
+                                              fitness_batch=cp.settings(args, cfg)[1])
         print("staged fitness: " + ", ".join(
             f"{s['name']} {s['windows']}x{s['context_len']} = {s['tokens']:,} tok"
             for s in stage_list))
@@ -177,7 +183,8 @@ def _main_ray(args, cfg, db, out: Path, arms, targets, seeds, prov) -> None:
         f"{s['name']} {s['windows']}x{s['context_len']} = {s['tokens']:,} tok" for s in stage_list))
     backend = rb.make_ray_backend(cfg, db, stage_list, blocks_meta,
                                   schedule=stage_mod.DEFAULT_SCHEDULE, n_fitness=args.n_fitness,
-                                  model_id=args.model, dtype=args.dtype, settings=settings)
+                                  model_id=args.model, dtype=args.dtype, settings=settings,
+                                  fitness_batch=cp.settings(args, cfg)[1])
     try:
         fitness = backend.stage_fn(0)
         print(f"fitness dense round-off {fitness.dense_roundoff:.3e} (worker 0)")
@@ -197,6 +204,15 @@ def _main_ray(args, cfg, db, out: Path, arms, targets, seeds, prov) -> None:
 def _run_grid(args, cfg, db, out: Path, arms, targets, seeds, prov, *, fitness, stage_fns,
               stage_meta, test_eval, reset, backend) -> None:
     summary = []
+    identity = [cp.database_id(db), cfg.search_hash, cfg.eval_hash, prov.get("commit"),
+                args.model, args.dtype, args.n_fitness, args.generations, args.lam,
+                args.test_finalists, stage_meta, arms, targets, seeds]
+    plan = out / "grid-plan.json"
+    if args.resume:
+        if json.loads(plan.read_text()) != json.loads(json.dumps(identity)):
+            raise ValueError("Grid settings or code changed since the checkpoint")
+    elif stage_fns is not None:
+        cp.atomic(plan, identity)
     for arm in arms:
         for target in targets:
             arm_seeds = seeds[:1] if arm in STATIC else seeds
@@ -208,12 +224,26 @@ def _run_grid(args, cfg, db, out: Path, arms, targets, seeds, prov, *, fitness, 
                         prev = json.loads(done_path.read_text(encoding="utf-8"))
                     except json.JSONDecodeError:
                         prev = {}
-                    if prev.get("status", "done") == "done":
+                    if prev and prev.get("status", "done") == "done":
+                        if "grid_row" in prev:
+                            summary.append(prev["grid_row"])
+                        elif args.resume:
+                            raise ValueError(f"Missing saved summary for {tag}")
                         print(f"\n=== {tag} === already complete, skipping (use --force to rerun)")
                         continue
                 print(f"\n=== {tag} ===")
                 t0 = time.time()
                 searching = arm not in STATIC
+                session = None
+                if stage_fns is not None:
+                    _, batch, pause = cp.settings(args, cfg)
+                    if pause:
+                        raise cp.Pause()
+                    if backend is not None:
+                        backend.set_fitness_batch(batch)
+                    if searching:
+                        session = cp.Checkpoint(out / f"{tag}.checkpoint.json",
+                                                [identity, tag], args, cfg, backend)
                 try:
                     problem, res, meta = algorithm.run(
                         cfg, db, target, arm, seed,
@@ -221,7 +251,7 @@ def _run_grid(args, cfg, db, out: Path, arms, targets, seeds, prov, *, fitness, 
                         stage_fns=(stage_fns if searching else None),
                         survivors=(stage_mod.DEFAULT_SURVIVORS
                                    if searching and stage_fns is not None else None),
-                        stage_meta=(stage_meta if searching else None))
+                        stage_meta=(stage_meta if searching else None), checkpoint=session)
                 except Exception as exc:  # N6: a failed run leaves a record, never silence
                     path = write_failure(out, tag, arm=arm, seed=seed, target=float(target),
                                          cfg=cfg, db=db, provenance_state=prov, exc=exc,
@@ -238,7 +268,12 @@ def _run_grid(args, cfg, db, out: Path, arms, targets, seeds, prov, *, fitness, 
                         _write_summary(out, args, db, stage_meta, prov, summary, cfg)
                         raise
                     continue
-                meta["timings"] = {"search_s": time.time() - t0,
+                if stage_fns is not None:
+                    meta["initial_fitness_batch"] = batch
+                if session:
+                    meta["checkpoint_settings"] = session.changes
+                    meta["resume_count"] = session.session
+                meta["timings"] = {"search_s": session.seconds() if session else time.time() - t0,
                                    "eval_median_s": float(np.median(res.eval_seconds))
                                    if res.eval_seconds else None}
                 payload = algorithm.result_to_dict(problem, res, meta)
@@ -262,8 +297,6 @@ def _run_grid(args, cfg, db, out: Path, arms, targets, seeds, prov, *, fitness, 
                     payload["worker_stats"] = backend.worker_stats()
                     _write_task_log(out, tag, backend)
                 path = out / f"{tag}.json"
-                with open(path, "w", encoding="utf-8") as f:
-                    json.dump(payload, f, indent=2, allow_nan=False)
                 summary.append({
                     "arm": arm, "target": target, "seed": seed,
                     "whole_model_realized": whole,
@@ -286,6 +319,10 @@ def _run_grid(args, cfg, db, out: Path, arms, targets, seeds, prov, *, fitness, 
                     "test": payload.get("test"),
                     "file": str(path),
                 })
+                payload["grid_row"] = summary[-1]
+                cp.atomic(path, payload)
+                if cp.read_control(args.control).get("pause"):
+                    raise cp.Pause()
 
     _write_summary(out, args, db, stage_meta, prov, summary, cfg)
     print(f"\nWrote {len(summary)} runs and summary.json to {out}")
@@ -335,15 +372,14 @@ def _write_summary(out: Path, args, db, stage_meta, prov, summary, cfg) -> None:
             "band_spread_ok": bool(np.ptp(whole) <= float(cfg.search["budget_band_delta"]) + 1e-12),
         }
         table.append(entry)
-    with open(out / "summary.json", "w", encoding="utf-8") as f:
-        json.dump({"config": str(args.config), "build_hash": db.build_hash,
+    cp.atomic(out / "summary.json", {"config": str(args.config), "build_hash": db.build_hash,
                    "staged": bool(stage_meta),
                    "stages": stage_meta,
                    "provenance": prov,
                    "n_failed": len(failed),
                    "failed": [{"arm": r["arm"], "target": r["target"], "seed": r["seed"],
                                "error": r.get("error")} for r in failed],
-                   "rows": summary, "matched_table": table}, f, indent=2)
+                   "rows": summary, "matched_table": table})
 
 
 if __name__ == "__main__":

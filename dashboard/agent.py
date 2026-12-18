@@ -56,6 +56,8 @@ def command(op, host, head, count, options, out):
             "--out",
             str(out / "check.json"),
         ]
+    common.extend(["--checkpoint-every", str(options.get("every", 10)),
+                   "--fitness-batch", str(options.get("batch", 4)), "--control", str(out / "control.json")])
     if op == "trial":
         return [
             "python",
@@ -173,7 +175,8 @@ def environment_ready(facts):
 def inspect(host, head):
     run = Path(host["run"])
     db = Path(host["db"])
-    facts = {"errors": [], "hostname": os.uname().nodename, "checked": time.time()}
+    facts = {"errors": [], "hostname": os.uname().nodename, "checked": time.time(),
+             "checkpointing": (run / "src/evohybrid/checkpoints.py").is_file()}
     mem = {
         s.split(":")[0]: round(int(s.split()[1]) / 1048576, 2)
         for s in Path("/proc/meminfo").read_text().splitlines()
@@ -315,6 +318,8 @@ def summary(folder):
     if not (folder / "exit.json").exists():
         return dict(meta, state="running" if running(folder, meta) else "interrupted")
     meta.update(json.loads((folder / "exit.json").read_text()))
+    if meta["code"] == 75 and meta.get("checkpointing"):
+        return dict(meta, state="paused")
     meta["state"] = "cancelled" if meta["code"] == 130 else "failed" if meta["code"] else "completed"
     if meta["code"]:
         return meta
@@ -339,37 +344,109 @@ def jobs():
     ]
 
 
+def checkpoint_info(folder, meta):
+    if not meta.get("checkpointing"):
+        return
+    options = json.loads((folder / "control.json").read_text())
+    meta["options"].update(batch=options["batch"], every=options["every"])
+    meta["pausing"] = options.get("pause", False) and meta["state"] == "running"
+    paths = sorted(folder.glob("*.checkpoint.json"), key=lambda p: p.stat().st_mtime_ns, reverse=True)
+    for path in paths:
+        tag = path.name.removesuffix(".checkpoint.json")
+        if meta["kind"] == "grid" and (folder / (tag + ".json")).exists():
+            continue
+        data = json.loads(path.read_text())
+        meta["checkpoint"] = {"generation": data["search"]["generation"], "cell": tag}
+        break
+    meta["resumable"] = meta["state"] != "running" and (
+        (meta["kind"] == "trial" and "checkpoint" in meta and
+         (meta["state"] != "completed" or meta["checkpoint"]["generation"] < 200))
+        or (meta["kind"] == "grid" and meta["state"] != "completed" and (folder / "grid-plan.json").exists())
+    )
+
+
+def control_job(req, host):
+    import fcntl
+
+    folder = ROOT / req["id"]
+    with (ROOT / ".lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        job = summary(folder)
+        if not job.get("checkpointing") or job["nodes"] != req["nodes"]:
+            raise ValueError("This job requires its original cluster and checkpoint support.")
+        checkpoint_info(folder, job)
+        options = job["options"]
+        if req["op"] == "resume":
+            if not job["resumable"]:
+                raise ValueError("This run has no available checkpoint.")
+            options.update(req["options"])
+            if job["kind"] == "trial":
+                generation = job["checkpoint"]["generation"]
+                if options["generations"] < generation + int(job["state"] == "completed"):
+                    raise ValueError("Choose a later generation total to extend a finished trial.")
+            req.update(op=job["kind"], options=options)
+            args = command(req["op"], host, req["head"], len(req["nodes"]), options, folder)
+            args[0] = str(Path(host["venv"]) / "bin/python")
+            return start_locked(req, host, [*args, "--resume"], resume=True)
+        if job["state"] != "running" or job["pausing"]:
+            raise ValueError("This job has stopped or is already pausing.")
+        options.update(req["options"])
+        atomic(folder / "control.json", dict(batch=options["batch"], every=options["every"],
+                                             pause=req["op"] == "pause"))
+        return {"message": "Request queued for the next safe boundary."}
+
+
 def launch(request, host, args):
     import fcntl
 
     ROOT.mkdir(parents=True, exist_ok=True)
     with (ROOT / ".lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        if any(x["state"] == "running" for x in jobs()):
-            raise ValueError("A dashboard job is already running on this machine.")
-        out = ROOT / request["id"]
-        out.mkdir()
-        with (out / "run.log").open("wb") as log:
-            process = subprocess.Popen(
-                [sys.executable, "-c", SUPERVISOR, str(out), *args],
-                cwd=host["run"],
-                stdin=subprocess.DEVNULL,
-                start_new_session=True,
-                stdout=log,
-                stderr=subprocess.STDOUT,
-            )
-        op = request["op"]
-        meta = {
-            "id": out.name,
-            "kind": op,
-            "started": time.time(),
-            "pid": process.pid,
-            "options": request["options"],
-            "nodes": request["nodes"],
-            "file": "summary.json" if op == "grid" else op + ".json",
-        }
-        atomic(out / "job.json", meta)
-        return meta
+        return start_locked(request, host, args)
+
+
+def start_locked(request, host, args, resume=False):
+    if any(x["state"] == "running" for x in jobs()):
+        raise ValueError("A dashboard job is already running on this machine.")
+    out = ROOT / request["id"]
+    out.mkdir(exist_ok=resume)
+    options = request["options"]
+    checkpointing = request["op"] in ("grid", "trial") and "--control" in args
+    if checkpointing:
+        atomic(out / "control.json", {"every": options["every"], "batch": options["batch"]})
+    if resume:
+        archive = out / f"previous-{time.time_ns()}"
+        archive.mkdir()
+        # Keep job.json visible until its replacement is ready, even if Popen fails.
+        atomic(archive / "job.json", json.loads((out / "job.json").read_text()))
+        for name in ("exit.json", "trial.json", "trial.tasks.jsonl", "summary.json"):
+            if (out / name).exists():
+                (out / name).replace(archive / name)
+    with (out / "run.log").open("ab") as log:
+        if resume:
+            log.write(b"\n--- Resuming saved run ---\n")
+            log.flush()
+        process = subprocess.Popen(
+            [sys.executable, "-c", SUPERVISOR, str(out), *args],
+            cwd=host["run"],
+            stdin=subprocess.DEVNULL,
+            start_new_session=True,
+            stdout=log,
+            stderr=subprocess.STDOUT,
+        )
+    op = request["op"]
+    meta = {
+        "id": out.name,
+        "kind": op,
+        "checkpointing": checkpointing,
+        "started": time.time(),
+        "pid": process.pid,
+        "options": request["options"],
+        "nodes": request["nodes"],
+        "file": "summary.json" if op == "grid" else op + ".json",
+    }
+    atomic(out / "job.json", meta)
+    return meta
 
 
 def grid_progress(folder, options, *, snapshot=False):
@@ -415,6 +492,8 @@ def main(req):
     os.umask(0o077)
     op = req["op"]
     host = configure(req["host"])
+    if op in ("pause", "resume", "tune"):
+        return control_job(req, host)
     if op == "inspect":
         return inspect(host, req["head"])
     if op == "verify":
@@ -444,6 +523,7 @@ def main(req):
                 "partial": meta["state"] != "completed",
                 "plan": meta["options"],
             }
+        checkpoint_info(folder, meta)
         with (folder / "run.log").open("rb") as stream:
             stream.seek(max(0, stream.seek(0, 2) - 18000))
             log = stream.read().decode(errors="replace")

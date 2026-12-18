@@ -38,6 +38,7 @@ from . import algorithm, evaluate as ev
 from . import provenance
 from . import stages as stage_mod
 from .adapters import qwen as qm
+from . import checkpoints as cp
 from .config import load_config
 from .database import HybridDatabase
 from .fitness_backend import BACKENDS
@@ -75,6 +76,7 @@ def parse_args(argv=None):
                     help="Ray workers to start (default: one per GPU in the cluster)")
     ap.add_argument("--allow-code-mismatch", action="store_true",
                     help="Ray: accept workers whose git revision differs from the coordinator's")
+    cp.arguments(ap)
     return ap.parse_args(argv)
 
 
@@ -87,6 +89,9 @@ def parse_args(argv=None):
 def main(argv=None) -> int:
     args = parse_args(argv)
     cfg = load_config(args.config)
+    if args.mode == "flat" and (args.resume or args.control):
+        raise SystemExit("Checkpoint resume requires staged mode")
+    batch = cp.settings(args, cfg)[1]
     db = HybridDatabase(args.db)
     if db.build_hash != cfg.build_hash:
         raise SystemExit("config build_hash does not match the database")
@@ -136,7 +141,7 @@ def main(argv=None) -> int:
         # buffers at 152k vocab; two windows per batch keeps the peak near 4 GB
         t = time.time()
         fns = stage_mod.make_stage_fns(cfg, model, compressor, db, stages,
-                                       chunk_tokens=args.chunk_tokens)
+                                       chunk_tokens=args.chunk_tokens, fitness_batch=batch)
         print(f"  stages ready (screen cached, others streamed) [{time.time() - t:.1f}s]",
               flush=True)
         stage_callables = list(fns)
@@ -146,7 +151,7 @@ def main(argv=None) -> int:
                                    require_same_code=(False if args.allow_code_mismatch else None))
         backend = rb.make_ray_backend(cfg, db, stages, blocks, schedule=schedule,
                                       n_fitness=args.n_fitness, chunk_tokens=args.chunk_tokens,
-                                      settings=settings)
+                                      settings=settings, fitness_batch=batch)
         fns = backend
         stage_callables = [backend.stage_fn(k) for k in range(backend.n_stages)]
     try:
@@ -163,7 +168,20 @@ def _search(args, cfg, db, seed, generations, lam, patience, schedule, survivors
     print(f"fitness dense round-off {screen.dense_roundoff:.3e} (8,192-token sample)", flush=True)
 
     problem = algorithm.build_problem(cfg, db, float(args.target), "hybrid")
-    init, init_meta = problem.start_chromosome(np.random.default_rng([seed, 0x1F17]), screen)
+
+    def make_initial():
+        return problem.start_chromosome(np.random.default_rng([seed, 0x1F17]), screen)
+
+    session = None
+    if args.mode == "staged":
+        identity = [cp.database_id(db), cfg.search_hash, cfg.eval_hash, args.target, seed, lam,
+                    patience, schedule, survivors, args.chunk_tokens, args.n_fitness,
+                    blocks["checksums"], provenance.git_state().get("commit"), args.no_test]
+        path = Path(args.out).with_suffix(".checkpoint.json")
+        if args.resume and not path.is_file():
+            raise ValueError("No resumable checkpoint for this trial")
+        session = cp.Checkpoint(path, identity, args, cfg, backend)
+    init, init_meta = session.start(make_initial) if session else make_initial()
     init_key = init.key().hex()
     print(f"init chromosome {init_key[:32]}… ({init_meta})", flush=True)
 
@@ -197,9 +215,8 @@ def _search(args, cfg, db, seed, generations, lam, patience, schedule, survivors
         "backend": backend.describe() if backend is not None else {"backend": "local"},
     }
 
-    holder: dict = {}
     def checkpoint(gen, parent, parent_fit, history):
-        every = int(cfg.runtime.get("checkpoint_every", 10))
+        every = cp.settings(args, cfg)[0]
         if every and gen % every == 0:
             partial = algorithm.SearchResult(parent, parent_fit, history, -1, gen)
             payload = algorithm.result_to_dict(problem, partial, meta, status="running")
@@ -213,13 +230,16 @@ def _search(args, cfg, db, seed, generations, lam, patience, schedule, survivors
                                callback=checkpoint, initial=init)
         n_evals_per_stage = [res.n_unique_evals]
     else:
+        session.started = time.monotonic()
         out = algorithm.evolve_staged(problem, fns, survivors, generations=generations,
                                       lam=lam, seed=seed, patience=patience,
-                                      log_every=args.log_every, callback=checkpoint,
+                                      log_every=args.log_every, checkpoint=session,
                                       initial=init)
+        meta["checkpoint_settings"] = session.changes
+        meta["resume_count"] = session.session
         res, records = out["result"], out["records"]
         n_evals_per_stage = out["n_evals_per_stage"]
-    search_s = time.time() - t0
+    search_s = session.seconds() if session else time.time() - t0
     print(f"\nBest search fitness {res.best_fitness:.5f} | whole {problem.realised(res.best)[0]:.4f}"
           f" | {res.n_unique_evals} evals | {search_s:.0f}s")
 
@@ -303,9 +323,7 @@ def _search(args, cfg, db, seed, generations, lam, patience, schedule, survivors
 
 def _write(path: str, payload: dict) -> None:
     algorithm._sanitize(payload)
-    Path(path).parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(payload, f, indent=2, allow_nan=False)
+    cp.atomic(path, payload)
 
 
 if __name__ == "__main__":

@@ -10,7 +10,7 @@ const matrix=[
 ];
 const staticArm=arm=>['fixed_rule','uniform_prune','uniform_svd'].includes(arm);
 const gridCount=p=>p.targets.length*p.arms.reduce((n,a)=>n+(staticArm(a)?1:3),0);
-const fullPlan=()=>({arms:matrix.flatMap(m=>m[2]),targets:[10,20,30]});
+const fullPlan=()=>({batch:4,every:10,arms:matrix.flatMap(m=>m[2]),targets:[10,20,30]});
 let plan=fullPlan();
 const probeName=k=>catalog.find(p=>p.key===k)?.title||k;
 const labelOf=a=>Object.hasOwn(arms,a)?arms[a]:'Unknown';
@@ -47,6 +47,7 @@ function matrixPage(){
     <div class="count"><strong>${n}</strong> of 45 runs<small>${plan.arms.length} configurations · ${plan.targets.length} budgets</small>
       <progress value="${n}" max="45"></progress></div>
     <dl>${[['Search seeds','0, 1, 2'],['Generation limit','200'],['Test windows','146 × 2,048'],['Output','Test KL and PPL']].map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
+    ${checkpointFields(plan,'plan')}
     <div class="tip">${icon('info')}<span>The grid uses 8,192-token chunks. Check RAM and align ML versions across machines first.</span></div>
     ${n?'':'<p class="hint">Choose at least one method and one budget.</p>'}
     <button class="primary launch" data-do="review-plan" ${n?'':'disabled'}>${icon('play')}Review ${n} ${n===1?'run':'runs'}</button>
@@ -380,6 +381,7 @@ async function labAction(action,el){
 document.addEventListener('change',async e=>{
   const el=e.target;
   try{
+    if(['planbatch','planevery'].includes(el.id))plan[el.id.slice(4)]=Number(el.value);
     if(el.matches('[data-method],[data-budget],[data-variant]')){
       const key=el.hasAttribute('data-budget')?'targets':'arms';
       const values=key==='targets'?[Number(el.dataset.budget)]:el.dataset.variant?[el.dataset.variant]:matrix[Number(el.dataset.method)][2];
