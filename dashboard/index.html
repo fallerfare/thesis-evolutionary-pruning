@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="session" content="__SESSION__">
+  <title>EvoHybrid · Distributed search</title>
+  <link rel="icon" href="/machines.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/lab.css">
+  <script defer src="/chart.js"></script>
+  <script defer src="/lab.js"></script>
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header><div class="bar">
+    <a href="#workspace" class="brand" aria-label="EvoHybrid workspace">
+      <svg width="35" height="35" viewBox="0 0 40 40" aria-hidden="true">
+        <path d="M2 12 19 2q1-.6 2 0l17 10-18 10Z" fill="#7953f5"/>
+        <path d="m2 20 6-3.5L20 23l12-6.5 6 3.5-18 10Z" fill="#5731d9"/>
+        <path d="m2 28 6-3.5L20 31l12-6.5 6 3.5-17 9.7q-1 .6-2 0Z" fill="#392391"/>
+        <path d="M2 12 20 2v20Z" fill="#a18bff"/>
+      </svg>EvoHybrid
+    </a>
+    <nav aria-label="Main">
+      <a href="#workspace" data-nav="workspace">Workspace</a>
+      <a href="#machines" data-nav="machines">Machines</a>
+      <a href="#experiments" data-nav="experiments">Experiments</a>
+      <a href="#runs" data-nav="runs">Run history</a>
+      <a href="#analysis" data-nav="analysis">Analysis</a>
+    </nav>
+    <div class="tools">
+      <button data-do="guide" class="bare" title="Setup guide"><i data-icon="book"></i>Guide</button>
+      <button data-do="settings" class="square" aria-label="Connection settings" title="Connection settings"><i data-icon="gear"></i></button>
+    </div>
+  </div></header>
+  <main>
+    <div id="notice" role="status"></div>
+    <div id="page"><p>Loading workspace…</p></div>
+  </main>
+  <dialog id="modal" aria-labelledby="modalTitle"><div id="dialogBody"></div></dialog>
+</body></html>
