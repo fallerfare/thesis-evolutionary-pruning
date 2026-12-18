@@ -80,6 +80,12 @@ Check `staged` in `outputs/results/staged_single/hybrid_t0.20_s0.json`: it shoul
 
 ### Spread fitness evaluation over several GPU machines (optional)
 
+For the shared LAN setup, double-click **Open dashboard.cmd** on the laptop
+or run `python3 dashboard/server.py --open` from the repository root in Ubuntu.
+The [dashboard guide](dashboard/README.md) covers machine settings, compatibility
+checks, short trials, grid runs and logs. The [LAN quickstart](docs/distributed/LAN_QUICKSTART.md)
+has the matching shell commands and troubleshooting steps.
+
 `--backend ray --address <head-ip>:6379` on `evohybrid.experiments` or `evohybrid.staged_run`
 evaluates each stage's candidates on a Ray cluster, one worker per GPU, with the same search
 semantics and `search_hash` as a local run. Install with `pip install -e ".[wikitext,ray]"`.
