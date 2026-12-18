@@ -1,0 +1,29 @@
+{
+  "source": "outputs/results/p_cross_ab200_matching_2026-12-18.json",
+  "protocol": "64K finalist (block B, 65,536 tokens); test never read",
+  "n_fitness": 192,
+  "raw": {
+    "matched_0.30": {
+      "kl_64k": 0.36547178076580167,
+      "cost": 392835072
+    },
+    "original_0.30": {
+      "kl_64k": 0.347997116856277,
+      "cost": 395128832
+    }
+  },
+  "matched_cost": {
+    "matched_0.30": {
+      "adjusted": true,
+      "kl_64k": 0.3560453709214926,
+      "cost": 394928128,
+      "moves": 8
+    },
+    "original_0.30": {
+      "adjusted": false,
+      "kl_64k": 0.347997116856277,
+      "cost": 395128832,
+      "moves": 0
+    }
+  }
+}
