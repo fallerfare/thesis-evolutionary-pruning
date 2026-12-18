@@ -253,13 +253,14 @@ def test_runtime_backend_settings_are_validated_and_unhashed():
     raw = json.loads(path.read_text(encoding="utf-8"))
     base = load_config(raw)
     raw["runtime"] = dict(raw.get("runtime") or {}, backend="ray",
-                          ray={"address": "192.168.1.100:6379", "num_workers": 2,
+                          ray={"scheduler": "adaptive", "scheduler_alpha": 0.5, "address": "192.168.1.100:6379", "num_workers": 2,
                                "task_timeout_s": [600, 1200, 1800], "max_retries": 2})
     with_ray = load_config(raw)
     # where fitness is evaluated is not part of the search protocol
     assert with_ray.search_hash == base.search_hash
     assert with_ray.build_hash == base.build_hash and with_ray.eval_hash == base.eval_hash
-    for bad in ({"backend": "mpi"}, {"ray": {"workers": 2}}, {"ray": {"num_workers": 0}},
+    for bad in ({"ray": {"scheduler": "other"}}, {"ray": {"scheduler_alpha": 0}},
+                {"backend": "mpi"}, {"ray": {"workers": 2}}, {"ray": {"num_workers": 0}},
                 {"ray": {"task_timeout_s": [600, -1]}}, {"ray": {"require_same_code": "yes"}}):
         raw["runtime"] = bad
         with pytest.raises(ConfigError):
@@ -333,6 +334,8 @@ def test_trial_extends_saved_search_with_same_initial_draws(tmp_path):
     full = trial("full.json", 5)
     earlier = trial("trial.json", 2)
     resumed = trial("trial.json", 5, resume=True)
+    assert full["restart_screen_reused"] and not resumed["restart_screen_reused"]
+    assert full["session_cache_hits"][0] >= 1
     assert resumed["resume_count"] == 1
     assert resumed["history"][:3] == earlier["history"]
     for key in ("init_chromosome_key", "best", "stage_records", "history", "n_evals_per_stage"):

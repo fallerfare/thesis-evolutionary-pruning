@@ -645,12 +645,28 @@ def evolve(problem: SearchProblem, fitness_fn: FitnessFn, *, generations: int = 
                         dict(mutation_counts))
 
 
+def reusable_screen(stages, screen, meta):
+    """Only reuse a restart on the exact same live evaluator before any boundary."""
+    value = meta.get("init_fitness")
+    if value is None:
+        return None
+    if isinstance(stages, FitnessBackend):
+        if (getattr(screen, "backend", None) is stages and screen.stage == 0
+                and len(getattr(stages, "slots", ())) == 1):
+            return value
+        if getattr(stages, "fns", [None])[0] is screen:
+            return value
+    elif stages[0] is screen:
+        return value
+    return None
+
+
 def evolve_staged(problem: SearchProblem, stages: "Sequence[FitnessFn] | FitnessBackend",
                   survivors: Sequence[int],
                   *, generations: int = 200, lam: int = 16, seed: int = 0,
                   patience: Optional[int] = None, log_every: int = 0,
                   callback: Optional[Callable] = None,
-                  initial: Optional[Chromosome] = None, checkpoint=None) -> dict:
+                  initial: Optional[Chromosome] = None, checkpoint=None, initial_screen=None) -> dict:
     """(1+lambda) search under a multi-fidelity fitness schedule.
 
     ``stages`` is ordered by increasing fidelity; ``survivors[k]`` is how many
@@ -688,6 +704,8 @@ def evolve_staged(problem: SearchProblem, stages: "Sequence[FitnessFn] | Fitness
     eval_seconds: List[float] = []
     mutation_counts = {"level": 0, "operator": 0, "cross_type": 0}
     last = n_stages - 1
+    generation_times = []
+    hits = [0] * n_stages
 
     def fit_batch(k: int, chs: Sequence[Chromosome]) -> None:
         """Fill ``caches[k]`` for every chromosome in ``chs``; one barrier."""
@@ -698,6 +716,7 @@ def evolve_staged(problem: SearchProblem, stages: "Sequence[FitnessFn] | Fitness
             if key not in caches[k] and key not in seen:
                 seen.add(key)
                 todo.append(ch)
+        hits[k] += len(chs) - len(todo)
         if not todo:
             return
         results = backend.evaluate(k, [problem.entries(ch) for ch in todo])
@@ -720,6 +739,9 @@ def evolve_staged(problem: SearchProblem, stages: "Sequence[FitnessFn] | Fitness
         n_evals = list(map(len, caches))
     else:
         parent = initial.copy() if initial is not None else problem.init_chromosome()
+        if initial is not None and initial_screen is not None:
+            caches[0][parent.key()] = initial_screen
+            n_evals[0] = 1
         parent_fit = fit(last, parent)
         if last > 0:
             fit(0, parent)
@@ -738,6 +760,7 @@ def evolve_staged(problem: SearchProblem, stages: "Sequence[FitnessFn] | Fitness
 
     t0 = time.time()
     while not boundary():
+        started = time.monotonic()
         gen += 1
         kids = []
         for _ in range(lam):
@@ -780,6 +803,7 @@ def evolve_staged(problem: SearchProblem, stages: "Sequence[FitnessFn] | Fitness
                         "screen_would_accept": (None if parent_screen is None
                                                 or finalist_screen is None
                                                 else bool(finalist_screen < parent_screen - 1e-12))})
+        generation_times.append(time.monotonic() - started)
         if log_every and (gen == 1 or gen % log_every == 0):
             print(f"  gen {gen:3d}  fitness {parent_fit:.5f}  "
                   f"({sum(n_evals)} evals {n_evals}, {time.time() - t0:.0f}s)", flush=True)
@@ -791,6 +815,8 @@ def evolve_staged(problem: SearchProblem, stages: "Sequence[FitnessFn] | Fitness
     res = SearchResult(parent, parent_fit, history, int(sum(n_evals)), gen, eval_seconds,
                        dict(mutation_counts))
     return {"result": res, "records": records, "n_evals_per_stage": n_evals,
+            "parent_scores": [cache.get(parent.key()) for cache in caches],
+            "generation_s": generation_times, "session_cache_hits": hits,
             "stages": n_stages, "survivors": list(survivors)}
 
 
@@ -832,7 +858,8 @@ def random_search(problem: SearchProblem, fitness_fn: FitnessFn, *, generations:
 
 def random_search_staged(problem: SearchProblem, stages: "Sequence[FitnessFn] | FitnessBackend", *,
                          generations: int = 200, lam: int = 16, seed: int = 0,
-                         initial: Optional[Chromosome] = None, log_every: int = 0, checkpoint=None) -> dict:
+                         initial: Optional[Chromosome] = None, log_every: int = 0, checkpoint=None,
+                         initial_screen=None) -> dict:
     """No-selection control under the same staged schedule as `evolve_staged`.
 
     Every child is screened at the first fidelity exactly as `random_search`
@@ -860,6 +887,8 @@ def random_search_staged(problem: SearchProblem, stages: "Sequence[FitnessFn] | 
     caches: List[Dict[bytes, float]] = [dict() for _ in range(n_stages)]
     eval_seconds: List[float] = []
     n_evals = [0] * n_stages
+    generation_times = []
+    hits = [0] * n_stages
 
     def fit_batch(k: int, chs: Sequence[Chromosome]) -> None:
         todo: List[Chromosome] = []
@@ -869,6 +898,7 @@ def random_search_staged(problem: SearchProblem, stages: "Sequence[FitnessFn] | 
             if key not in caches[k] and key not in seen:
                 seen.add(key)
                 todo.append(ch)
+        hits[k] += len(chs) - len(todo)
         if not todo:
             return
         results = backend.evaluate(k, [problem.entries(ch) for ch in todo])
@@ -891,6 +921,9 @@ def random_search_staged(problem: SearchProblem, stages: "Sequence[FitnessFn] | 
         best_screen = history[-1]
     else:
         gen = 0
+        if initial is not None and initial_screen is not None:
+            caches[0][base.key()] = initial_screen
+            n_evals[0] = 1
         best, best_screen = base, fit(0, base)
         history = [best_screen]
         mutation_counts = {"level": 0, "operator": 0, "cross_type": 0}
@@ -901,6 +934,7 @@ def random_search_staged(problem: SearchProblem, stages: "Sequence[FitnessFn] | 
                                 mutation_counts, eval_seconds, 0, gen >= generations)
         if gen >= generations:
             break
+        started = time.monotonic()
         gen += 1
         children = []
         for _ in range(lam):
@@ -914,6 +948,7 @@ def random_search_staged(problem: SearchProblem, stages: "Sequence[FitnessFn] | 
             if f < best_screen:
                 best, best_screen = child, f
         history.append(best_screen)
+        generation_times.append(time.monotonic() - started)
         records.append({"generation": gen, "best_screen": best_screen,
                         "screen_evals": n_evals[0]})
         if log_every and (gen == 1 or gen % log_every == 0):
@@ -928,6 +963,7 @@ def random_search_staged(problem: SearchProblem, stages: "Sequence[FitnessFn] | 
     res = SearchResult(best, final, history, int(sum(n_evals)), generations, eval_seconds,
                        dict(mutation_counts))
     return {"result": res, "records": records, "n_evals_per_stage": n_evals,
+            "generation_s": generation_times, "session_cache_hits": hits,
             "stages": n_stages, "escalated_fitness": escalated,
             "survivors": []}
 
@@ -1168,16 +1204,26 @@ def run(cfg, db, target: float, strategy: str, seed: int = 0, *,
             # is kept only for `--flat` diagnostics and for callers that pass a
             # single fitness object on purpose; it is never reached by the grid.
             surv = list(survivors) if survivors else [4, 1]
+            seed_screen = reusable_screen(stage_fns, fitness, init_meta)
+            meta["restart_screen_reused"] = seed_screen is not None and not (checkpoint and checkpoint.saved)
             if strategy == "random":
                 out = random_search_staged(problem, stage_fns, generations=generations,
                                            lam=lam, seed=seed, initial=initial,
-                                           log_every=log_every, checkpoint=checkpoint)
+                                           log_every=log_every, checkpoint=checkpoint, initial_screen=seed_screen)
             else:
                 out = evolve_staged(problem, stage_fns, surv, generations=generations,
                                     lam=lam, seed=seed, patience=patience,
                                     log_every=log_every, callback=callback,
-                                    initial=initial, checkpoint=checkpoint)
+                                    initial=initial, checkpoint=checkpoint, initial_screen=seed_screen)
             res = out["result"]
+            meta["parent_scores"] = out.get("parent_scores") or list(out["escalated_fitness"].values())
+            meta["generation_s"] = out.get("generation_s")
+            meta["session_cache_hits"] = out.get("session_cache_hits")
+            previous = checkpoint.saved["caches"] if checkpoint and checkpoint.saved else []
+            misses = [n - (len(previous[k]) if previous else 0)
+                      for k, n in enumerate(out["n_evals_per_stage"])]
+            misses[0] -= int(meta["restart_screen_reused"])
+            meta["session_cache_misses"] = misses
             meta["staged"] = True
             meta["survivors"] = out.get("survivors", surv)
             meta["n_evals_per_stage"] = out.get("n_evals_per_stage")

@@ -77,6 +77,8 @@ def parse_args(argv=None):
     ap.add_argument("--allow-code-mismatch", action="store_true",
                     help="Ray: accept workers whose git revision differs from the coordinator's")
     cp.arguments(ap)
+    from .reporting import arguments
+    arguments(ap)
     return ap.parse_args(argv)
 
 
@@ -88,6 +90,7 @@ def parse_args(argv=None):
 
 def main(argv=None) -> int:
     args = parse_args(argv)
+    args.started = time.monotonic()
     cfg = load_config(args.config)
     if args.mode == "flat" and (args.resume or args.control):
         raise SystemExit("Checkpoint resume requires staged mode")
@@ -146,12 +149,14 @@ def main(argv=None) -> int:
               flush=True)
         stage_callables = list(fns)
     else:
-        settings = rb.ray_settings(cfg.runtime, address=args.address,
+        settings = rb.ray_settings(cfg.runtime, scheduler=args.scheduler, address=args.address,
                                    num_workers=args.num_workers,
                                    require_same_code=(False if args.allow_code_mismatch else None))
         backend = rb.make_ray_backend(cfg, db, stages, blocks, schedule=schedule,
                                       n_fitness=args.n_fitness, chunk_tokens=args.chunk_tokens,
                                       settings=settings, fitness_batch=batch)
+        if args.calibration:
+            backend.load_calibration(args.calibration)
         fns = backend
         stage_callables = [backend.stage_fn(k) for k in range(backend.n_stages)]
     try:
@@ -164,6 +169,8 @@ def main(argv=None) -> int:
 
 def _search(args, cfg, db, seed, generations, lam, patience, schedule, survivors,
             stages, blocks, fns, stage_callables, backend, model, compressor) -> int:
+    if not hasattr(args, "started"):
+        args.started = time.monotonic()
     screen = stage_callables[0]
     print(f"fitness dense round-off {screen.dense_roundoff:.3e} (8,192-token sample)", flush=True)
 
@@ -181,7 +188,11 @@ def _search(args, cfg, db, seed, generations, lam, patience, schedule, survivors
         if args.resume and not path.is_file():
             raise ValueError("No resumable checkpoint for this trial")
         session = cp.Checkpoint(path, identity, args, cfg, backend)
+    if backend is not None:
+        backend.phase = "initialization"
     init, init_meta = session.start(make_initial) if session else make_initial()
+    if backend is not None:
+        backend.phase = "search"
     init_key = init.key().hex()
     print(f"init chromosome {init_key[:32]}… ({init_meta})", flush=True)
 
@@ -222,6 +233,7 @@ def _search(args, cfg, db, seed, generations, lam, patience, schedule, survivors
             payload = algorithm.result_to_dict(problem, partial, meta, status="running")
             _write(args.out, payload)
 
+    initialization_s = time.monotonic() - args.started
     t0 = time.time()
     records = None
     if args.mode == "flat":
@@ -231,10 +243,12 @@ def _search(args, cfg, db, seed, generations, lam, patience, schedule, survivors
         n_evals_per_stage = [res.n_unique_evals]
     else:
         session.started = time.monotonic()
+        seed_screen = algorithm.reusable_screen(fns, screen, init_meta) if not session.saved else None
+        meta["restart_screen_reused"] = seed_screen is not None
         out = algorithm.evolve_staged(problem, fns, survivors, generations=generations,
                                       lam=lam, seed=seed, patience=patience,
                                       log_every=args.log_every, checkpoint=session,
-                                      initial=init)
+                                      initial=init, initial_screen=seed_screen)
         meta["checkpoint_settings"] = session.changes
         meta["resume_count"] = session.session
         res, records = out["result"], out["records"]
@@ -263,16 +277,20 @@ def _search(args, cfg, db, seed, generations, lam, patience, schedule, survivors
                                      if any(r["stage"] == k for r in ok) else None)}
             for k, s in enumerate(stages)}
 
-    # every finalist is scored on all three fidelities so the two arms can be
-    # compared on a common metric afterwards (the histories are not comparable
-    # numbers on their own: flat's is 8K, staged's is 64K).
-    by_stage = {}
-    for s, f in zip(stages, stage_callables):
-        t = time.time()
-        by_stage[s["name"]] = float(f(problem.entries(res.best)))
-        print(f"  finalist on {s['name']:8s} ({s['tokens']:>6,} tok): {by_stage[s['name']]:.5f}"
-              f"  [{time.time() - t:.1f}s]")
-    payload["finalist_fitness_by_stage"] = by_stage
+    from .reporting import report
+    scores = [res.best_fitness] + [None] * (len(stages) - 1)
+    if session:
+        scores = out["parent_scores"]
+        payload["generation_s"] = out["generation_s"]
+        payload["session_cache_hits"] = out["session_cache_hits"]
+        payload["session_cache_misses"] = [n - len(c) for n, c in zip(
+            n_evals_per_stage, session.saved["caches"] if session.saved else [[] for _ in stages])]
+        if seed_screen is not None:
+            payload["session_cache_misses"][0] -= 1
+        payload["fitness_database"] = identity[0]
+    report(payload, [s["name"] for s in stages], stage_callables, problem.entries(res.best),
+           scores, args.verify_finalist, backend)
+    reporting = time.monotonic()
 
     if not args.no_test:
         print("Final test evaluation (streamed, existing 40x512 protocol) ...")
@@ -316,6 +334,10 @@ def _search(args, cfg, db, seed, generations, lam, patience, schedule, survivors
         print(f"task log: {tasks_path} ({len(rows)} rows)")
     if records is not None:
         payload["stage_records"] = records
+    payload["timings"].update(initialization_s=initialization_s, verification_s=payload["verification_s"],
+                              checkpoint_s=session.write_s if session else 0,
+                              reporting_and_test_s=time.monotonic() - reporting,
+                              session_total_s=time.monotonic() - args.started)
     _write(args.out, payload)
     print(f"Saved {args.out}")
     return 0

@@ -71,6 +71,7 @@ class Checkpoint:
         self.saved = None
         self.elapsed = 0
         self.changes = []
+        self.write_s = 0.0
         self.session = 0
         if args.resume and self.path.exists():
             data = json.loads(self.path.read_text(encoding="utf8"))
@@ -83,6 +84,8 @@ class Checkpoint:
             self.session = data["session"] + 1
             if backend is not None:
                 backend.task_log.extend(data["tasks"])
+        if backend is not None:
+            backend.session = self.session
         self.started = time.monotonic()
 
     def start(self, make_initial):
@@ -121,6 +124,7 @@ class Checkpoint:
         if changed:
             self.changes.append({"after_generation": gen, "options": options})
         if changed or pause or final or gen % every == 0:
+            started = time.monotonic()
             state = dict(generation=gen, parent=chromosome(parent), stage=stage,
                          history=history, records=records, rng=rng.bit_generator.state,
                          caches=[{k.hex(): v for k, v in stage_cache.items()} for stage_cache in caches],
@@ -134,6 +138,7 @@ class Checkpoint:
             atomic(self.path, dict(version=1, identity=self.identity, initial=self.initial,
                                    search=state, seconds=self.seconds(), changes=self.changes,
                                    session=self.session, tasks=tasks))
+            self.write_s += time.monotonic() - started
             print(f"Checkpoint saved at generation {gen} ({self.path.name})", flush=True)
         if pause:
             raise Pause()

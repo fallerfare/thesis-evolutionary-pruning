@@ -58,6 +58,8 @@ def parse_args(argv=None):
     ap.add_argument("--allow-code-mismatch", action="store_true",
                     help="Ray: accept workers whose git revision differs from the coordinator's")
     cp.arguments(ap)
+    from .reporting import arguments
+    arguments(ap)
     return ap.parse_args(argv)
 
 
@@ -173,7 +175,7 @@ def _main_ray(args, cfg, db, out: Path, arms, targets, seeds, prov) -> None:
     """
     from . import ray_backend as rb
 
-    settings = rb.ray_settings(cfg.runtime, address=args.address, num_workers=args.num_workers,
+    settings = rb.ray_settings(cfg.runtime, scheduler=args.scheduler, address=args.address, num_workers=args.num_workers,
                                require_same_code=(False if args.allow_code_mismatch else None))
     stage_list, blocks_meta = rb.coordinator_stages(cfg, db, args.n_fitness,
                                                     stage_mod.DEFAULT_SCHEDULE)
@@ -186,6 +188,8 @@ def _main_ray(args, cfg, db, out: Path, arms, targets, seeds, prov) -> None:
                                   model_id=args.model, dtype=args.dtype, settings=settings,
                                   fitness_batch=cp.settings(args, cfg)[1])
     try:
+        if args.calibration:
+            backend.load_calibration(args.calibration)
         fitness = backend.stage_fn(0)
         print(f"fitness dense round-off {fitness.dense_roundoff:.3e} (worker 0)")
 
@@ -280,6 +284,16 @@ def _run_grid(args, cfg, db, out: Path, arms, targets, seeds, prov, *, fitness, 
                 whole, tblock = problem.realised(res.best)
                 print(f"  whole {whole:.4f} target-block {tblock:.4f} fitness {res.best_fitness:.5f} "
                       f"evals {res.n_unique_evals}")
+                if searching and stage_fns is not None:
+                    from .reporting import report
+                    functions = ([backend.stage_fn(k) for k in range(backend.n_stages)]
+                                 if backend is not None else list(stage_fns))
+                    names = stage_meta.get("stage_names", ["screen", "mid", "finalist"])
+                    report(payload, names, functions, problem.entries(res.best),
+                           meta["parent_scores"], args.verify_finalist, backend)
+                if session:
+                    payload["timings"]["checkpoint_s"] = session.write_s
+                    payload["timings"]["verification_s"] = payload["verification_s"]
                 if args.test_finalists:
                     payload["test"] = test_eval(problem.entries(res.best))
                     payload["test_kl"] = payload["test"]["kl"]
