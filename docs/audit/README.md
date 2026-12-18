@@ -90,3 +90,19 @@ Supersession chain is about status columns only — each file's findings stand i
 Probe scripts and their JSON/text outputs live here unchanged. Scripts were written to be run from the
 repository root (`PYTHONPATH=src .venv/Scripts/python.exe docs/audit/probes/<script>.py`); the paths
 inside them were repointed to the new document locations, their `out/` paths were not touched.
+
+### Preserved run artefacts for the rejected cross-type mutation
+
+The GPU runs behind `methodology/p_cross_ab200_results_2026-12-18.md` are stored here because
+`outputs/` is gitignored and the 200-generation A/B is the evidence for a negative result. They are
+byte-identical copies of the files the runner wrote.
+
+| File | What it is |
+|---|---|
+| `out/p_cross_ab200_2026-12-18.json` | The two-arm 200-generation A/B: full per-generation records, histories, cross-type stats, provenance. `matched_0.30` 0.365472 vs `original_0.30` 0.347997. |
+| `out/p_cross_ab200_matching_2026-12-18.json` | F7/B08 matching plan for both arms: anchor, residuals, the 8-move equaliser applied to the matched arm. |
+| `out/p_cross_ab200_matching_kl_2026-12-18.json` | The matched-cost re-measurement of the adjusted matched allocation on the 64K finalist (0.356045). |
+| `out/p_cross_smoke5_2026-12-18.json` | The five-generation smoke that reproduced the pilot bit-identically before the A/B was launched. |
+
+To reproduce the run: `git checkout crosstype` (the branch carrying the matched implementation),
+then `python -m evohybrid.p_cross_selection --arms matched_0.30,original_0.30 --generations 200`.
