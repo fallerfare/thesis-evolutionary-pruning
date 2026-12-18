@@ -630,3 +630,5 @@ backend tests and 9 Ray tests. The following still need validation on the machin
 - An interrupted search restarts its cell. The `staged_run` partial JSON records progress.
   Neither runner restores RNG and cache state from it.
 - The coordinator and its connection to the head node are a single point of failure.
+
+See [scheduling, calibration and finalist verification](OPTIMIZATION.md) for Trial and Grid options.

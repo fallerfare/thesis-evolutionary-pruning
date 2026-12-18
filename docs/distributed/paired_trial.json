@@ -1,0 +1,1632 @@
+{
+  "inputs": {
+    "build_hash": "1c7c0d0286c34520545547424a8e2021530c3653b712e37e8a6cfa499b0676b3",
+    "search_hash": "6e24924fffb443831a70c1dbd3c6fd0cb3756091a69185334e823d7838f9efc5",
+    "eval_hash": "6c0d33a97cc8a0b66ba9720e9a56cd17a541d12fc9acd4fc9dd52ef582debfad",
+    "target": 0.2,
+    "seed": 0,
+    "init_chromosome_key": "030003000c00020006000000080005000400030005000400060006000600070007000200050000000c00040007000000040007000800000007000100050004000000060001000200070000000a000400080003000a0002000700000002000000020202010100020101020201010201010202010002010100010101000202020200020201020002020201010101000100",
+    "schedule_tokens": [
+      8192,
+      32768,
+      65536
+    ],
+    "survivors": [
+      4,
+      1
+    ],
+    "chunk_tokens": 1024,
+    "calibration_checksums": {
+      "cov": "49fdd5f7f297fb5f",
+      "fitness": "1eecd30392c46509",
+      "test": "e507cb947ac61aa3"
+    },
+    "generations": 1,
+    "lambda": 16,
+    "versions": {
+      "python": "3.11.9",
+      "torch": "2.15.0+cu132",
+      "transformers": "5.27.1",
+      "numpy": "2.4.6",
+      "safetensors": "0.8.0"
+    },
+    "checkpoint_settings": [
+      {
+        "after_generation": 0,
+        "options": {
+          "batch": 4,
+          "every": 10
+        }
+      }
+    ],
+    "hardware": [
+      "NVIDIA GeForce RTX 4060 Ti",
+      "NVIDIA GeForce RTX 5050 Laptop GPU"
+    ]
+  },
+  "runs": {
+    "A": {
+      "policy": "legacy",
+      "verify": true,
+      "times": {
+        "search_s": 130.3374040880003,
+        "n_eval_times": 23,
+        "eval_median_s": 0.779340470002353,
+        "per_stage": {
+          "screen": 20,
+          "mid": 4,
+          "finalist": 2
+        },
+        "initialization_s": 8.682866869999998,
+        "verification_s": 44.10771735199978,
+        "checkpoint_s": 0.08034812899995813,
+        "reporting_and_test_s": 0.7543491390006238,
+        "session_total_s": 183.91143381799975
+      },
+      "generation_mean_s": 83.99464624999973,
+      "generation_median_s": 83.99464624999973,
+      "batches": [
+        {
+          "stage": 0,
+          "makespan_s": 8.585413455963135,
+          "estimated_s": null,
+          "phase": "search"
+        },
+        {
+          "stage": 2,
+          "makespan_s": 45.40084934234619,
+          "estimated_s": null,
+          "phase": "search"
+        },
+        {
+          "stage": 0,
+          "makespan_s": 0.8427345752716064,
+          "estimated_s": null,
+          "phase": "search"
+        },
+        {
+          "stage": 0,
+          "makespan_s": 10.969737529754639,
+          "estimated_s": null,
+          "phase": "search"
+        },
+        {
+          "stage": 1,
+          "makespan_s": 28.956422328948975,
+          "estimated_s": null,
+          "phase": "search"
+        },
+        {
+          "stage": 2,
+          "makespan_s": 44.02814173698425,
+          "estimated_s": null,
+          "phase": "search"
+        },
+        {
+          "stage": 0,
+          "makespan_s": 0.8246128559112549,
+          "estimated_s": null,
+          "phase": "verification"
+        },
+        {
+          "stage": 1,
+          "makespan_s": 23.85174822807312,
+          "estimated_s": null,
+          "phase": "verification"
+        },
+        {
+          "stage": 2,
+          "makespan_s": 19.430206775665283,
+          "estimated_s": null,
+          "phase": "verification"
+        }
+      ],
+      "workers": {
+        "NVIDIA GeForce RTX 4060 Ti": {
+          "completed": 22,
+          "busy_s": 62.32934782299344,
+          "utilization_within_batches": 0.34080263113373294,
+          "stage_means_s": {
+            "0": 0.7862684620554824,
+            "1": 9.616549371665315,
+            "2": 19.326867390998814
+          },
+          "finalists": [
+            [
+              "b9.s2.t0",
+              "verification",
+              1.2057242868468165
+            ]
+          ]
+        },
+        "NVIDIA GeForce RTX 5050 Laptop GPU": {
+          "completed": 7,
+          "busy_s": 157.05770832500048,
+          "utilization_within_batches": 0.8587556601586774,
+          "stage_means_s": {
+            "0": 6.282160085333241,
+            "2": 44.68016012000021,
+            "1": 24.425453914500167
+          },
+          "finalists": [
+            [
+              "b2.s2.t0",
+              "search",
+              1.4866042537614703
+            ],
+            [
+              "b6.s2.t0",
+              "search",
+              1.2005732972174883
+            ]
+          ]
+        }
+      },
+      "peak_gib": 4.408381462097168,
+      "calls": 29,
+      "history": [
+        1.4866042537614703,
+        1.2005732972174883
+      ],
+      "fitness": {
+        "screen": {
+          "search": 1.2521108463406563,
+          "verification": 1.2521108463406563,
+          "source": "evaluated",
+          "absolute_delta": 0.0
+        },
+        "mid": {
+          "search": 1.1953050140291452,
+          "verification": 1.1953050140291452,
+          "source": "evaluated",
+          "absolute_delta": 0.0
+        },
+        "finalist": {
+          "search": 1.2005732972174883,
+          "verification": 1.2057242868468165,
+          "source": "evaluated",
+          "absolute_delta": 0.005150989629328251
+        }
+      },
+      "allocation": [
+        [
+          "L00.attention",
+          "svd",
+          3
+        ],
+        [
+          "L00.mlp",
+          "svd",
+          2
+        ],
+        [
+          "L01.attention",
+          "svd",
+          12
+        ],
+        [
+          "L01.mlp",
+          "prune",
+          2
+        ],
+        [
+          "L02.attention",
+          "prune",
+          6
+        ],
+        [
+          "L02.mlp",
+          "dense",
+          0
+        ],
+        [
+          "L03.attention",
+          "svd",
+          8
+        ],
+        [
+          "L03.mlp",
+          "prune",
+          5
+        ],
+        [
+          "L04.attention",
+          "prune",
+          4
+        ],
+        [
+          "L04.mlp",
+          "svd",
+          3
+        ],
+        [
+          "L05.attention",
+          "svd",
+          5
+        ],
+        [
+          "L05.mlp",
+          "prune",
+          4
+        ],
+        [
+          "L06.attention",
+          "prune",
+          6
+        ],
+        [
+          "L06.mlp",
+          "svd",
+          5
+        ],
+        [
+          "L07.attention",
+          "prune",
+          6
+        ],
+        [
+          "L07.mlp",
+          "prune",
+          7
+        ],
+        [
+          "L08.attention",
+          "svd",
+          7
+        ],
+        [
+          "L08.mlp",
+          "svd",
+          2
+        ],
+        [
+          "L09.attention",
+          "prune",
+          5
+        ],
+        [
+          "L09.mlp",
+          "prune",
+          1
+        ],
+        [
+          "L10.attention",
+          "svd",
+          12
+        ],
+        [
+          "L10.mlp",
+          "prune",
+          3
+        ],
+        [
+          "L11.attention",
+          "prune",
+          7
+        ],
+        [
+          "L11.mlp",
+          "dense",
+          0
+        ],
+        [
+          "L12.attention",
+          "prune",
+          4
+        ],
+        [
+          "L12.mlp",
+          "prune",
+          7
+        ],
+        [
+          "L13.attention",
+          "prune",
+          8
+        ],
+        [
+          "L13.mlp",
+          "dense",
+          0
+        ],
+        [
+          "L14.attention",
+          "svd",
+          7
+        ],
+        [
+          "L14.mlp",
+          "svd",
+          1
+        ],
+        [
+          "L15.attention",
+          "svd",
+          5
+        ],
+        [
+          "L15.mlp",
+          "svd",
+          5
+        ],
+        [
+          "L16.attention",
+          "dense",
+          0
+        ],
+        [
+          "L16.mlp",
+          "svd",
+          6
+        ],
+        [
+          "L17.attention",
+          "svd",
+          1
+        ],
+        [
+          "L17.mlp",
+          "prune",
+          2
+        ],
+        [
+          "L18.attention",
+          "svd",
+          7
+        ],
+        [
+          "L18.mlp",
+          "dense",
+          0
+        ],
+        [
+          "L19.attention",
+          "svd",
+          10
+        ],
+        [
+          "L19.mlp",
+          "svd",
+          4
+        ],
+        [
+          "L20.attention",
+          "svd",
+          8
+        ],
+        [
+          "L20.mlp",
+          "prune",
+          3
+        ],
+        [
+          "L21.attention",
+          "prune",
+          10
+        ],
+        [
+          "L21.mlp",
+          "prune",
+          2
+        ],
+        [
+          "L22.attention",
+          "prune",
+          7
+        ],
+        [
+          "L22.mlp",
+          "dense",
+          0
+        ],
+        [
+          "L23.attention",
+          "prune",
+          2
+        ],
+        [
+          "L23.mlp",
+          "prune",
+          1
+        ]
+      ],
+      "whole_macs": 392887040,
+      "decisions": [
+        {
+          "accepted": true,
+          "kept": [
+            [
+              4,
+              5,
+              1,
+              8
+            ],
+            [
+              4
+            ],
+            [
+              4
+            ]
+          ]
+        }
+      ],
+      "same_allocation_as_A": true,
+      "same_decisions_as_A": true,
+      "speedup_vs_A": 1.0
+    },
+    "B": {
+      "policy": "legacy",
+      "verify": false,
+      "times": {
+        "search_s": 144.93678859200008,
+        "n_eval_times": 23,
+        "eval_median_s": 0.8009666510006355,
+        "per_stage": {
+          "screen": 20,
+          "mid": 4,
+          "finalist": 2
+        },
+        "initialization_s": 17.014484439000626,
+        "verification_s": 0,
+        "checkpoint_s": 0.049187100999915856,
+        "reporting_and_test_s": 0.14566006699988066,
+        "session_total_s": 162.11438632299996
+      },
+      "generation_mean_s": 101.27543627599971,
+      "generation_median_s": 101.27543627599971,
+      "batches": [
+        {
+          "stage": 0,
+          "makespan_s": 16.960615634918213,
+          "estimated_s": null,
+          "phase": "search"
+        },
+        {
+          "stage": 2,
+          "makespan_s": 42.720457315444946,
+          "estimated_s": null,
+          "phase": "search"
+        },
+        {
+          "stage": 0,
+          "makespan_s": 0.8751394748687744,
+          "estimated_s": null,
+          "phase": "search"
+        },
+        {
+          "stage": 0,
+          "makespan_s": 12.51162338256836,
+          "estimated_s": null,
+          "phase": "search"
+        },
+        {
+          "stage": 1,
+          "makespan_s": 28.725934982299805,
+          "estimated_s": null,
+          "phase": "search"
+        },
+        {
+          "stage": 2,
+          "makespan_s": 60.00624656677246,
+          "estimated_s": null,
+          "phase": "search"
+        }
+      ],
+      "workers": {
+        "NVIDIA GeForce RTX 4060 Ti": {
+          "completed": 21,
+          "busy_s": 42.980822727993655,
+          "utilization_within_batches": 0.2656416447298237,
+          "stage_means_s": {
+            "0": 0.7976840916665727,
+            "1": 9.540836359331783
+          },
+          "finalists": []
+        },
+        "NVIDIA GeForce RTX 5050 Laptop GPU": {
+          "completed": 5,
+          "busy_s": 154.79741639799977,
+          "utilization_within_batches": 0.9567206414852999,
+          "stage_means_s": {
+            "0": 14.728498544000104,
+            "2": 51.331885499500004,
+            "1": 22.676648310999553
+          },
+          "finalists": [
+            [
+              "b11.s2.t0",
+              "search",
+              1.4866042537614703
+            ],
+            [
+              "b15.s2.t0",
+              "search",
+              1.2005732972174883
+            ]
+          ]
+        }
+      },
+      "peak_gib": 4.408381462097168,
+      "calls": 26,
+      "history": [
+        1.4866042537614703,
+        1.2005732972174883
+      ],
+      "fitness": {
+        "screen": {
+          "search": 1.2521108463406563,
+          "verification": null,
+          "source": "cached",
+          "absolute_delta": null
+        },
+        "mid": {
+          "search": 1.1953050140291452,
+          "verification": null,
+          "source": "cached",
+          "absolute_delta": null
+        },
+        "finalist": {
+          "search": 1.2005732972174883,
+          "verification": null,
+          "source": "cached",
+          "absolute_delta": null
+        }
+      },
+      "allocation": [
+        [
+          "L00.attention",
+          "svd",
+          3
+        ],
+        [
+          "L00.mlp",
+          "svd",
+          2
+        ],
+        [
+          "L01.attention",
+          "svd",
+          12
+        ],
+        [
+          "L01.mlp",
+          "prune",
+          2
+        ],
+        [
+          "L02.attention",
+          "prune",
+          6
+        ],
+        [
+          "L02.mlp",
+          "dense",
+          0
+        ],
+        [
+          "L03.attention",
+          "svd",
+          8
+        ],
+        [
+          "L03.mlp",
+          "prune",
+          5
+        ],
+        [
+          "L04.attention",
+          "prune",
+          4
+        ],
+        [
+          "L04.mlp",
+          "svd",
+          3
+        ],
+        [
+          "L05.attention",
+          "svd",
+          5
+        ],
+        [
+          "L05.mlp",
+          "prune",
+          4
+        ],
+        [
+          "L06.attention",
+          "prune",
+          6
+        ],
+        [
+          "L06.mlp",
+          "svd",
+          5
+        ],
+        [
+          "L07.attention",
+          "prune",
+          6
+        ],
+        [
+          "L07.mlp",
+          "prune",
+          7
+        ],
+        [
+          "L08.attention",
+          "svd",
+          7
+        ],
+        [
+          "L08.mlp",
+          "svd",
+          2
+        ],
+        [
+          "L09.attention",
+          "prune",
+          5
+        ],
+        [
+          "L09.mlp",
+          "prune",
+          1
+        ],
+        [
+          "L10.attention",
+          "svd",
+          12
+        ],
+        [
+          "L10.mlp",
+          "prune",
+          3
+        ],
+        [
+          "L11.attention",
+          "prune",
+          7
+        ],
+        [
+          "L11.mlp",
+          "dense",
+          0
+        ],
+        [
+          "L12.attention",
+          "prune",
+          4
+        ],
+        [
+          "L12.mlp",
+          "prune",
+          7
+        ],
+        [
+          "L13.attention",
+          "prune",
+          8
+        ],
+        [
+          "L13.mlp",
+          "dense",
+          0
+        ],
+        [
+          "L14.attention",
+          "svd",
+          7
+        ],
+        [
+          "L14.mlp",
+          "svd",
+          1
+        ],
+        [
+          "L15.attention",
+          "svd",
+          5
+        ],
+        [
+          "L15.mlp",
+          "svd",
+          5
+        ],
+        [
+          "L16.attention",
+          "dense",
+          0
+        ],
+        [
+          "L16.mlp",
+          "svd",
+          6
+        ],
+        [
+          "L17.attention",
+          "svd",
+          1
+        ],
+        [
+          "L17.mlp",
+          "prune",
+          2
+        ],
+        [
+          "L18.attention",
+          "svd",
+          7
+        ],
+        [
+          "L18.mlp",
+          "dense",
+          0
+        ],
+        [
+          "L19.attention",
+          "svd",
+          10
+        ],
+        [
+          "L19.mlp",
+          "svd",
+          4
+        ],
+        [
+          "L20.attention",
+          "svd",
+          8
+        ],
+        [
+          "L20.mlp",
+          "prune",
+          3
+        ],
+        [
+          "L21.attention",
+          "prune",
+          10
+        ],
+        [
+          "L21.mlp",
+          "prune",
+          2
+        ],
+        [
+          "L22.attention",
+          "prune",
+          7
+        ],
+        [
+          "L22.mlp",
+          "dense",
+          0
+        ],
+        [
+          "L23.attention",
+          "prune",
+          2
+        ],
+        [
+          "L23.mlp",
+          "prune",
+          1
+        ]
+      ],
+      "whole_macs": 392887040,
+      "decisions": [
+        {
+          "accepted": true,
+          "kept": [
+            [
+              4,
+              5,
+              1,
+              8
+            ],
+            [
+              4
+            ],
+            [
+              4
+            ]
+          ]
+        }
+      ],
+      "same_allocation_as_A": true,
+      "same_decisions_as_A": true,
+      "speedup_vs_A": 1.1344547389617285
+    },
+    "C": {
+      "policy": "adaptive",
+      "verify": true,
+      "times": {
+        "search_s": 96.52154391699969,
+        "n_eval_times": 23,
+        "eval_median_s": 0.782581489002041,
+        "per_stage": {
+          "screen": 20,
+          "mid": 4,
+          "finalist": 2
+        },
+        "initialization_s": 41.40602776899959,
+        "verification_s": 30.250563650000004,
+        "checkpoint_s": 0.5449388249999174,
+        "reporting_and_test_s": 0.054641800000354124,
+        "session_total_s": 168.2502325079995
+      },
+      "generation_mean_s": 76.00298145000033,
+      "generation_median_s": 76.00298145000033,
+      "batches": [
+        {
+          "stage": 0,
+          "makespan_s": 41.312742471694946,
+          "estimated_s": null,
+          "phase": "search"
+        },
+        {
+          "stage": 2,
+          "makespan_s": 19.132953882217407,
+          "estimated_s": null,
+          "phase": "search"
+        },
+        {
+          "stage": 0,
+          "makespan_s": 0.8230373859405518,
+          "estimated_s": 0.9019853389982018,
+          "phase": "search"
+        },
+        {
+          "stage": 0,
+          "makespan_s": 17.67178750038147,
+          "estimated_s": 13.859930139980861,
+          "phase": "search"
+        },
+        {
+          "stage": 1,
+          "makespan_s": 38.80679178237915,
+          "estimated_s": null,
+          "phase": "search"
+        },
+        {
+          "stage": 2,
+          "makespan_s": 19.492656469345093,
+          "estimated_s": 19.105213425998954,
+          "phase": "search"
+        },
+        {
+          "stage": 0,
+          "makespan_s": 0.7861766815185547,
+          "estimated_s": 0.7846477671728183,
+          "phase": "verification"
+        },
+        {
+          "stage": 1,
+          "makespan_s": 9.812452793121338,
+          "estimated_s": 9.644940859561757,
+          "phase": "verification"
+        },
+        {
+          "stage": 2,
+          "makespan_s": 19.65137481689453,
+          "estimated_s": 19.463365501000226,
+          "phase": "verification"
+        }
+      ],
+      "workers": {
+        "NVIDIA GeForce RTX 4060 Ti": {
+          "completed": 27,
+          "busy_s": 121.56230489999507,
+          "utilization_within_batches": 0.7257885481380117,
+          "stage_means_s": {
+            "0": 0.7877899730000967,
+            "2": 19.391056602665532,
+            "1": 9.684225120999326
+          },
+          "finalists": [
+            [
+              "b17.s2.t0",
+              "search",
+              1.4898230833932757
+            ],
+            [
+              "b21.s2.t0",
+              "search",
+              1.2057242868468165
+            ],
+            [
+              "b24.s2.t0",
+              "verification",
+              1.2057242868468165
+            ]
+          ]
+        },
+        "NVIDIA GeForce RTX 5050 Laptop GPU": {
+          "completed": 2,
+          "busy_s": 57.92827259200021,
+          "utilization_within_batches": 0.34586113594406287,
+          "stage_means_s": {
+            "0": 28.964136296000106
+          },
+          "finalists": []
+        }
+      },
+      "peak_gib": 4.408381462097168,
+      "calls": 29,
+      "history": [
+        1.4898230833932757,
+        1.2057242868468165
+      ],
+      "fitness": {
+        "screen": {
+          "search": 1.2521108463406563,
+          "verification": 1.2521108463406563,
+          "source": "evaluated",
+          "absolute_delta": 0.0
+        },
+        "mid": {
+          "search": 1.1925228536128998,
+          "verification": 1.1925228536128998,
+          "source": "evaluated",
+          "absolute_delta": 0.0
+        },
+        "finalist": {
+          "search": 1.2057242868468165,
+          "verification": 1.2057242868468165,
+          "source": "evaluated",
+          "absolute_delta": 0.0
+        }
+      },
+      "allocation": [
+        [
+          "L00.attention",
+          "svd",
+          3
+        ],
+        [
+          "L00.mlp",
+          "svd",
+          2
+        ],
+        [
+          "L01.attention",
+          "svd",
+          12
+        ],
+        [
+          "L01.mlp",
+          "prune",
+          2
+        ],
+        [
+          "L02.attention",
+          "prune",
+          6
+        ],
+        [
+          "L02.mlp",
+          "dense",
+          0
+        ],
+        [
+          "L03.attention",
+          "svd",
+          8
+        ],
+        [
+          "L03.mlp",
+          "prune",
+          5
+        ],
+        [
+          "L04.attention",
+          "prune",
+          4
+        ],
+        [
+          "L04.mlp",
+          "svd",
+          3
+        ],
+        [
+          "L05.attention",
+          "svd",
+          5
+        ],
+        [
+          "L05.mlp",
+          "prune",
+          4
+        ],
+        [
+          "L06.attention",
+          "prune",
+          6
+        ],
+        [
+          "L06.mlp",
+          "svd",
+          5
+        ],
+        [
+          "L07.attention",
+          "prune",
+          6
+        ],
+        [
+          "L07.mlp",
+          "prune",
+          7
+        ],
+        [
+          "L08.attention",
+          "svd",
+          7
+        ],
+        [
+          "L08.mlp",
+          "svd",
+          2
+        ],
+        [
+          "L09.attention",
+          "prune",
+          5
+        ],
+        [
+          "L09.mlp",
+          "prune",
+          1
+        ],
+        [
+          "L10.attention",
+          "svd",
+          12
+        ],
+        [
+          "L10.mlp",
+          "prune",
+          3
+        ],
+        [
+          "L11.attention",
+          "prune",
+          7
+        ],
+        [
+          "L11.mlp",
+          "dense",
+          0
+        ],
+        [
+          "L12.attention",
+          "prune",
+          4
+        ],
+        [
+          "L12.mlp",
+          "prune",
+          7
+        ],
+        [
+          "L13.attention",
+          "prune",
+          8
+        ],
+        [
+          "L13.mlp",
+          "dense",
+          0
+        ],
+        [
+          "L14.attention",
+          "svd",
+          7
+        ],
+        [
+          "L14.mlp",
+          "svd",
+          1
+        ],
+        [
+          "L15.attention",
+          "svd",
+          5
+        ],
+        [
+          "L15.mlp",
+          "svd",
+          5
+        ],
+        [
+          "L16.attention",
+          "dense",
+          0
+        ],
+        [
+          "L16.mlp",
+          "svd",
+          6
+        ],
+        [
+          "L17.attention",
+          "svd",
+          1
+        ],
+        [
+          "L17.mlp",
+          "prune",
+          2
+        ],
+        [
+          "L18.attention",
+          "svd",
+          7
+        ],
+        [
+          "L18.mlp",
+          "dense",
+          0
+        ],
+        [
+          "L19.attention",
+          "svd",
+          10
+        ],
+        [
+          "L19.mlp",
+          "svd",
+          4
+        ],
+        [
+          "L20.attention",
+          "svd",
+          8
+        ],
+        [
+          "L20.mlp",
+          "prune",
+          3
+        ],
+        [
+          "L21.attention",
+          "prune",
+          10
+        ],
+        [
+          "L21.mlp",
+          "prune",
+          2
+        ],
+        [
+          "L22.attention",
+          "prune",
+          7
+        ],
+        [
+          "L22.mlp",
+          "dense",
+          0
+        ],
+        [
+          "L23.attention",
+          "prune",
+          2
+        ],
+        [
+          "L23.mlp",
+          "prune",
+          1
+        ]
+      ],
+      "whole_macs": 392887040,
+      "decisions": [
+        {
+          "accepted": true,
+          "kept": [
+            [
+              4,
+              5,
+              1,
+              8
+            ],
+            [
+              4
+            ],
+            [
+              4
+            ]
+          ]
+        }
+      ],
+      "same_allocation_as_A": true,
+      "same_decisions_as_A": true,
+      "speedup_vs_A": 1.0930827914859234
+    },
+    "D": {
+      "policy": "adaptive",
+      "verify": false,
+      "times": {
+        "search_s": 77.44147460099975,
+        "n_eval_times": 23,
+        "eval_median_s": 0.8020616400026483,
+        "per_stage": {
+          "screen": 20,
+          "mid": 4,
+          "finalist": 2
+        },
+        "initialization_s": 17.280247001000134,
+        "verification_s": 0,
+        "checkpoint_s": 0.05848216699905606,
+        "reporting_and_test_s": 0.05074238199995307,
+        "session_total_s": 94.78733955500047
+      },
+      "generation_mean_s": 57.73063324099985,
+      "generation_median_s": 57.73063324099985,
+      "batches": [
+        {
+          "stage": 0,
+          "makespan_s": 17.218663930892944,
+          "estimated_s": null,
+          "phase": "search"
+        },
+        {
+          "stage": 2,
+          "makespan_s": 18.86924982070923,
+          "estimated_s": null,
+          "phase": "search"
+        },
+        {
+          "stage": 0,
+          "makespan_s": 0.7707250118255615,
+          "estimated_s": 0.8450192879972747,
+          "phase": "search"
+        },
+        {
+          "stage": 0,
+          "makespan_s": 8.987640380859375,
+          "estimated_s": 13.195042155959527,
+          "phase": "search"
+        },
+        {
+          "stage": 1,
+          "makespan_s": 29.292210578918457,
+          "estimated_s": null,
+          "phase": "search"
+        },
+        {
+          "stage": 2,
+          "makespan_s": 19.438611030578613,
+          "estimated_s": 18.861593377001554,
+          "phase": "search"
+        }
+      ],
+      "workers": {
+        "NVIDIA GeForce RTX 4060 Ti": {
+          "completed": 19,
+          "busy_s": 78.32640031799019,
+          "utilization_within_batches": 0.8281751046894533,
+          "stage_means_s": {
+            "0": 0.7847214532136734,
+            "2": 19.115416401000402,
+            "1": 9.703155723665986
+          },
+          "finalists": [
+            [
+              "b26.s2.t0",
+              "search",
+              1.4898230833932757
+            ],
+            [
+              "b30.s2.t0",
+              "search",
+              1.2057242868468165
+            ]
+          ]
+        },
+        "NVIDIA GeForce RTX 5050 Laptop GPU": {
+          "completed": 7,
+          "busy_s": 47.59910329899867,
+          "utilization_within_batches": 0.5032835952850263,
+          "stage_means_s": {
+            "0": 4.188192273166351,
+            "1": 22.469949660000566
+          },
+          "finalists": []
+        }
+      },
+      "peak_gib": 4.408381462097168,
+      "calls": 26,
+      "history": [
+        1.4898230833932757,
+        1.2057242868468165
+      ],
+      "fitness": {
+        "screen": {
+          "search": 1.2521108463406563,
+          "verification": null,
+          "source": "cached",
+          "absolute_delta": null
+        },
+        "mid": {
+          "search": 1.1925228536128998,
+          "verification": null,
+          "source": "cached",
+          "absolute_delta": null
+        },
+        "finalist": {
+          "search": 1.2057242868468165,
+          "verification": null,
+          "source": "cached",
+          "absolute_delta": null
+        }
+      },
+      "allocation": [
+        [
+          "L00.attention",
+          "svd",
+          3
+        ],
+        [
+          "L00.mlp",
+          "svd",
+          2
+        ],
+        [
+          "L01.attention",
+          "svd",
+          12
+        ],
+        [
+          "L01.mlp",
+          "prune",
+          2
+        ],
+        [
+          "L02.attention",
+          "prune",
+          6
+        ],
+        [
+          "L02.mlp",
+          "dense",
+          0
+        ],
+        [
+          "L03.attention",
+          "svd",
+          8
+        ],
+        [
+          "L03.mlp",
+          "prune",
+          5
+        ],
+        [
+          "L04.attention",
+          "prune",
+          4
+        ],
+        [
+          "L04.mlp",
+          "svd",
+          3
+        ],
+        [
+          "L05.attention",
+          "svd",
+          5
+        ],
+        [
+          "L05.mlp",
+          "prune",
+          4
+        ],
+        [
+          "L06.attention",
+          "prune",
+          6
+        ],
+        [
+          "L06.mlp",
+          "svd",
+          5
+        ],
+        [
+          "L07.attention",
+          "prune",
+          6
+        ],
+        [
+          "L07.mlp",
+          "prune",
+          7
+        ],
+        [
+          "L08.attention",
+          "svd",
+          7
+        ],
+        [
+          "L08.mlp",
+          "svd",
+          2
+        ],
+        [
+          "L09.attention",
+          "prune",
+          5
+        ],
+        [
+          "L09.mlp",
+          "prune",
+          1
+        ],
+        [
+          "L10.attention",
+          "svd",
+          12
+        ],
+        [
+          "L10.mlp",
+          "prune",
+          3
+        ],
+        [
+          "L11.attention",
+          "prune",
+          7
+        ],
+        [
+          "L11.mlp",
+          "dense",
+          0
+        ],
+        [
+          "L12.attention",
+          "prune",
+          4
+        ],
+        [
+          "L12.mlp",
+          "prune",
+          7
+        ],
+        [
+          "L13.attention",
+          "prune",
+          8
+        ],
+        [
+          "L13.mlp",
+          "dense",
+          0
+        ],
+        [
+          "L14.attention",
+          "svd",
+          7
+        ],
+        [
+          "L14.mlp",
+          "svd",
+          1
+        ],
+        [
+          "L15.attention",
+          "svd",
+          5
+        ],
+        [
+          "L15.mlp",
+          "svd",
+          5
+        ],
+        [
+          "L16.attention",
+          "dense",
+          0
+        ],
+        [
+          "L16.mlp",
+          "svd",
+          6
+        ],
+        [
+          "L17.attention",
+          "svd",
+          1
+        ],
+        [
+          "L17.mlp",
+          "prune",
+          2
+        ],
+        [
+          "L18.attention",
+          "svd",
+          7
+        ],
+        [
+          "L18.mlp",
+          "dense",
+          0
+        ],
+        [
+          "L19.attention",
+          "svd",
+          10
+        ],
+        [
+          "L19.mlp",
+          "svd",
+          4
+        ],
+        [
+          "L20.attention",
+          "svd",
+          8
+        ],
+        [
+          "L20.mlp",
+          "prune",
+          3
+        ],
+        [
+          "L21.attention",
+          "prune",
+          10
+        ],
+        [
+          "L21.mlp",
+          "prune",
+          2
+        ],
+        [
+          "L22.attention",
+          "prune",
+          7
+        ],
+        [
+          "L22.mlp",
+          "dense",
+          0
+        ],
+        [
+          "L23.attention",
+          "prune",
+          2
+        ],
+        [
+          "L23.mlp",
+          "prune",
+          1
+        ]
+      ],
+      "whole_macs": 392887040,
+      "decisions": [
+        {
+          "accepted": true,
+          "kept": [
+            [
+              4,
+              5,
+              1,
+              8
+            ],
+            [
+              4
+            ],
+            [
+              4
+            ]
+          ]
+        }
+      ],
+      "same_allocation_as_A": true,
+      "same_decisions_as_A": true,
+      "speedup_vs_A": 1.9402531464793873
+    }
+  }
+}
