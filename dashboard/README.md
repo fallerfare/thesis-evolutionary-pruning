@@ -95,6 +95,49 @@ label indicates the requested device. Stop other GPU work first and check
 available memory before starting model probes. The laptop needs the model
 and data cached locally for offline work.
 
+### GPU batch benchmark (probe 29)
+
+Choose **Experiments → Decision probes → GPU batch benchmark → Run** on
+an idle laptop GPU. Open the result in **Run history → View charts and analysis**.
+The dashboard supplies the diagnostic script and records its hash separately
+from the clean runtime revision. This also works with the checkpoint bundle.
+
+| Profile | Screen / mid / finalist windows per forward | Stream chunk (tokens) |
+| --- | --- | ---: |
+| Current | 4 / 2 / 2 | 1,024 |
+| Moderate | 6 / 3 / 3 | 1,536 |
+| High | 8 / 4 / 4 | 2,048 |
+
+The probe uses Qwen2.5-0.5B at 20% whole-model MAC reduction and seed 0.
+Current selects the candidates once. Every profile replays those same 16, 4
+and 1 candidate slots in order on the standard fitness splits, including any
+duplicates. The timer covers the fitness calls with CUDA synchronization.
+It excludes candidate selection, cache setup, one warm-up replay and Ray
+overhead. Each result includes three timed samples, median speedup relative
+to Current and the largest absolute per-candidate KL difference from the
+Current medians. This measures combined batch and chunk changes on one GPU.
+It does not estimate distributed generation time or held-out quality.
+
+PyTorch peak counters reset for each profile. Allocated and reserved peaks
+include cache setup and warm-up. The allocator is capped at 8 decimal GB
+or device capacity, whichever is smaller. These counters exclude memory
+outside the PyTorch allocator. A larger profile that runs out of memory is
+flagged and excluded from timing comparisons. The production limits stay unchanged.
+
+To collect a separate PC 1 report from a clean checkout containing the new
+dashboard and probe, activate its virtual environment, set `EVOHYBRID_DB`
+to the database directory, and run from that checkout on an idle GPU.
+
+```bash
+out=$(mktemp -d)
+PYTHONPATH="$PWD/src" HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1 python -u dashboard/probes.py 29_gpu_batches --out "$out"
+echo "$out/probe.json"
+```
+
+Open that JSON in the dashboard's analysis view to inspect PC 1 independently.
+
+### Probe outputs
+
 Each run gets its own WSL directory under `~/.cache/evohybrid/dashboard/p-…`.
 It contains a log, the working copy and, on success, `probe.json`. The wrapper
 records the original and executed script hashes, runtime commit and config

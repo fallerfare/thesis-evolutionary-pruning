@@ -33,6 +33,7 @@ const checks={
  network:['LAN & SSH','Check LAN addresses in Ubuntu. Confirm that this laptop can log in to remote nodes with the dedicated SSH key.'],
  environment:['Python, Ray & GPUs','Use Python 3.11.9 and Ray 2.61.0. Each node needs a CUDA GPU with BF16 support.'],
  revision:['Code revision','Every node needs a clean copy of the same commit. Check the runtime paths under Settings.'],
+ checkpointing:['Checkpoint support','Trial and Grid require src/evohybrid/checkpoints.py on every machine. Select the same updated runtime checkout in each machine’s Settings, then refresh.'],
  database:['Database manifest','Compare the manifest, block files and build configuration. Use Verify files for a full comparison.'],
  token:['Ray authentication','Use the same dedicated token on every node at ~/.ray/evohybrid.token, readable only by its owner.'],
  packages:['ML package versions','Align PyTorch, CUDA, Transformers, datasets and NumPy before the grid. See the guide for an isolated environment.'],
@@ -145,6 +146,7 @@ function nodeCard(h,i){
   return `<section class="panel nodecard"><div class="line"><h2>${icon(i===1?'laptop':'server')}${names[i]}</h2>${nodeStatus(i)}</div>
     <p>${role[i]} · ${i===1?'Local WSL':esc(h.user)+' via SSH'}</p>
     <dl>${items.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v||'—')}</dd></div>`).join('')}</dl>
+    ${f?.checkpointing===false?`<p class="error">Checkpoint support missing from <code>${esc(h.run)}</code>. Update the runtime path in Settings.</p>`:''}
     ${(f?.errors||[]).map(msg=>`<p class="error">${esc(msg)}</p>`).join('')}
     <div class="actions"><button class="secondary" data-do="settings" data-i="${i}">Settings</button>
     <button class="${f?.raylet?'danger':'primary'}" data-do="${f?.raylet?'stop':'start'}" data-i="${i}">${f?.raylet?'Stop Ray':i===0?'Start head':'Join worker'}</button></div></section>`;
@@ -207,13 +209,13 @@ async function review(action,node,previewOnly=false,selection=opts){
   const run=!!modes[action];
   const {command}=await api(action,{node,options:selection,preview:true});
   const title=run?modes[action]:action==='stop'?'Stop Ray on '+names[node]:node?'Join '+names[node]:'Start PC 1';
-  const outdated=['trial','grid'].includes(action)&&state?.facts.some(f=>f.checkpointing===false);
-  const blockers=run?Object.keys(checks).filter(k=>!state?.checks[k]&&(k!=='packages'||action==='grid')):[];
+  const blockers=run?Object.keys(checks).filter(k=>!state?.checks[k]&&(k!=='packages'||action==='grid')&&(k!=='checkpointing'||action!=='check')):[];
+  const missing=state?.facts.flatMap((f,i)=>f.checkpointing===false?[names[i]]:[])||[];
   const warning=action==='stop'?'This stops all Ray services for this user on this machine. Confirm other users have finished their work.':
     !run?'Only proceed on your trusted LAN after restricting inbound ports. Ray can execute code on participating machines.':
     action==='grid'?gridCount(selection)+' runs with held-out evaluation. Confirm the larger 8,192-token chunk fits every worker.':
     'Remote runs continue on PC 1 if you close the browser. Review the job in Run history.';
-  const needsCheck=run&&(!state||outdated||blockers.length>0);
+  const needsCheck=run&&(!state||blockers.length>0);
   const next=!state?'Inspect cluster':'View machines';
   pending={op:action,node,options:structuredClone(selection),confirm:hosts[node].ip};
   openDialog(title,`<p>${esc(names[node])} · ${esc(hosts[node].ip)}${run?' · '+hosts.length+' GPUs expected':''}</p>
@@ -221,7 +223,8 @@ async function review(action,node,previewOnly=false,selection=opts){
     <p class="hint">Use Bash on the selected machine. Manual commands save output separately from dashboard history.</p>
     ${previewOnly?'':`<div class="tip">${icon('info')}<span>${esc(warning)}</span></div>
     ${state&&!state.checks.packages&&run?'<p class="error">ML package versions differ or are unknown. Align them before comparing results.</p>':''}
-    ${needsCheck?`<p>${outdated?'Update the clean runtime checkout on every machine to a revision with checkpoint support.':!state?'Inspect the cluster before starting a distributed run.':'Resolve '+blockers.map(k=>checks[k][0]).join(', ')+'.'}</p>`:''}
+    ${needsCheck?`<p>${!state?'Inspect the cluster before starting a distributed run.':'Resolve '+blockers.map(k=>checks[k][0]).join(', ')+'.'}</p>`:''}
+    ${blockers.includes('checkpointing')&&missing.length?`<p class="error">Update the runtime checkout on ${esc(missing.join(', '))}. Open Machines → Settings to select the new path.</p>`:''}
     <div class="actions"><button class="secondary" data-do="close">Cancel</button>
       <button class="${action==='stop'?'danger':'primary'}" data-do="${needsCheck?(state?'machines':'inspect'):'confirm'}">${needsCheck?next:run?'Start '+action:title}</button></div>`}`);
 }
@@ -324,9 +327,11 @@ async function syncHistory(localOnly=false){
 }
 async function inspect(){
   state=await api('inspect');
+  state.checks.checkpointing=state.facts.every(f=>f.checkpointing===true);
   render();
   const count=Object.values(state.checks).filter(Boolean).length;
-  notice(count===7?'All preflight checks passed. Run a GPU compatibility check next.':`${count} of 7 checks passed. Open Machines for details.`,count===7?'good':'warn');
+  const total=Object.keys(checks).length;
+  notice(count===total?'All preflight checks passed. Run a GPU compatibility check next.':`${count} of ${total} checks passed. Open Machines for details.`,count===total?'good':'warn');
 }
 async function dispatch(action,el){
   const i=Number(el.dataset.i||0),id=el.dataset.id;

@@ -151,6 +151,20 @@ function probeFigures(key,d){
     return [figure('Local MAC sensitivity','Realized reduction (%)','Mean fitness KL (nats/token)',rows.map(r=>r.reduction_pp),{'Cell mean':rows.map(r=>r.kl_mean)},'scatter')];
   }
   switch(key.split('_')[0]){
+    case '29':{
+      const labels=d.profiles.map(p=>p.name);
+      const values=k=>d.profiles.map(p=>p[k]);
+      return [
+        figure('Median replay time','Profile','Seconds',labels,{'Full workload':values('median_s')}),
+        figure('Peak GPU memory','Profile','GB (decimal)',labels,{
+          'Allocated':values('peak_allocated_gb'),'Reserved':values('peak_reserved_gb')}),
+        figure('Time by stage','Profile','Median seconds',labels,Object.fromEntries(
+          ['Screen','Mid','Finalist'].map((name,k)=>[name,d.profiles.map(p=>p.stage_median_s?.[k])]))),
+        figure('Speedup over Current','Profile','Relative speed',labels,{'Speedup':values('speedup')}),
+        figure('Numerical agreement','Profile','Maximum absolute KL difference (nats/token)',labels,
+          {'Difference from Current':values('max_abs_kl_delta')})
+      ];
+    }
     case '15':return [
       figure('Ranking reliability','Fitness tokens (doubling)','Correlation or agreement',keys(d.budgets),
         Object.fromEntries([['Spearman','spearman_mean'],['Kendall','kendall_mean'],['Top-1 agreement','top1_agreement']].map(
@@ -261,6 +275,14 @@ function drawAnalysis(){
     if(kind==='grid')$('#inference').innerHTML=statsView(stats,report.target)+allocationMap(report.cells,report.target)+`<details class="raw"><summary>Run-level metrics and MAC reductions</summary>
       ${resultTable('grid',{rows:data.rows.filter(r=>r.target===report.target&&(!r.status||r.status==='done')&&r.test)})}</details>`;
     if(kind==='trial')$('#inference').innerHTML='<p class="hint">Search fitness is measured on the optimized split. This diagnostic skips test evaluation.</p>'+resultTable(kind,data);
+    if(kind==='probe'&&data.key==='29_gpu_batches'){
+      const d=data.data;
+      $('#inference').innerHTML=`<h3>${esc(d.gpu)}</h3>
+        <p class="hint">Single-GPU fitness replay without Ray. Each profile changes both batch size and streamed chunk size. Memory peaks include setup and warm-up.</p>
+        ${table(['Profile','Windows','Chunk tokens','Status','Median s','Speedup','Allocated GB','Reserved GB','Max |KL difference|'],
+          d.profiles.map(p=>[p.name,p.windows.join('/'),p.chunk_tokens,p.status,fmt(p.median_s),fmt(p.speedup),
+            fmt(p.peak_allocated_gb),fmt(p.peak_reserved_gb),fmt(p.max_abs_kl_delta)]))}`;
+    }
     const colors=['#6646dc','#13877d','#d77920','#556080','#ae4070','#328bc6'];
     const subtitle=kind==='probe'?(report.archived?'Archived diagnostic · ':'Diagnostic · ')+probeName(data.key):
       kind==='trial'?'Fitness split only · '+report.source:report.source;

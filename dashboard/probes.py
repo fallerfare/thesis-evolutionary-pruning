@@ -107,6 +107,15 @@ register(
     db=True,
 )
 register(
+    "29_gpu_batches",
+    "GPU batch benchmark",
+    "Compare Current (4/2/2), Moderate (6/3/3) and High (8/4/4) on the same 20% fitness workload. "
+    "One warm-up and three timed replays per profile on one GPU.",
+    "GPU",
+    db=True,
+    archive=False,
+)
+register(
     "20_cross_type_split",
     "Attention and MLP allocation",
     "Historical check of cross-type moves. Its local-error surrogate is retired.",
@@ -176,6 +185,9 @@ def run(key, out):
     command(key, out)
     runtime = Path.cwd()
     source = runtime / info["script"]
+    # The LAN runtime bundle contains the model code but predates this diagnostic.
+    if key == "29_gpu_batches":
+        source = ROOT / info["script"]
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     if subprocess.check_output(["git", "--no-optional-locks", "status", "--porcelain"]):
         raise ValueError("Choose a clean runtime checkout in Settings.")
@@ -199,6 +211,8 @@ def run(key, out):
         "config_sha256": digest(runtime / CONFIG),
         "python": sys.version.split()[0],
     }
+    if key == "29_gpu_batches":
+        record["script_origin"] = "dashboard"
     if info["db"]:
         from evohybrid.config import load_config
 

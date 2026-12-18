@@ -15,7 +15,7 @@ test("Run history shows safe actions and sends generation totals to PC 1", async
   const context = vm.createContext({
     document:{querySelector:s=>elements[s], querySelectorAll:()=>[], addEventListener(){}},
     window:{addEventListener(){}}, fetch:()=>new Promise(()=>{}),
-    clearTimeout, calls
+    clearTimeout, calls, structuredClone
   });
   const run = source => vm.runInContext(source,context);
   for(const file of ["lab","app"])run(fs.readFileSync(require.resolve("../dashboard/"+file+".js"),"utf8"));
@@ -39,4 +39,23 @@ test("Run history shows safe actions and sends generation totals to PC 1", async
   assert.deepEqual(JSON.parse(JSON.stringify(calls)),[
     {op:"resume",id:"1234567890-abcdef00",confirm:"10.10.33.198",options:{batch:2,every:5,generations:20}}
   ]);
+  run(`
+    render=()=>{};
+    let supported=false;
+    api=async op=>op==='inspect'?{
+      checks:{network:true,environment:true,revision:true,database:true,token:true,packages:true,membership:true},
+      facts:hosts.map(()=>({checkpointing:supported}))
+    }:{command:'python'};
+  `);
+  await run("inspect()");
+  assert.match(run("readiness()"), /7 of 8 passed/);
+  await run("review('trial',0)");
+  assert.match(elements["#dialogBody"].innerHTML,/PC 1, Laptop/);
+  assert.match(elements["#dialogBody"].innerHTML,/View machines/);
+  await run("review('check',0)");
+  assert.match(elements["#dialogBody"].innerHTML,/Start check/);
+  await run("supported=true;inspect()");
+  assert.match(run("readiness()"), /8 of 8 passed/);
+  await run("review('trial',0)");
+  assert.match(elements["#dialogBody"].innerHTML,/Start trial/);
 });
