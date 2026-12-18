@@ -282,3 +282,17 @@ its process group. Wait for it to exit before using **Stop Ray** on the
 workers, then the head. **Stop Ray** affects other Ray work on that machine.
 Remove any temporary firewall rule and
 [verify cleanup](../docs/distributed/LAN_QUICKSTART.md#6-shut-down-and-verify-cleanup).
+
+
+### Trial scheduling and verification
+
+Choose **GPU scheduling** in Trial. Legacy keeps longest-idle dispatch.
+Adaptive learns from a recent matching Check and ongoing tasks. It is
+experimental because GPU assignment can change KL. Keep Grid on legacy.
+Enable **Verify finalist on all stages** for independent measurements.
+Trial defaults to recorded search observations and always skips held-out
+evaluation. Open the completed Trial report for task counts, GPU timings,
+stage makespans and finalist assignments. Install the updated runtime on
+both machines before using these controls.
+
+See the [distributed options](../docs/distributed/OPTIMIZATION.md).

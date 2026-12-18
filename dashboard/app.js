@@ -25,7 +25,7 @@ const icon = name => `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="
 document.querySelectorAll('[data-icon]').forEach(el=>el.outerHTML=icon(el.dataset.icon));
 const page=$('#page'), modal=$('#modal'), dialog=$('#dialogBody');
 let hosts=[], state=null, jobs=null, mode='check', view='workspace', busy=false, timer, watching, pending;
-let opts={every:10,batch:4,chunk:1024,target:20,generations:1,seed:0,arms:['hybrid'],targets:[20]};
+let opts={scheduler:"legacy",verify:false,every:10,batch:4,chunk:1024,target:20,generations:1,seed:0,arms:['hybrid'],targets:[20]};
 const names=['PC 1','Laptop','PC 2'], role=['Head','Worker','Worker'];
 const modes={check:'Compatibility check',trial:'Hybrid trial',grid:'Thesis grid',probe:'Decision probe'};
 const arms={hybrid:'Hybrid',prune:'Prune only',svd:'SVD only',fixed_rule:'Fixed rule',uniform_prune:'Uniform pruning',uniform_svd:'Uniform SVD',random:'Random search'};
@@ -130,6 +130,11 @@ function configuration(){
     ${mode==='trial'?`<h3>Whole-model MAC reduction</h3>${segments('target',targets,opts.target,'MAC reduction')}
        <div class="two"><label class="field">Generations<input type="number" id="generations" min="1" max="200" value="${opts.generations}"></label><label class="field">Seed<select id="seed">${[0,1,2].map(n=>`<option ${opts.seed===n?'selected':''}>${n}</option>`).join('')}</select></label></div>`:''}
     ${mode==='grid'?`<h3>Whole-model MAC reduction</h3>${choices('targets',targets)}<h3>Methods</h3>${choices('arms',arms)}<p class="hint">Up to 200 generations · seeds 0, 1, 2. Static methods run once per budget.</p><a class="text planner" href="#experiments">Plan all six modes and seeds ${icon('arrow')}</a>`:''}
+    ${mode==='trial'?`<label class="field">GPU scheduling<select id="scheduler">
+      <option value="legacy">Legacy (longest idle)</option>
+      <option value="adaptive" ${opts.scheduler==='adaptive'?'selected':''}>Adaptive (measured speed)</option>
+    </select></label><label><input type="checkbox" id="verify" ${opts.verify?'checked':''}> Verify finalist on all stages</label>
+    <p class="hint">GPU assignment can affect KL and selection. Verification records a second score without replacing the search score.</p>`:''}
     ${mode==='trial'||mode==='grid'?checkpointFields(opts,''):''}
     <div class="tip">${icon('info')}<span>${mode==='grid'?'Grid runs use 8,192-token chunks. The previous WSL run hit its RAM limit at this size.':opts.chunk===1024?'1,024 tokens lowers streamed memory use. Check WSL memory before a longer run.':'Smaller chunks reduce streamed memory use. Stage 1 still caches 8,192 tokens.'}</span></div>
     ${active?`<button class="primary launch" data-do="detail" data-id="${esc(active.id)}">${icon('activity')}View running job</button>`:`<button class="primary launch" data-do="review">${icon('play')}Review ${mode==='grid'?'grid':mode}</button>`}
@@ -253,6 +258,22 @@ function resultTable(kind,data){
   return `<div class="report" tabindex="0"><table><thead><tr>${headings.map(h=>`<th>${h}</th>`).join('')}</tr></thead>
     <tbody>${rows.map(r=>`<tr>${r.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
+function performanceReport(data){
+  const perf=data?.backend?.performance;
+  if(!perf?.workers?.length)return '';
+  const seconds=x=>Number.isFinite(x)?x.toFixed(2):'--';
+  const table=(cols,rows)=>`<div class="report" tabindex="0"><table><thead><tr>${cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(row=>`<tr>${row.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  return `<h3>GPU performance / ${esc(data.backend.settings.scheduler)}</h3>
+    <p class="hint">Seconds per task by stage. Busy and idle cover evaluation batches only.</p>`+
+    table(['GPU','Tasks','Screen','Mid','Final','Busy','Idle'],perf.workers.map(w=>[
+      w.gpu,w.tasks,...[0,1,2].map(i=>seconds(w.stages[i])),seconds(w.busy_s),seconds(w.idle_s)]))+
+    '<details><summary>Stage times and finalist assignments</summary>'+
+    table(['Phase','Stage','Predicted s','Observed s'],perf.batches.map(b=>[
+      b.phase,['Screen','Mid','Final'][b.stage],seconds(b.estimated_s),seconds(b.makespan_s)]))+
+    table(['Session','GPU','Finalist task','Phase','KL'],perf.workers.flatMap(w=>w.finalists.map(([id,phase,kl])=>[
+      w.session,w.gpu,id,phase,kl.toFixed(6)])))+'</details>';
+}
 function checkpointPanel(job){
   if(!job.checkpointing)return ['trial','grid'].includes(job.kind)?'<p class="hint">This older run has no resumable search state.</p>':'';
   const c=job.checkpoint, o=job.options, active=job.state==='running';
@@ -291,7 +312,7 @@ async function detail(id,refresh=false){
   const old=$('#log'), pinned=!old||old.scrollHeight-old.scrollTop-old.clientHeight<24, top=old?.scrollTop;
   const hint=hints(log);
   const data=job.state==='completed'?await api('report',{id}):null;
-  const results=data&&job.kind!=='probe'?resultTable(job.kind,data):'';
+  const results=data&&job.kind!=='probe'?resultTable(job.kind,data)+performanceReport(data):'';
   if(!modal.open||watching!==id||!$('#job'))return;
   $('#job').innerHTML=`<div class="line"><strong>${esc(modes[job.kind])}</strong>${runState(job)}</div>
     <p>${esc(jobTitle(job))} · ${Math.max(0,Math.round((job.ended||Date.now()/1000)-job.started))} s</p>
@@ -414,6 +435,8 @@ document.addEventListener('click',async e=>{
 document.addEventListener('change',e=>{
   const el=e.target;
   if(el.id==='chunk'){opts.chunk=Number(el.value);$('#config').innerHTML=configuration();$('#chunk').focus({preventScroll:true});}
+  if(el.id==='scheduler')opts.scheduler=el.value;
+  if(el.id==='verify')opts.verify=el.checked;
   if(['seed','generations','every','batch'].includes(el.id))opts[el.id]=Number(el.value);
   if(el.dataset.option){
     const k=el.dataset.option;

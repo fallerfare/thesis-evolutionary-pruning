@@ -51,6 +51,7 @@ def command(op, host, head, count, options, out):
             "evohybrid.ray_backend",
             "check",
             *common,
+            "--fitness-batch", "4",
             "--chunk-tokens",
             str(options["chunk"]),
             "--out",
@@ -80,6 +81,8 @@ def command(op, host, head, count, options, out):
             "--log-every",
             "1",
             "--no-test",
+            "--scheduler", options.get("scheduler", "legacy"),
+            "--verify-finalist" if options.get("verify", False) else "--no-verify-finalist",
             "--out",
             str(out / "trial.json"),
         ]
@@ -412,6 +415,10 @@ def start_locked(request, host, args, resume=False):
     out.mkdir(exist_ok=resume)
     options = request["options"]
     checkpointing = request["op"] in ("grid", "trial") and "--control" in args
+    if request["op"] == "trial" and options.get("scheduler") == "adaptive":
+        latest = max(ROOT.glob("*/check.json"), key=lambda p: p.stat().st_mtime, default=None)
+        if latest and time.time() - latest.stat().st_mtime < 3600:
+            args = [*args, "--calibration", str(latest)]
     if checkpointing:
         atomic(out / "control.json", {"every": options["every"], "batch": options["batch"]})
     if resume:

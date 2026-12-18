@@ -405,3 +405,15 @@ def test_pause_and_tune_are_queued_without_signalling_workers(monkeypatch):
     assert json.loads((folder / "control.json").read_text()) == dict(batch=2, every=4, pause=True)
     with pytest.raises(ValueError, match="pausing"):
         agent.control_job(req, {})
+
+
+def test_trial_dispatch_controls():
+    options = dict(chunk=1024, target=20, seed=0, generations=1)
+    cmd = server.preview("trial", server.DEFAULTS, 0, server.parameters("trial", options))
+    assert "--no-verify-finalist" in cmd and "--scheduler legacy" in cmd and "--no-test" in cmd
+    options.update(scheduler="adaptive", verify=True)
+    cmd = server.preview("trial", server.DEFAULTS, 0, server.parameters("trial", options))
+    assert "--verify-finalist" in cmd and "--scheduler adaptive" in cmd and "--no-test" in cmd
+    for invalid in ({"scheduler": "bad"}, {"verify": "false"}):
+        with pytest.raises(ValueError):
+            server.parameters("trial", {**options, **invalid})

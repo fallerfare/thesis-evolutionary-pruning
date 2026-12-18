@@ -125,6 +125,12 @@ def parameters(kind, opts):
     if kind in ("trial", "check"):
         result = {"chunk": number("chunk", [512, 1024, 2048, 4096, 8192])}
         if kind == "trial":
+            scheduler = opts.get("scheduler", "legacy")
+            verify = opts.get("verify", False)
+            if scheduler not in ("adaptive", "legacy") or type(verify) is not bool:
+                raise ValueError("Invalid Trial scheduler or verification setting")
+            if "scheduler" in opts or "verify" in opts:
+                result.update(scheduler=scheduler, verify=verify)
             result.update(
                 target=number("target", [10, 20, 30]),
                 seed=number("seed", [0, 1, 2]),
