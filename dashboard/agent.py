@@ -51,7 +51,6 @@ def command(op, host, head, count, options, out):
             "evohybrid.ray_backend",
             "check",
             *common,
-            "--fitness-batch", "4",
             "--chunk-tokens",
             str(options["chunk"]),
             "--out",
@@ -152,7 +151,16 @@ from evohybrid.config import load_config
 from evohybrid import provenance
 from pathlib import Path
 cfg = load_config('configs/qwen05_probe.json')
+try:
+    from evohybrid.staged_run import parse_args
+    trial = parse_args(["--config", "configs/qwen05_probe.json", "--db", ".",
+                        "--mode", "staged", "--out", "unused", "--scheduler", "adaptive",
+                        "--no-verify-finalist", "--calibration", "unused"])
+    optimized = trial.scheduler == "adaptive" and trial.verify_finalist is False
+except (ImportError, AttributeError, SystemExit):
+    optimized = False
 print(json.dumps(dict(python=sys.version.split()[0], ray=version('ray'), torch=torch.__version__,
+    optimized=optimized,
     transformers=version('transformers'), datasets=version('datasets'), numpy=version('numpy'),
     gpu=torch.cuda.get_device_name() if torch.cuda.is_available() else '',
     bf16=torch.cuda.is_available() and torch.cuda.is_bf16_supported(), cuda=torch.version.cuda,

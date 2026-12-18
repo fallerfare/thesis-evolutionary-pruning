@@ -417,3 +417,15 @@ def test_trial_dispatch_controls():
     for invalid in ({"scheduler": "bad"}, {"verify": "false"}):
         with pytest.raises(ValueError):
             server.parameters("trial", {**options, **invalid})
+
+
+@pytest.mark.parametrize("kind", ["trial", "grid"])
+def test_matching_stale_runtimes_cannot_launch_search(monkeypatch, kind):
+    nodes = [dict(checkpointing=True, optimized=False, commit="same") for _ in server.DEFAULTS]
+    monkeypatch.setattr(server, "cluster", lambda hosts: {"facts": nodes, "checks": {"revision": True}})
+    with pytest.raises(ValueError, match="Scheduler and finalist verification"):
+        server.require_cluster(server.DEFAULTS, kind)
+    server.require_cluster(server.DEFAULTS, "check")
+    for node in nodes:
+        node["optimized"] = True
+    server.require_cluster(server.DEFAULTS, kind)

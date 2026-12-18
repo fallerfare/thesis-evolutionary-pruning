@@ -34,6 +34,7 @@ const checks={
  environment:['Python, Ray & GPUs','Use Python 3.11.9 and Ray 2.61.0. Each node needs a CUDA GPU with BF16 support.'],
  revision:['Code revision','Every node needs a clean copy of the same commit. Check the runtime paths under Settings.'],
  checkpointing:['Checkpoint support','Trial and Grid require src/evohybrid/checkpoints.py on every machine. Select the same updated runtime checkout in each machine’s Settings, then refresh.'],
+ optimized:['Search options','Trial and Grid require a runtime with GPU scheduling and finalist verification. Check the runtime path in Machines → Settings on every node.'],
  database:['Database manifest','Compare the manifest, block files and build configuration. Use Verify files for a full comparison.'],
  token:['Ray authentication','Use the same dedicated token on every node at ~/.ray/evohybrid.token, readable only by its owner.'],
  packages:['ML package versions','Align PyTorch, CUDA, Transformers, datasets and NumPy before the grid. See the guide for an isolated environment.'],
@@ -152,6 +153,7 @@ function nodeCard(h,i){
     <p>${role[i]} · ${i===1?'Local WSL':esc(h.user)+' via SSH'}</p>
     <dl>${items.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v||'—')}</dd></div>`).join('')}</dl>
     ${f?.checkpointing===false?`<p class="error">Checkpoint support missing from <code>${esc(h.run)}</code>. Update the runtime path in Settings.</p>`:''}
+    ${f?.optimized===false?`<p class="error">Scheduling and verification options are unavailable in <code>${esc(h.run)}</code>. Select the optimized runtime in Settings.</p>`:''}
     ${(f?.errors||[]).map(msg=>`<p class="error">${esc(msg)}</p>`).join('')}
     <div class="actions"><button class="secondary" data-do="settings" data-i="${i}">Settings</button>
     <button class="${f?.raylet?'danger':'primary'}" data-do="${f?.raylet?'stop':'start'}" data-i="${i}">${f?.raylet?'Stop Ray':i===0?'Start head':'Join worker'}</button></div></section>`;
@@ -214,7 +216,7 @@ async function review(action,node,previewOnly=false,selection=opts){
   const run=!!modes[action];
   const {command}=await api(action,{node,options:selection,preview:true});
   const title=run?modes[action]:action==='stop'?'Stop Ray on '+names[node]:node?'Join '+names[node]:'Start PC 1';
-  const blockers=run?Object.keys(checks).filter(k=>!state?.checks[k]&&(k!=='packages'||action==='grid')&&(k!=='checkpointing'||action!=='check')):[];
+  const blockers=run?Object.keys(checks).filter(k=>!state?.checks[k]&&(k!=='packages'||action==='grid')&&(action!=='check'||!['checkpointing','optimized'].includes(k))):[];
   const missing=state?.facts.flatMap((f,i)=>f.checkpointing===false?[names[i]]:[])||[];
   const warning=action==='stop'?'This stops all Ray services for this user on this machine. Confirm other users have finished their work.':
     !run?'Only proceed on your trusted LAN after restricting inbound ports. Ray can execute code on participating machines.':
@@ -234,6 +236,7 @@ async function review(action,node,previewOnly=false,selection=opts){
       <button class="${action==='stop'?'danger':'primary'}" data-do="${needsCheck?(state?'machines':'inspect'):'confirm'}">${needsCheck?next:run?'Start '+action:title}</button></div>`}`);
 }
 function hints(log){
+  if(/unrecognized arguments:.*(?:--scheduler|--(?:no-)?verify-finalist)/i.test(log))return 'The selected runtime predates the Trial controls. Inspect Machines and select the optimized runtime on both GPUs.';
   if(/out of memory|OOM kill|memory pressure|memory usage.*threshold/i.test(log))return 'Memory limit reached. Check free -h on the laptop and stage 1 memory. A smaller streamed chunk can help later stages. See the LAN guide.';
   if(/health check|heartbeat|marked dead|unreachable/i.test(log))return 'Check the return path from PC 1, WSL networking and the temporary firewall rule.';
   if(/authenticat|permission denied/i.test(log))return 'Check the dedicated token, SSH key permissions and head address.';
@@ -355,6 +358,7 @@ async function syncHistory(localOnly=false){
 async function inspect(){
   state=await api('inspect');
   state.checks.checkpointing=state.facts.every(f=>f.checkpointing===true);
+  state.checks.optimized=state.facts.every(f=>f.optimized===true);
   render();
   const count=Object.values(state.checks).filter(Boolean).length;
   const total=Object.keys(checks).length;

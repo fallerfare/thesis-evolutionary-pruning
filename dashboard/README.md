@@ -22,7 +22,7 @@ settings only.
    worker. Each machine supplies one GPU.
 2. Check each virtual environment, clean checkout and database directory.
    Use absolute Linux paths or `~/`. The default checkout is
-   `~/.cache/evohybrid/lan-f5cc6cd`. The dashboard runs commands from that
+   `~/.cache/evohybrid/lan-optimized-9e0fad3`. The dashboard runs commands from that
    checkout and uses the selected environment. Keep the same clean revision on
    all machines. The dashboard itself only needs to be on the laptop.
 3. Click **Inspect cluster**. Expand any failed checks and open **Machines**
@@ -193,45 +193,31 @@ the full report and computed statistics as JSON.
 
 ## Pause, resume and extend
 
-Use the same clean Git revision with `src/evohybrid/checkpoints.py` on every
-node. The original `lan-f5cc6cd` checkout predates these controls. Update the
-runtime paths in Connection settings and restart the dashboard after updating.
-Earlier trial reports lack the random generator state and cannot be resumed.
+### Select the optimized runtime
 
-### Install the packaged runtime on the LAN
+The dashboard and the Python processes on the LAN can use different
+directories. A dashboard update alone does not update the CLI on PC 1.
+Both Ray machines need the same clean runtime with scheduler and verification
+support. The old `lan-checkpoint` revision `2054133` and the checkpoint-only
+bundle predate these flags. Keep that checkout for its existing checkpoints.
+Checkpoint identity includes the runtime commit.
 
-With Git access on both machines, run these commands in each Ubuntu checkout
-to create a separate runtime from the published branch.
-
-```bash
-git fetch origin distribute &&
-git worktree add --detach "$HOME/.cache/evohybrid/lan-checkpoint" FETCH_HEAD
-```
-
-For offline deployment, if you have the locally generated
-`outputs/runtime/evohybrid-checkpoints.bundle`, run the
-following once from the project root in Lappy Ubuntu. This assumes the default
-PC 1 SSH details and existing `lan-f5cc6cd` Git checkouts on both machines.
-It adds separate detached worktrees and leaves the old directories available.
+The installed LAN runtime at `~/.cache/evohybrid/lan-optimized-9e0fad3`
+has revision `a746044` on both machines. Its `src` and `configs` trees
+match `9e0fad3`. To check a different runtime, run this from the selected
+checkout in each machine's configured Python environment.
 
 ```bash
-(
-set -e
-bundle="$PWD/outputs/runtime/evohybrid-checkpoints.bundle"
-head=donkey@10.10.33.198
-key="$HOME/.ssh/evohybrid"
-scp -i "$key" "$bundle" "$head:evohybrid-checkpoints.bundle"
-git -C "$HOME/.cache/evohybrid/lan-f5cc6cd" fetch --no-tags "$bundle" checkpoint-runtime
-git -C "$HOME/.cache/evohybrid/lan-f5cc6cd" worktree add --detach "$HOME/.cache/evohybrid/lan-checkpoint" FETCH_HEAD
-ssh -i "$key" "$head" 'cd ~/.cache/evohybrid/lan-f5cc6cd && git fetch --no-tags "$HOME/evohybrid-checkpoints.bundle" checkpoint-runtime && git worktree add --detach "$HOME/.cache/evohybrid/lan-checkpoint" FETCH_HEAD'
-)
+PYTHONPATH=src python -m evohybrid.staged_run --help
 ```
 
-After current jobs finish, stop Ray on the worker and then PC 1. Open the
-updated dashboard from this project. Set both runtime paths to
-`~/.cache/evohybrid/lan-checkpoint`, keeping the database and venv paths.
-Start the head and rejoin the worker so Ray loads the new code. Confirm
-the matching revision in Machines. The database does not need a rebuild.
+Look for `--scheduler`, `--no-verify-finalist` and `--calibration`.
+After any active jobs finish, stop the worker before stopping the head.
+Select each runtime under **Machines → Settings**, leaving the database
+and virtual environment paths unchanged. Start PC 1, join the worker,
+and inspect the cluster. Confirm **Code revision** and **Search options**
+both pass. The latter checks the actual argument parser without loading
+the model. No database rebuild is needed for this update.
 
 ### Run controls
 

@@ -41,21 +41,26 @@ test("Run history shows safe actions and sends generation totals to PC 1", async
   ]);
   run(`
     render=()=>{};
-    let supported=false;
+    let supported=false, optimized=false;
     api=async op=>op==='inspect'?{
       checks:{network:true,environment:true,revision:true,database:true,token:true,packages:true,membership:true},
-      facts:hosts.map(()=>({checkpointing:supported}))
+      facts:hosts.map(()=>({checkpointing:supported,optimized}))
     }:{command:'python'};
   `);
   await run("inspect()");
-  assert.match(run("readiness()"), /7 of 8 passed/);
+  assert.match(run("readiness()"), /7 of 9 passed/);
   await run("review('trial',0)");
   assert.match(elements["#dialogBody"].innerHTML,/PC 1, Laptop/);
   assert.match(elements["#dialogBody"].innerHTML,/View machines/);
   await run("review('check',0)");
   assert.match(elements["#dialogBody"].innerHTML,/Start check/);
   await run("supported=true;inspect()");
-  assert.match(run("readiness()"), /8 of 8 passed/);
+  assert.match(run("readiness()"), /8 of 9 passed/);
+  await run("review('trial',0)");
+  assert.match(elements["#dialogBody"].innerHTML,/Resolve Search options/);
+  assert.match(run("hints('unrecognized arguments: --scheduler adaptive --no-verify-finalist')"), /runtime/);
+  await run("optimized=true;inspect()");
+  assert.match(run("readiness()"), /9 of 9 passed/);
   await run("review('trial',0)");
   assert.match(elements["#dialogBody"].innerHTML,/Start trial/);
 });

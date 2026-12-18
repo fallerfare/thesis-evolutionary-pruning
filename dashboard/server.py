@@ -39,7 +39,7 @@ ASSETS = {
     "/guide": ROOT / "docs/distributed/LAN_QUICKSTART.md",
 }
 NETWORKS = [ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")]
-RUNTIME = "~/.cache/evohybrid/lan-f5cc6cd"
+RUNTIME = "~/.cache/evohybrid/lan-optimized-9e0fad3"
 PROJECT = "~/Downloads/Haganas_Serate_Villanueva/thesis-evolutionary-pruning"
 DEFAULTS = [
     {
@@ -256,6 +256,12 @@ def require_cluster(hosts, op):
         raise ValueError("Resolve these checks first. " + ", ".join(problems) + ". Refresh the cluster.")
     if op in ("trial", "grid") and any(f.get("checkpointing") is False for f in state["facts"]):
         raise ValueError("Update the runtime checkout on every node to the same checkpoint-capable revision.")
+    if op in ("trial", "grid"):
+        outdated = [h["run"] + " on " + h["ip"] for h, f in zip(hosts, state["facts"])
+                    if not f.get("optimized")]
+        if outdated:
+            raise ValueError("Scheduler and finalist verification options unavailable in "
+                             + ", ".join(outdated) + ". Select the optimized runtime in Machines > Settings.")
 
 
 def preview(op, hosts, index, options):
