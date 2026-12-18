@@ -85,14 +85,14 @@ def test_matched_search_is_deterministic_for_a_seed():
     c = cfg()
 
     def run_once():
-        ref = algorithm.build_problem(c, the_db, 0.03, "hybrid", cross_type="matched")
+        ref = algorithm.build_problem(c, the_db, 0.03, "hybrid")
         start = ref.uniform_allocation()
         problem, res, _meta = algorithm.run(
             c, the_db, 0.03, "hybrid", 0, fitness=lambda e: float(sum(x.rung for x in e)),
             stage_fns=[lambda e: float(sum(x.rung for x in e)),
                        lambda e: float(sum(x.rung for x in e)) * 2],
-            survivors=[1], shared_start=start, cross_type="matched",
-            cross_adjust="k", p_cross_type=1.0, generations=2)
+            survivors=[1], shared_start=start,
+            p_cross_type=1.0, generations=2)
         return res.best.key(), list(res.history), res.cross_stats
 
     a = run_once()

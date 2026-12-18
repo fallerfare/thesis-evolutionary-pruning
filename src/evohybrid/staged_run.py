@@ -132,10 +132,10 @@ def main(argv=None) -> int:
         "db": str(db.path), "db_hash": db.build_hash, "build_hash": db.build_hash,
         "search_hash": cfg.search_hash, "eval_hash": cfg.eval_hash,
         "search_code_version": algorithm.SEARCH_CODE_VERSION,
-        "mutation_version": f"{problem.cross_type}:{problem.cross_adjust}",
-        "cross_type": problem.cross_type,
+        "mutation_version": "one_rung",
+        "cross_type": "one_rung",
         "effective_search": {
-            "cross_type": problem.cross_type, "cross_adjust": problem.cross_adjust,
+            "cross_type": "one_rung",
             "p_cross_type": problem.p_cross_type,
             "p_op_switch": problem.p_op_switch, "lambda": lam,
             "generations": generations, "patience": patience,
