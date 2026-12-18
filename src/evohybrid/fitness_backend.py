@@ -190,3 +190,9 @@ def as_backend(stages) -> FitnessBackend:
     if isinstance(stages, FitnessBackend):
         return stages
     return LocalBackend(list(stages))
+
+
+def candidate_digest(spec: EntrySpec) -> str:
+    """Stable ordered (block, operator, rung) identifier within a database."""
+    import hashlib
+    return hashlib.sha256(repr(spec).encode()).hexdigest()

@@ -434,7 +434,8 @@ def validate_config(cfg: Config, dims: contract.ModelDims | None = None) -> None
 
 RUNTIME_BACKENDS = ("local", "ray")
 RAY_KEYS = {"address", "num_workers", "gpus_per_worker", "task_timeout_s", "startup_timeout_s",
-            "max_retries", "max_worker_failures", "require_same_code", "poll_s"}
+            "max_retries", "max_worker_failures", "require_same_code", "poll_s",
+            "scheduler", "scheduler_alpha"}
 
 
 def _validate_runtime(runtime: Dict[str, Any], need) -> None:
@@ -456,6 +457,11 @@ def _validate_runtime(runtime: Dict[str, Any], need) -> None:
         return
     unknown = sorted(set(ray) - RAY_KEYS)
     need(not unknown, f"runtime.ray has unknown keys {unknown}; allowed {sorted(RAY_KEYS)}")
+    need(ray.get("scheduler", "legacy") in ("legacy", "adaptive"),
+         "runtime.ray.scheduler must be legacy or adaptive")
+    alpha = ray.get("scheduler_alpha", 0.25)
+    need(type(alpha) in (int, float) and 0 < alpha <= 1,
+         "runtime.ray.scheduler_alpha must be in (0, 1]")
     addr = ray.get("address")
     need(addr is None or isinstance(addr, str), "runtime.ray.address must be a string or null")
     nw = ray.get("num_workers")

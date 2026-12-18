@@ -54,7 +54,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional, Sequence
 
 from .adapters.base import BlockEntry
-from .fitness_backend import BackendError, FitnessBackend, TaskResult, entries_from_spec, entry_spec
+from .fitness_backend import BackendError, FitnessBackend, TaskResult, candidate_digest, entries_from_spec, entry_spec
 
 DEFAULT_BUILDER = "evohybrid.ray_backend:build_qwen_worker"
 
@@ -69,6 +69,7 @@ RAY_DEFAULTS: Dict[str, Any] = {
     "max_retries": 2,            # extra attempts per task after the first
     "max_worker_failures": 3,    # consecutive task failures before a worker is retired
     "require_same_code": True,   # refuse workers on a different git commit / diff
+    "scheduler": "legacy", "scheduler_alpha": 0.25,
     "poll_s": 1.0,
 }
 
@@ -80,6 +81,8 @@ def ray_settings(cfg_runtime: Optional[dict], **overrides) -> dict:
     for k, v in overrides.items():
         if v is not None:
             out[k] = v
+    if out["scheduler"] not in ("legacy", "adaptive"):
+        raise ValueError("unknown Ray scheduler")
     return out
 
 
@@ -356,6 +359,15 @@ class RayBackend(FitnessBackend):
                                f"(resources {self.cluster['resources']}); start workers with GPUs "
                                f"or set runtime.ray.num_workers")
         spec = dict(worker_spec)
+        from .dispatch import Estimates
+        self.estimates = Estimates(self.settings["scheduler_alpha"])
+        self.phase = "search"
+        self.session = 0
+        self.chunk_tokens = spec.get("chunk_tokens")
+        self.calibration = []
+        self.workload = {k: spec.get(k) for k in ("schedule", "model_id", "dtype", "chunk_tokens")}
+        self.workload.update({k: spec.get("expect", {}).get(k)
+                              for k in ("build_hash", "signature", "search_hash")})
         self.fitness_batch = spec.get("fitness_batch")
         spec["require_same_code"] = bool(self.settings.get("require_same_code", True))
         spec.setdefault("expect", {})["n_stages"] = self._n_stages
@@ -431,6 +443,16 @@ class RayBackend(FitnessBackend):
         stage = int(stage)
         self.n_batches += 1
         bno = self.n_batches
+        from .dispatch import legacy_makespan, plan
+        started = time.time()
+        offset = len(self.task_log)
+        policy = self.settings["scheduler"]
+        predictions = {}
+        live = [s.index for s in self.slots if s.alive]
+        if not live and batch:
+            raise BackendError("no live workers remain")
+        costs = self.estimates.costs(live, stage)
+        calibrated = any((i, stage) in self.estimates.samples for i in live)
         specs = [entry_spec(e) for e in batch]
         # dedup identical candidates inside the batch: evaluate once, fan out
         uniq: Dict[tuple, int] = {}
@@ -440,6 +462,12 @@ class RayBackend(FitnessBackend):
                 uniq[spec] = len(tasks)
                 tasks.append(_Task(len(tasks), f"b{bno}.s{stage}.t{len(tasks)}", spec))
         results: Dict[int, TaskResult] = {}
+        estimated = None
+        if calibrated and policy == "adaptive":
+            estimated = plan(costs, {}, len(tasks))[1]
+        elif calibrated:
+            order = [s.index for s in sorted(self.slots, key=lambda s: s.last_dispatch) if s.alive]
+            estimated = legacy_makespan(costs, order, len(tasks))
         queue = deque(tasks)
         inflight: Dict[Any, tuple] = {}
         max_attempts = 1 + int(self.settings["max_retries"])
@@ -453,6 +481,8 @@ class RayBackend(FitnessBackend):
                                   "attempt": task.attempts, "error": why, "time": time.time()})
             self.task_log.append({"batch": bno, "stage": stage, "task_id": task.task_id,
                                   "worker": slot.index, "host": slot.info.get("host"),
+                                  "candidate": candidate_digest(task.spec), "phase": self.phase,
+                                  "scheduler": policy, "session": self.session,
                                   "attempt": task.attempts, "status": "failed", "error": why})
             if task.attempts >= max_attempts:
                 self._abort(inflight)
@@ -467,10 +497,23 @@ class RayBackend(FitnessBackend):
             # GPU simply comes back idle more often and takes more tasks
             idle = sorted((s for s in self.slots if s.alive and not s.busy),
                           key=lambda s: s.last_dispatch)
+            if queue and idle and policy == "adaptive" and not queue[0].tried:
+                live = [s.index for s in self.slots if s.alive]
+                costs = self.estimates.costs(live, stage)
+                now = time.time()
+                remaining = {s.index: max(0, costs[s.index] - (now - t))
+                             for _, s, t in inflight.values()}
+                # Replan only the tail. Earlier tasks keep all workers busy.
+                if len(queue) <= 2 * len(live):
+                    assigned, _ = plan(costs, remaining, len(queue))
+                    idle = [s for s in idle if s.index in assigned]
+                idle.sort(key=lambda s: costs[s.index])
             while queue and idle:
                 task = queue.popleft()
                 pick = next((s for s in idle if s.index not in task.tried), idle[0])
                 idle.remove(pick)
+                predictions[task.pos] = (costs.get(pick.index) if calibrated else
+                                         self.estimates.samples.get((pick.index, stage)))
                 task.attempts += 1
                 task.tried.add(pick.index)
                 pick.busy = True
@@ -500,6 +543,10 @@ class RayBackend(FitnessBackend):
                                          kill=True)
                     fail_task(task, slot, why)
                     continue
+                if out["task_id"] != task.task_id or out["worker"] != slot.index:
+                    self._abort(inflight)
+                    raise BackendError("worker returned mismatched task identity")
+                self.estimates.observe(slot.index, stage, float(out["seconds"]))
                 slot.consecutive_failures = 0
                 if task.pos in results:  # never requested twice; guard anyway
                     self.n_duplicates += 1
@@ -510,6 +557,11 @@ class RayBackend(FitnessBackend):
                 self.task_log.append({"batch": bno, "stage": stage, "task_id": task.task_id,
                                       "worker": slot.index, "host": out.get("host"),
                                       "attempt": task.attempts, "status": "ok",
+                                      "candidate": candidate_digest(task.spec),
+                                      "scheduler": policy, "phase": self.phase, "session": self.session,
+                                      "gpu": (slot.info.get("gpu") or {}).get("gpu_name"),
+                                      "batch_size": self.fitness_batch, "chunk_tokens": self.chunk_tokens,
+                                      "predicted_s": predictions[task.pos], "queue_s": t_sub - started,
                                       "fitness": float(out["fitness"]),
                                       "seconds": float(out["seconds"]),
                                       "wall_s": time.time() - t_sub,
@@ -528,6 +580,9 @@ class RayBackend(FitnessBackend):
 
         if len(results) != len(tasks):  # pragma: no cover - loop invariant
             raise BackendError(f"{len(tasks) - len(results)} task(s) missing at the barrier")
+        elapsed = time.time() - started
+        for row in self.task_log[offset:]:
+            row.update(makespan_s=elapsed, estimated_s=estimated)
         return [results[uniq[spec]] for spec in specs]
 
     def _abort(self, inflight: dict) -> None:
@@ -567,10 +622,22 @@ class RayBackend(FitnessBackend):
                 out.append({"worker": s.index, "error": _short(exc)})
         return out
 
+    def load_calibration(self, path):
+        """Import timing only. Never transfer check fitness into a search."""
+        from .dispatch import calibration_samples
+        with open(path, encoding="utf8") as f:
+            report = json.load(f)
+        for i, k, seconds in calibration_samples(report, self.describe()):
+            self.estimates.observe(i, k, seconds)
+            self.calibration.append(dict(worker=i, stage=k, seconds=seconds))
+        self.log(f"[ray] imported {len(self.calibration)} stage timings from {path}")
+
     def set_fitness_batch(self, batch):
         if batch == self.fitness_batch:
             return
         self.ray.get([s.actor.set_fitness_batch.remote(batch) for s in self.slots if s.alive])
+        self.estimates.reset()
+        self.calibration.clear()
         self.fitness_batch = batch
         self.log(f"[ray] fitness batch changed to {batch} screen / {max(1, batch // 2)} streamed")
 
@@ -579,7 +646,11 @@ class RayBackend(FitnessBackend):
         return log
 
     def describe(self) -> dict:
+        from .dispatch import summary
         return {"backend": self.name, "n_stages": self.n_stages,
+                "performance": summary(self.task_log),
+                "workload": dict(self.workload, fitness_batch=self.fitness_batch),
+                "calibration": list(self.calibration),
                 "settings": {k: v for k, v in self.settings.items()},
                 "cluster": self.cluster,
                 "workers": [dict(s.info, alive=s.alive, retired=s.retired_reason)
@@ -689,6 +760,7 @@ def _check_main(argv=None) -> int:
     ap.add_argument("--target", type=float, default=0.2)
     ap.add_argument("--n-fitness", type=int, default=192)
     ap.add_argument("--chunk-tokens", type=int, default=None)
+    ap.add_argument("--fitness-batch", type=int, choices=(1, 2, 4))
     ap.add_argument("--stages", default="0,1,2", help="stage indices to cross-check")
     ap.add_argument("--allow-code-mismatch", action="store_true")
     ap.add_argument("--out", default=None, help="write the report as JSON")
@@ -704,7 +776,7 @@ def _check_main(argv=None) -> int:
     stage_list, blocks_meta = coordinator_stages(cfg, db, args.n_fitness, schedule)
     backend = make_ray_backend(cfg, db, stage_list, blocks_meta, schedule=schedule,
                                n_fitness=args.n_fitness, chunk_tokens=args.chunk_tokens,
-                               settings=settings)
+                               settings=settings, fitness_batch=args.fitness_batch or cfg.search["fitness"]["batch_size"])
     report: dict = {"backend": None, "candidates": []}
     try:
         problem = algorithm.build_problem(cfg, db, float(args.target), "hybrid")

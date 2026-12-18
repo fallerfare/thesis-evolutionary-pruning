@@ -64,16 +64,28 @@ def _assert_same(ref, out):
     assert out["n_evals_per_stage"] == ref["n_evals_per_stage"]
 
 
-def test_distributed_search_equals_local_reference():
+@pytest.mark.parametrize("policy", ["legacy", "adaptive"])
+def test_distributed_search_equals_local_reference(policy, monkeypatch):
     p = make_problem(layers=LAYERS)
+    trace = []
+    mutate = p.mutate
+
+    def traced(parent, rng):
+        child, counts = mutate(parent, rng)
+        trace.append((parent.key(), child.key(), rng.bit_generator.state))
+        return child, counts
+
+    monkeypatch.setattr(p, "mutate", traced)
     ref = reference_evolve_staged(p, make_stages(3), [4, 1], generations=12, lam=16, seed=2,
                                   initial=_initial(p, 2))
-    with backend(3, fake={"fail": {"delay_worker": 0, "delay_s": 0.02}}) as bk:
+    expected, trace = trace, []
+    with backend(3, scheduler=policy, fake={"fail": {"delay_worker": 0, "delay_s": 0.02}}) as bk:
         out = algorithm.evolve_staged(p, bk, [4, 1], generations=12, lam=16, seed=2,
                                       initial=_initial(p, 2))
         log = bk.pop_task_log()
         desc = bk.describe()
     _assert_same(ref, out)
+    assert trace == expected and trace
     ok = [r for r in log if r["status"] == "ok"]
     assert len(ok) == sum(out["n_evals_per_stage"])
     assert len({r["task_id"] for r in ok}) == len(ok)          # every task counted once
@@ -93,11 +105,12 @@ def test_batch_dedup_and_order():
     assert len([r for r in log if r["status"] == "ok"]) == 2     # identical candidates run once
 
 
-def test_worker_death_is_retried_elsewhere():
+@pytest.mark.parametrize("policy", ["legacy", "adaptive"])
+def test_worker_death_is_retried_elsewhere(policy):
     p = make_problem(layers=LAYERS)
     ref = reference_evolve_staged(p, make_stages(3), [4, 1], generations=8, lam=16, seed=5,
                                   initial=_initial(p, 5))
-    with backend(3, fake={"fail": {"worker": 1, "after": 1, "mode": "die"}}) as bk:
+    with backend(3, scheduler=policy, fake={"fail": {"worker": 1, "after": 1, "mode": "die"}}) as bk:
         out = algorithm.evolve_staged(p, bk, [4, 1], generations=8, lam=16, seed=5,
                                       initial=_initial(p, 5))
         desc = bk.describe()
