@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import statistics
 import time
 from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
@@ -30,6 +31,12 @@ OP_NAMES = {DENSE: "dense", PRUNE: "prune", SVD: "svd"}
 OP_CODES = {"dense": DENSE, "prune": PRUNE, "svd": SVD}
 FitnessFn = Callable[[Sequence[BlockEntry]], float]
 INIT_MODES = {"uniform", "fixed", "random"}
+# Bumped when the *search* code changes behaviour without a configuration change.
+# `search_hash` is the configuration hash only, so this is what a run record uses
+# to say which mutation produced it (see provenance.git_state for the commit).
+# Version 4: the cost-matched cross-type exchange was removed from this line of
+# code; the mutation is the one-rung exchange of version 3 and earlier, unchanged.
+SEARCH_CODE_VERSION = 4
 # Operator-assignment rules for the *unsearched* arms and for any block that a
 # mutation or the band repair raises out of the dense state.  These are declared
 # rules only: no rule may read a measured error, so the search's only objective
@@ -69,6 +76,8 @@ class SearchResult:
     generations_run: int
     eval_seconds: List[float] = field(default_factory=list)
     mutation_counts: Dict[str, int] = field(default_factory=dict)
+    generation_records: List[dict] = field(default_factory=list)
+    cross_stats: Dict[str, object] = field(default_factory=dict)
 
 
 # =============================================================================
@@ -109,6 +118,9 @@ class SearchProblem:
         self.last_repair_moves = 0
         self.last_rho = None
         self.last_initial = None
+        self.last_cross_info: Optional[dict] = None
+        self.last_mutation_info: Optional[dict] = None
+        self.cross_stats = self._new_cross_stats()
 
         self.allowed: List[List[int]] = []
         for b in self.blocks:
@@ -207,7 +219,74 @@ class SearchProblem:
             }
         return out
 
-    # -- uniform allocation ------------------------------------------------
+    # -- cross-type instrumentation ---------------------------------------
+    def _new_cross_stats(self) -> dict:
+        return {
+            "version": "one_rung",
+            "adjust": None,
+            "attempts": 0, "returned": 0, "accepted": 0,
+            "rejected": {}, "rejected_by_direction": {},
+            "by_direction": {"attention": 0, "mlp": 0},
+            "attempts_by_direction": {"attention": 0, "mlp": 0},
+            "accepted_by_direction": {"attention": 0, "mlp": 0},
+            "adjusted": 0, "residual_abs_max": 0,
+            "residual_sum": 0, "rung_steps_sum": 0, "genes_sum": 0,
+        }
+
+    def reset_cross_stats(self) -> None:
+        self.cross_stats = self._new_cross_stats()
+
+    def _note_cross(self, info: dict | None) -> None:
+        if info is None:
+            return
+        self.cross_stats["attempts"] += 1
+        direction = info.get("direction")
+        if direction in self.cross_stats["by_direction"]:
+            self.cross_stats["attempts_by_direction"][direction] += 1
+        if info.get("feasible"):
+            self.cross_stats["returned"] += 1
+            if direction in self.cross_stats["by_direction"]:
+                self.cross_stats["by_direction"][direction] += 1
+            residual = info.get("residual")
+            if residual is not None:
+                self.cross_stats["residual_abs_max"] = max(
+                    self.cross_stats["residual_abs_max"], abs(int(residual)))
+                self.cross_stats["residual_sum"] += int(residual)
+            self.cross_stats["adjusted"] += int(bool(info.get("adjusted")))
+            self.cross_stats["rung_steps_sum"] += int(info.get("rung_steps") or 0)
+            self.cross_stats["genes_sum"] += int(info.get("genes_changed") or 0)
+        else:
+            reason = info.get("reason") or "unknown"
+            self.cross_stats["rejected"][reason] = \
+                self.cross_stats["rejected"].get(reason, 0) + 1
+            # Attribute the rejection to the direction that was attempted, so a
+            # rejection can never be counted without saying which side it was on
+            # (the 50-generation pilot recorded 9 control rejects and could not
+            # say which direction they came from).
+            if direction in self.cross_stats["by_direction"]:
+                per = self.cross_stats["rejected_by_direction"]
+                per[direction] = per.get(direction, 0) + 1
+
+    def note_accepted(self, info: dict | None) -> None:
+        """Mark a cross-type move as accepted by the (1+lambda) comparison."""
+        if info and info.get("feasible") and info.get("direction"):
+            self.cross_stats["accepted"] += 1
+            d = info["direction"]
+            if d in self.cross_stats["accepted_by_direction"]:
+                self.cross_stats["accepted_by_direction"][d] += 1
+
+    def cross_stats_summary(self) -> dict:
+        out = dict(self.cross_stats)
+        out["rejected"] = dict(out["rejected"])
+        out["rejected_by_direction"] = dict(out["rejected_by_direction"])
+        out["by_direction"] = dict(out["by_direction"])
+        out["attempts_by_direction"] = dict(out["attempts_by_direction"])
+        out["accepted_by_direction"] = dict(out["accepted_by_direction"])
+        returned = max(1, out["returned"])
+        out["residual_abs_mean"] = out["residual_sum"] / returned
+        out["rung_steps_mean"] = out["rung_steps_sum"] / returned
+        out["genes_mean"] = out["genes_sum"] / returned
+        return out
     def _operator_for(self, i: int, rule: Optional[str] = None,
                       per_type_fixed: Optional[Dict[str, str]] = None) -> int:
         """Operator for block ``i`` from a *declared* rule.
@@ -419,7 +498,7 @@ class SearchProblem:
             child.ops[b] = DENSE
         return child if self.feasible(child) else None
 
-    def _cross_type_swap(self, parent: Chromosome, rng) -> Optional[Chromosome]:
+    def _cross_type_one_rung(self, parent: Chromosome, rng):
         """Move counted MACs between attention and MLP (E11, R10).
 
         One rung up in one block type and one rung down in the other.  A single
@@ -439,7 +518,10 @@ class SearchProblem:
         raisable = [i for i in self._by_type[raise_type] if parent.rungs[i] < self._max_rung[i]]
         lowerable = [i for i in self._by_type[lower_type] if parent.rungs[i] > 0]
         if not raisable or not lowerable:
-            return None
+            return None, {"direction": "attention" if raise_type == "mlp" else "mlp",
+                          "feasible": False, "reason": "no_candidates", "residual": None,
+                          "adjusted": 0, "rung_steps": 0, "genes_changed": 0,
+                          "repaired": False}
         a, b = int(rng.choice(raisable)), int(rng.choice(lowerable))
         child = parent.copy()
         was_dense = child.rungs[a] == 0
@@ -449,14 +531,51 @@ class SearchProblem:
         child.rungs[b] -= 1
         if child.rungs[b] == 0:
             child.ops[b] = DENSE
+        moves = 0
         if not self.feasible(child):
             if not self.repair:
-                return None
-            child, _moves = self._repair(child)
+                return None, {"direction": "attention" if raise_type == "mlp" else "mlp",
+                              "feasible": False, "reason": "band", "residual": None,
+                              "adjusted": 0, "rung_steps": 0, "genes_changed": 0,
+                              "repaired": False}
+            child, moves = self._repair(child)
             if not self.feasible(child):
-                return None
+                return None, {"direction": "attention" if raise_type == "mlp" else "mlp",
+                              "feasible": False, "reason": "band_after_repair",
+                              "residual": None, "adjusted": 0, "rung_steps": 0,
+                              "genes_changed": 0, "repaired": True}
         if self.type_macs(child)[raise_type] == self.type_macs(parent)[raise_type]:
-            return None
+            return None, {"direction": "attention" if raise_type == "mlp" else "mlp",
+                          "feasible": False, "reason": "no_split_move", "residual": None,
+                          "adjusted": 0, "rung_steps": 0, "genes_changed": 0,
+                          "repaired": bool(moves)}
+        return child, {
+            "direction": "attention" if raise_type == "mlp" else "mlp",
+            "k": 1,
+            "residual": int(self.cost(child) - self.cost(parent)),
+            "adjusted": 0,
+            "repaired": bool(moves),
+            "repair_moves": int(moves),
+            "rung_steps": int(np.abs(child.rungs.astype(np.int64) - parent.rungs.astype(np.int64)).sum()),
+            "genes_changed": int(np.sum(child.rungs != parent.rungs)),
+            "feasible": True, "reason": None,
+        }
+
+    def _cross_type_swap(self, parent: Chromosome, rng) -> Optional[Chromosome]:
+        """Draw one cross-type move and record what it did.
+
+        The mutation is the one-rung exchange; ``_note_cross`` records the
+        direction, feasibility and rejection reason of every draw so the run
+        report can separate attention- from MLP-direction outcomes.
+
+        The cost-matched k-for-1 exchange was evaluated on branch ``crosstype``
+        and rejected: at matched cost it was 0.008048 nats worse than this
+        mutation (``docs/audit/methodology/p_cross_ab200_results_2026-12-18.md``).
+        It is deliberately not carried here.
+        """
+        child, info = self._cross_type_one_rung(parent, rng)
+        self.last_cross_info = info
+        self._note_cross(info)
         return child
 
     def _op_swap(self, parent: Chromosome, rng) -> Optional[Chromosome]:
@@ -480,6 +599,8 @@ class SearchProblem:
 
     def mutate(self, parent: Chromosome, rng) -> Tuple[Chromosome, Dict[str, int]]:
         counts = {"level": 0, "operator": 0, "cross_type": 0}
+        cross_info = None
+        cross_attempted = False
         child = parent
         target_k = int(np.clip(rng.poisson(2), 1, 3))
         for _ in range(target_k):
@@ -490,12 +611,16 @@ class SearchProblem:
                     counts["level"] += 1
                     break
         if self.p_cross_type > 0.0 and rng.random() < self.p_cross_type:
+            cross_attempted = True
             for _try in range(40):
                 cand = self._cross_type_swap(child, rng)
                 if cand is not None:
                     child = cand
                     counts["cross_type"] += 1
+                    cross_info = self.last_cross_info
                     break
+            if cross_info is None:
+                cross_info = self.last_cross_info
         if rng.random() < self.p_op_switch:
             for _try in range(40):
                 cand = self._op_swap(child, rng)
@@ -503,6 +628,12 @@ class SearchProblem:
                     child = cand
                     counts["operator"] += 1
                     break
+        self.last_mutation_info = {
+            "cross_type": cross_info,
+            "cross_type_attempted": bool(cross_attempted),
+            "counts": dict(counts),
+            "child_key": child.key(),
+        }
         return child, counts
 
     def random_allocation(self, rng=None, repair: Optional[bool] = None) -> Chromosome:
@@ -534,6 +665,31 @@ class SearchProblem:
             raise InfeasibleTarget(self.target, whole, self.cost(repaired), self.band())
         self.last_repair_moves = moves
         return repaired
+
+    def adopt_allocation(self, reference: Chromosome,
+                         operator_rule: Optional[str] = None) -> Chromosome:
+        """A common starting rung vector, expressed in this arm's operators.
+
+        Used so every searching arm starts from the same allocation (S4).  The
+        rungs are copied from ``reference``; an operator that this arm cannot
+        use is replaced by the arm's declared rule.  If the arm's actual MACs
+        make that start infeasible, the normal band repair closes the gap and
+        the repair count is recorded.
+        """
+        out = reference.copy()
+        keep = all(int(op) in self.allowed[i] for i, op in enumerate(out.ops))
+        if not keep:
+            for i in range(self.N):
+                out.ops[i] = (DENSE if out.rungs[i] == 0
+                              else self._operator_for(i, operator_rule or self.operator_rule))
+        self.last_repair_moves = 0
+        if not self.feasible(out):
+            out, moves = self._repair(out)
+            self.last_repair_moves = moves
+            if not self.feasible(out):
+                whole, _ = self.realised(out)
+                raise InfeasibleTarget(self.target, whole, self.cost(out), self.band())
+        return out
 
     def init_chromosome(self, mode: Optional[str] = None, rng=None) -> Chromosome:
         mode = self.init_mode if mode is None else mode
@@ -586,6 +742,51 @@ class SearchProblem:
 # Evolutionary search
 # =============================================================================
 
+def _generation_record(problem: SearchProblem, gen: int, ch: Chromosome, fitness: float,
+                       accepted: bool, info: dict | None, stale: int,
+                       mutation_counts: dict | None = None,
+                       cross_infos: Sequence[dict | None] | None = None) -> dict:
+    """One generation's allocation, budget position and cross-type outcome."""
+    cost = problem.cost(ch)
+    width = max(1, problem.budget_hi - problem.budget_lo)
+    info = info or {}
+    batch = {"attempted": 0, "returned": 0, "by_direction": {}, "rejected": {},
+             "rejected_by_direction": {}}
+    for row in cross_infos or []:
+        if not row or not row.get("cross_type_attempted"):
+            continue
+        batch["attempted"] += 1
+        ci = row.get("cross_type") or {}
+        if ci.get("feasible"):
+            batch["returned"] += 1
+            d = ci.get("direction")
+            batch["by_direction"][d] = batch["by_direction"].get(d, 0) + 1
+        else:
+            reason = ci.get("reason") or "unknown"
+            batch["rejected"][reason] = batch["rejected"].get(reason, 0) + 1
+            d = ci.get("direction")
+            if d:
+                per = batch["rejected_by_direction"]
+                per[d] = per.get(d, 0) + 1
+    return {
+        "generation": int(gen),
+        "fitness": float(fitness),
+        "accepted": bool(accepted),
+        "stale": int(stale),
+        "cost": int(cost),
+        "remaining_macs": int(cost),
+        "budget_headroom": int(problem.budget_hi - cost),
+        "band_lo": int(problem.budget_lo),
+        "band_hi": int(problem.budget_hi),
+        "band_position": float((cost - problem.budget_lo) / width),
+        "per_type": problem.per_type(ch),
+        "cross_type": info.get("cross_type"),
+        "cross_type_attempted": bool(info.get("cross_type_attempted")),
+        "cross_type_batch": batch,
+        "mutation_counts": dict(mutation_counts or {}),
+    }
+
+
 def evolve(problem: SearchProblem, fitness_fn: FitnessFn, *, generations: int = 200,
            lam: int = 16, seed: int = 0, patience: Optional[int] = None,
            log_every: int = 0, callback: Optional[Callable] = None,
@@ -594,6 +795,8 @@ def evolve(problem: SearchProblem, fitness_fn: FitnessFn, *, generations: int = 
     cache: Dict[bytes, float] = {}
     eval_seconds: List[float] = []
     mutation_counts = {"level": 0, "operator": 0, "cross_type": 0}
+    records: List[dict] = []
+    problem.reset_cross_stats()
 
     def fit(ch: Chromosome) -> float:
         k = ch.key()
@@ -614,8 +817,10 @@ def evolve(problem: SearchProblem, fitness_fn: FitnessFn, *, generations: int = 
     gen = 0
     for gen in range(1, generations + 1):
         kids = []
+        infos = []
         for _ in range(lam):
             child, mc = problem.mutate(parent, rng)
+            infos.append(problem.last_mutation_info)
             for k, v in mc.items():
                 mutation_counts[k] += v
             kids.append(child)
@@ -624,12 +829,16 @@ def evolve(problem: SearchProblem, fitness_fn: FitnessFn, *, generations: int = 
         # E16: strict elitism with the 1e-12 margin (Chapter 3, Algorithm 3.5).
         # With "<=" a child equal within round-off replaces the parent and the walk
         # diffuses along a plateau; the parent is otherwise retained.
-        if kid_fits[j] < parent_fit - 1e-12:
+        accepted = kid_fits[j] < parent_fit - 1e-12
+        if accepted:
             parent, parent_fit = kids[j], kid_fits[j]
             stale = 0
+            problem.note_accepted((infos[j] or {}).get("cross_type"))
         else:
             stale += 1
         history.append(parent_fit)
+        records.append(_generation_record(problem, gen, parent, parent_fit, accepted,
+                                          infos[j], stale, mutation_counts, infos))
         if log_every and (gen == 1 or gen % log_every == 0):
             print(f"  gen {gen:3d}  fitness {parent_fit:.5f}  "
                   f"({len(cache)} unique evals, {time.time() - t0:.0f}s)", flush=True)
@@ -641,7 +850,7 @@ def evolve(problem: SearchProblem, fitness_fn: FitnessFn, *, generations: int = 
     if not problem.feasible(parent):
         raise AssertionError("best chromosome left the budget band")
     return SearchResult(parent, parent_fit, history, len(cache), gen, eval_seconds,
-                        dict(mutation_counts))
+                        dict(mutation_counts), records, problem.cross_stats_summary())
 
 
 def evolve_staged(problem: SearchProblem, stages: Sequence[FitnessFn], survivors: Sequence[int],
@@ -674,6 +883,7 @@ def evolve_staged(problem: SearchProblem, stages: Sequence[FitnessFn], survivors
     eval_seconds: List[float] = []
     mutation_counts = {"level": 0, "operator": 0, "cross_type": 0}
     last = len(stages) - 1
+    problem.reset_cross_stats()
 
     def fit(k: int, ch: Chromosome) -> float:
         key = ch.key()
@@ -700,8 +910,10 @@ def evolve_staged(problem: SearchProblem, stages: Sequence[FitnessFn], survivors
     gen = 0
     for gen in range(1, generations + 1):
         kids = []
+        infos = []
         for _ in range(lam):
             child, _mc = problem.mutate(parent, rng)
+            infos.append(problem.last_mutation_info)
             for k, v in _mc.items():
                 mutation_counts[k] += v
             kids.append(child)
@@ -727,18 +939,22 @@ def evolve_staged(problem: SearchProblem, stages: Sequence[FitnessFn], survivors
         if accepted:
             parent, parent_fit = kids[finalist], fin_fit
             stale = 0
+            problem.note_accepted((infos[finalist] or {}).get("cross_type"))
         else:
             stale += 1
         history.append(parent_fit)
-        records.append({"generation": gen, "stages": stage_rows,
+        gen_rec = _generation_record(problem, gen, parent, parent_fit, accepted,
+                                     infos[finalist], stale, mutation_counts, infos)
+        gen_rec.update({"stages": stage_rows,
                         "finalist": int(finalist), "finalist_fitness": fin_fit,
-                        "parent_fitness": prev_fit, "accepted": bool(accepted),
-                        "improved": bool(accepted), "stale": stale,
+                        "parent_fitness": prev_fit,
+                        "improved": bool(accepted),
                         "finalist_fitness_screen": finalist_screen,
                         "parent_fitness_screen": parent_screen,
                         "screen_would_accept": (None if parent_screen is None
                                                 or finalist_screen is None
                                                 else bool(finalist_screen < parent_screen - 1e-12))})
+        records.append(gen_rec)
         if log_every and (gen == 1 or gen % log_every == 0):
             print(f"  gen {gen:3d}  fitness {parent_fit:.5f}  "
                   f"({sum(n_evals)} evals {n_evals}, {time.time() - t0:.0f}s)", flush=True)
@@ -750,7 +966,7 @@ def evolve_staged(problem: SearchProblem, stages: Sequence[FitnessFn], survivors
     if not problem.feasible(parent):
         raise AssertionError("best chromosome left the budget band")
     res = SearchResult(parent, parent_fit, history, int(sum(n_evals)), gen, eval_seconds,
-                       dict(mutation_counts))
+                       dict(mutation_counts), records, problem.cross_stats_summary())
     return {"result": res, "records": records, "n_evals_per_stage": n_evals,
             "stages": len(stages), "survivors": list(survivors)}
 
@@ -758,11 +974,19 @@ def evolve_staged(problem: SearchProblem, stages: Sequence[FitnessFn], survivors
 def random_search(problem: SearchProblem, fitness_fn: FitnessFn, *, generations: int = 200,
                   lam: int = 16, seed: int = 0, initial: Optional[Chromosome] = None,
                   log_every: int = 0) -> SearchResult:
-    """Same number of fitness evaluations as `evolve`, without selection."""
+    """Same number of fitness evaluations as `evolve`, without selection.
+
+    Every candidate is an independent uniform random allocation (one rung and
+    one operator per block, band-repaired), not a one-step neighbour of the
+    start.  The earlier implementation sampled `mutate(start)` and therefore
+    explored a one-step shell rather than the feasible space; the name
+    ``random`` now matches the mechanism.
+    """
     rng = np.random.default_rng(seed)
     cache: Dict[bytes, float] = {}
     eval_seconds: List[float] = []
     base = initial.copy() if initial is not None else problem.init_chromosome()
+    problem.reset_cross_stats()
 
     def fit(ch: Chromosome) -> float:
         k = ch.key()
@@ -772,41 +996,43 @@ def random_search(problem: SearchProblem, fitness_fn: FitnessFn, *, generations:
             eval_seconds.append(time.perf_counter() - t0)
         return cache[k]
 
-    fit(base)
-    best, best_fit = base, cache[base.key()]
+    base_fit = fit(base)
+    best, best_fit = base, base_fit
     history = [best_fit]
+    records: List[dict] = []
     mutation_counts = {"level": 0, "operator": 0, "cross_type": 0}
     for gen in range(1, generations + 1):
         for _ in range(lam):
-            child, mc = problem.mutate(base, rng)
-            for k, v in mc.items():
-                mutation_counts[k] += v
+            try:
+                child = problem.random_allocation(rng)
+            except InfeasibleTarget:
+                continue
             f = fit(child)
             if f < best_fit:
                 best, best_fit = child, f
         history.append(best_fit)
+        records.append(_generation_record(problem, gen, best, best_fit, False, None, 0,
+                                          mutation_counts))
         if log_every and (gen == 1 or gen % log_every == 0):
             print(f"  random gen {gen:3d}  best {best_fit:.5f}  ({len(cache)} evals)", flush=True)
     return SearchResult(best, best_fit, history, len(cache), generations, eval_seconds,
-                        dict(mutation_counts))
+                        dict(mutation_counts), records, problem.cross_stats_summary())
 
 
 def random_search_staged(problem: SearchProblem, stages: Sequence[FitnessFn], *,
                          generations: int = 200, lam: int = 16, seed: int = 0,
-                         initial: Optional[Chromosome] = None, log_every: int = 0) -> dict:
-    """No-selection control under the same staged schedule as `evolve_staged`.
+                         initial: Optional[Chromosome] = None, log_every: int = 0,
+                         pool_size: int = 4) -> dict:
+    """No-selection control under the staged schedule.
 
-    Every child is screened at the first fidelity exactly as `random_search`
-    screens it, and the parent of every child is the *initial* allocation — so
-    nothing the search learns can steer the next generation.  The single best
-    screening draw of the whole run is then escalated through the remaining
-    fidelities once, after the last generation, and that final value is the arm's
-    reported fitness.  The escalation cannot influence selection because it
-    happens after selection has finished; without it, the random arm would be the
-    only comparator reported at a different fidelity from the arms it is
-    compared against.
-
-    Returns the same envelope as `evolve_staged`, so `run` can serialise either.
+    Every candidate is an independent uniform random allocation.  Candidates
+    are screened at the first fidelity; the best ``pool_size`` screening draws
+    of the whole run are escalated through the remaining fidelities once, and
+    the arm's reported finalist is the one with the lowest **final-stage**
+    fitness in that pool.  This makes the finalist selection use the same
+    fidelity as the evolutionary arm (S: consistent finalist selection) while
+    keeping the arm selection-free: no draw is ever conditioned on an earlier
+    draw's fitness.
     """
     if len(stages) < 1:
         raise ValueError("random_search_staged needs at least one stage")
@@ -814,6 +1040,8 @@ def random_search_staged(problem: SearchProblem, stages: Sequence[FitnessFn], *,
     caches: List[Dict[bytes, float]] = [dict() for _ in stages]
     eval_seconds: List[float] = []
     n_evals = [0] * len(stages)
+    last = len(stages) - 1
+    problem.reset_cross_stats()
 
     def fit(k: int, ch: Chromosome) -> float:
         key = ch.key()
@@ -825,36 +1053,43 @@ def random_search_staged(problem: SearchProblem, stages: Sequence[FitnessFn], *,
         return caches[k][key]
 
     base = initial.copy() if initial is not None else problem.init_chromosome()
-    base_screen = fit(0, base)
-    best, best_screen = base, base_screen
-    history = [best_screen]
-    mutation_counts = {"level": 0, "operator": 0, "cross_type": 0}
+    pool: List[Tuple[float, Chromosome]] = [(fit(0, base), base)]
+    history = [pool[0][0]]
     records = []
+    mutation_counts = {"level": 0, "operator": 0, "cross_type": 0}
     for gen in range(1, generations + 1):
         for _ in range(lam):
-            child, mc = problem.mutate(base, rng)
-            for k, v in mc.items():
-                mutation_counts[k] += v
+            try:
+                child = problem.random_allocation(rng)
+            except InfeasibleTarget:
+                continue
             f = fit(0, child)
-            if f < best_screen:
-                best, best_screen = child, f
-        history.append(best_screen)
-        records.append({"generation": gen, "best_screen": best_screen,
-                        "screen_evals": n_evals[0]})
+            pool.append((f, child))
+        pool.sort(key=lambda t: t[0])
+        pool = pool[:max(1, int(pool_size))]
+        history.append(pool[0][0])
+        records.append({"generation": gen, "best_screen": pool[0][0],
+                        "screen_evals": n_evals[0], "pool_size": len(pool)})
         if log_every and (gen == 1 or gen % log_every == 0):
-            print(f"  random gen {gen:3d}  best screen {best_screen:.5f} "
+            print(f"  random gen {gen:3d}  best screen {pool[0][0]:.5f} "
                   f"({n_evals[0]} screen evals)", flush=True)
 
-    escalated = {0: best_screen}
-    final = best_screen
-    for k in range(1, len(stages)):
-        final = fit(k, best)
-        escalated[k] = final
-    res = SearchResult(best, final, history, int(sum(n_evals)), generations, eval_seconds,
-                       dict(mutation_counts))
+    # Finalist chosen at the final fidelity from the screening pool.
+    escalated = {0: pool[0][0]}
+    best, best_final = pool[0][1], fit(last, pool[0][1])
+    for _screen, ch in pool[1:]:
+        f = fit(last, ch)
+        if f < best_final:
+            best, best_final = ch, f
+    escalated[last] = best_final
+    for k in range(1, last):
+        escalated[k] = fit(k, best)
+    res = SearchResult(best, best_final, history, int(sum(n_evals)), generations,
+                       eval_seconds, dict(mutation_counts), records,
+                       problem.cross_stats_summary())
     return {"result": res, "records": records, "n_evals_per_stage": n_evals,
             "stages": len(stages), "escalated_fitness": escalated,
-            "survivors": []}
+            "finalist_pool": len(pool), "survivors": []}
 
 
 # =============================================================================
@@ -938,6 +1173,7 @@ def result_to_dict(problem: SearchProblem, res: SearchResult, meta: dict,
     return {
         "status": status,
         **meta,
+        "search_code_version": meta.get("search_code_version", SEARCH_CODE_VERSION),
         "whole_model_target": target,
         "target_block_budget": contract.budget_blocks(target, problem.dims),
         "whole_model_realized": alloc["whole_model_realized"],
@@ -948,12 +1184,14 @@ def result_to_dict(problem: SearchProblem, res: SearchResult, meta: dict,
         "generations_run": res.generations_run,
         "n_unique_evals": res.n_unique_evals,
         "mutation_counts": getattr(res, "mutation_counts", None) or {},
+        "cross_type_stats": (res.cross_stats or problem.cross_stats_summary()),
         "per_type": alloc["per_type"],
         "init_per_type": init_per_type,
         "attention_share_shift": shift,
         "per_type_changed": (None if shift is None else bool(abs(shift) > 1e-12)),
         "best": alloc,
         "history": res.history,
+        "generation_records": getattr(res, "generation_records", []),
         "eval_seconds": res.eval_seconds,
         "seeds": [meta.get("seed")],
     }
@@ -980,6 +1218,7 @@ def parse_args(argv=None):
     ap.add_argument("--lam", type=int, default=None)
     ap.add_argument("--patience", type=int, default=None)
     ap.add_argument("--p-op-switch", type=float, default=None)
+    ap.add_argument("--p-cross-type", type=float, default=None)
     ap.add_argument("--out", default="search_result.json")
     ap.add_argument("--checkpoint-every", type=int, default=None)
     ap.add_argument("--no-final-eval", action="store_true")
@@ -1014,6 +1253,7 @@ def run(cfg, db, target: float, strategy: str, seed: int = 0, *,
         model=None, compressor=None, fitness=None, generations: int | None = None,
         lam: int | None = None, patience: int | None = None, p_op_switch: float | None = None,
         p_cross_type: float | None = None,
+        shared_start: Chromosome | None = None,
         log_every: int = 0, callback=None, holder: dict | None = None,
         stage_fns: Optional[Sequence[FitnessFn]] = None,
         survivors: Optional[Sequence[int]] = None,
@@ -1034,9 +1274,22 @@ def run(cfg, db, target: float, strategy: str, seed: int = 0, *,
         fitness = stage_fns[0]
     meta = {
         "db": str(db.path),
+        "db_hash": db.build_hash,
         "build_hash": db.build_hash,
         "search_hash": cfg.search_hash,
         "eval_hash": cfg.eval_hash,
+        "search_code_version": SEARCH_CODE_VERSION,
+        "mutation_version": "one_rung",
+        "effective_search": {
+            "cross_type": "one_rung",
+            "p_cross_type": problem.p_cross_type,
+            "p_op_switch": problem.p_op_switch,
+            "lambda": lam,
+            "generations": generations,
+            "patience": patience,
+            "band_delta": problem.band_delta,
+            "repair": problem.repair,
+        },
         "target": target,
         "band": {"lo": problem.budget_lo, "hi": problem.budget_hi,
                  "delta": problem.band_delta},
@@ -1046,6 +1299,7 @@ def run(cfg, db, target: float, strategy: str, seed: int = 0, *,
         "generations": generations,
         "p_op_switch": p_op_switch,
         "p_cross_type": problem.p_cross_type,
+        "cross_type": "one_rung",
         "allocation_repair": problem.repair,
         "uniform_operator_rule": (
             "fixed_rule" if strategy in {"fixed_rule", "fixed_operator"}
@@ -1054,6 +1308,11 @@ def run(cfg, db, target: float, strategy: str, seed: int = 0, *,
         "dense_roundoff": getattr(fitness, "dense_roundoff", None),
         "staged": bool(stage_fns) and strategy not in ("fixed_rule", "uniform_prune",
                                                        "uniform_svd", "uniform"),
+        "shared_start": shared_start is not None,
+        "fitness_fidelity": ("final" if stage_fns else
+                             "flat" if strategy not in ("fixed_rule", "uniform_prune",
+                                                        "uniform_svd", "uniform")
+                             else "static"),
         "provenance": provenance.git_state(),
         "versions": ev.versions(),
     }
@@ -1069,19 +1328,26 @@ def run(cfg, db, target: float, strategy: str, seed: int = 0, *,
             # placement, which a mixed or locally-chosen assignment cannot do.
             rule = strategy.split("_", 1)[1]
             ch = problem.uniform_allocation(operator_rule=rule, repair=problem.repair)
-        fit = float(fitness(problem.entries(ch))) if fitness is not None else float("nan")
-        res = SearchResult(ch, fit, [fit], 1 if fitness is not None else 0, 0, [])
+        # S2: static arms are scored at the same fidelity as the searching arms
+        # when a staged schedule exists.  The old path used `fitness` (stage 0,
+        # 8K) while every searching arm reported the 64K finalist.
+        static_fit = stage_fns[-1] if stage_fns else fitness
+        fit = float(static_fit(problem.entries(ch))) if static_fit is not None else float("nan")
+        res = SearchResult(ch, fit, [fit], 1 if static_fit is not None else 0, 0, [],
+                           generation_records=[], cross_stats=problem.cross_stats_summary())
         meta["init_per_type"] = problem.per_type(ch)
     else:
-        if strategy == "fixed_operator":
-            initial = problem.fixed_operator_allocation()
-            init_meta = {"init": "fixed", "init_restarts": 1, "init_fitness": None}
+        if shared_start is not None:
+            initial = problem.adopt_allocation(shared_start)
+            init_meta = {"init": "shared", "init_restarts": 1, "init_fitness": None,
+                         "start_repair_moves": problem.last_repair_moves}
         else:
             initial, init_meta = problem.start_chromosome(np.random.default_rng([seed, 0x1F17]),
                                                           fitness)
         meta.update(init_meta)
         meta["init_per_type"] = problem.per_type(initial)
-        if fitness is not None and init_meta["init_fitness"] is not None:
+        meta["init_repair_moves"] = getattr(problem, "last_repair_moves", 0)
+        if fitness is not None and init_meta.get("init_fitness") is not None:
             print(f"  init: {init_meta['init']} x{init_meta['init_restarts']} "
                   f"-> start fitness {init_meta['init_fitness']:.5f}")
         if stage_fns:
@@ -1092,7 +1358,8 @@ def run(cfg, db, target: float, strategy: str, seed: int = 0, *,
             if strategy == "random":
                 out = random_search_staged(problem, stage_fns, generations=generations,
                                            lam=lam, seed=seed, initial=initial,
-                                           log_every=log_every)
+                                           log_every=log_every,
+                                           pool_size=(surv[0] if surv else 4))
             else:
                 out = evolve_staged(problem, stage_fns, surv, generations=generations,
                                     lam=lam, seed=seed, patience=patience,
@@ -1105,6 +1372,8 @@ def run(cfg, db, target: float, strategy: str, seed: int = 0, *,
             meta["stage_records"] = out.get("records")
             if "escalated_fitness" in out:
                 meta["escalated_fitness"] = out["escalated_fitness"]
+            if "finalist_pool" in out:
+                meta["finalist_pool"] = out["finalist_pool"]
             if stage_meta:
                 meta["stages"] = stage_meta
         elif strategy == "random":
@@ -1159,6 +1428,7 @@ def main(argv=None):
     problem, res, meta = run(cfg, db, target, strategy, seed, model=model, compressor=compressor,
                              fitness=fitness, generations=args.generations, lam=args.lam,
                              patience=args.patience, p_op_switch=args.p_op_switch,
+                             p_cross_type=args.p_cross_type,
                              log_every=args.log_every, callback=checkpoint, holder=holder)
     holder["problem"] = problem
     meta["timings"] = {"search_s": time.time() - t0,

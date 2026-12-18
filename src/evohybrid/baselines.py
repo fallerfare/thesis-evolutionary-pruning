@@ -123,8 +123,11 @@ def main(argv=None):
         print(f"{r['label'][-34:]:34s} {r['whole_model_realized']:7.3%} "
               f"{r['target_block_realized']:7.3%} {fit_s:>9s} {kl_s:>9s} {ppl_s:>8s}")
     with open(args.out, "w", encoding="utf-8") as f:
-        json.dump({"target": target, "band": problem.band(), "rows": rows,
-                   "provenance": provenance.git_state()}, f, indent=2)
+        json.dump({"target": target, "band": problem.band(),
+                   "fitness_fidelity": "flat_8k_diagnostic",
+                   "note": "all rows are recomputed with the flat 8K KL object; this table is not the "
+                           "finalist-fidelity arm comparison",
+                   "rows": rows, "provenance": provenance.git_state()}, f, indent=2)
     print(f"Saved {args.out}")
 
 

@@ -1,0 +1,5252 @@
+{
+  "probe": "cross-type adjustment comparison",
+  "date": "2026-12-17",
+  "search_code_version": 3,
+  "geometries": {
+    "0.5B": {
+      "build_hash": "1c7c0d0286c34520545547424a8e2021530c3653b712e37e8a6cfa499b0676b3",
+      "dims": {
+        "hidden": 896,
+        "intermediate": 4864,
+        "vocab": 151936,
+        "layers": 24,
+        "q_heads": 14,
+        "kv_heads": 2,
+        "head_dim": 64
+      },
+      "targets": {
+        "0.1": {
+          "hybrid": {
+            "rung": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "11": 1000
+                  },
+                  "max_abs_constructed": 34432,
+                  "max_abs_total": 86784,
+                  "mean_abs_total": 25328.384,
+                  "adjusted": 8,
+                  "max_abs_adjustment": 114688,
+                  "rung_steps_mean": 12.0,
+                  "rung_steps_max": 12,
+                  "genes_mean": 12.0,
+                  "genes_max": 12,
+                  "max_band_offset": -1148646
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 34432,
+                    "max_abs_total": 80256,
+                    "mean_abs_total": 30840.32,
+                    "adjusted": 1,
+                    "max_abs_adjustment": 114688,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -1245414
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 34432,
+                    "max_abs_total": 34432,
+                    "mean_abs_total": 19463.68,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -1193830
+                  }
+                }
+              }
+            },
+            "k": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "11": 987,
+                    "12": 13
+                  },
+                  "max_abs_constructed": 86784,
+                  "max_abs_total": 86784,
+                  "mean_abs_total": 25307.136,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 12.013,
+                  "rung_steps_max": 13,
+                  "genes_mean": 12.013,
+                  "genes_max": 13,
+                  "max_band_offset": -1148646
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 34432,
+                    "max_abs_total": 34432,
+                    "mean_abs_total": 29647.36,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -1238886
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 34432,
+                    "max_abs_total": 34432,
+                    "mean_abs_total": 19479.04,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -1193830
+                  }
+                }
+              }
+            },
+            "reject": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 992,
+                "rejected": {
+                  "band": 8
+                },
+                "locality": {
+                  "n": 992,
+                  "k": {
+                    "11": 992
+                  },
+                  "max_abs_constructed": 34432,
+                  "max_abs_total": 34432,
+                  "mean_abs_total": 24855.6129,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 12.0,
+                  "rung_steps_max": 12,
+                  "genes_mean": 12.0,
+                  "genes_max": 12,
+                  "max_band_offset": -1148646
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 49,
+                  "starts": 50,
+                  "fraction": 0.98,
+                  "rejected": {
+                    "band": 1
+                  },
+                  "locality": {
+                    "n": 49,
+                    "k": {
+                      "11": 49
+                    },
+                    "max_abs_constructed": 34432,
+                    "max_abs_total": 34432,
+                    "mean_abs_total": 29831.83673,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -1245414
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 34432,
+                    "max_abs_total": 34432,
+                    "mean_abs_total": 19463.68,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -1193830
+                  }
+                }
+              }
+            }
+          },
+          "prune": {
+            "rung": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "11": 1000
+                  },
+                  "max_abs_constructed": 28672,
+                  "max_abs_total": 86016,
+                  "mean_abs_total": 29016.064,
+                  "adjusted": 6,
+                  "max_abs_adjustment": 114688,
+                  "rung_steps_mean": 12.0,
+                  "rung_steps_max": 12,
+                  "genes_mean": 12.0,
+                  "genes_max": 12,
+                  "max_band_offset": -1181286
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 28672,
+                    "max_abs_total": 86016,
+                    "mean_abs_total": 29818.88,
+                    "adjusted": 1,
+                    "max_abs_adjustment": 114688,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -1209958
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 28672,
+                    "max_abs_total": 28672,
+                    "mean_abs_total": 28672.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -1152614
+                  }
+                }
+              }
+            },
+            "k": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "11": 991,
+                    "12": 9
+                  },
+                  "max_abs_constructed": 86016,
+                  "max_abs_total": 86016,
+                  "mean_abs_total": 29188.096,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 12.009,
+                  "rung_steps_max": 13,
+                  "genes_mean": 12.009,
+                  "genes_max": 13,
+                  "max_band_offset": -1181286
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 49,
+                      "12": 1
+                    },
+                    "max_abs_constructed": 86016,
+                    "max_abs_total": 86016,
+                    "mean_abs_total": 29818.88,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.02,
+                    "rung_steps_max": 13,
+                    "genes_mean": 12.02,
+                    "genes_max": 13,
+                    "max_band_offset": -1209958
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 28672,
+                    "max_abs_total": 28672,
+                    "mean_abs_total": 28672.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -1152614
+                  }
+                }
+              }
+            },
+            "reject": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 994,
+                "rejected": {
+                  "band": 6
+                },
+                "locality": {
+                  "n": 994,
+                  "k": {
+                    "11": 994
+                  },
+                  "max_abs_constructed": 28672,
+                  "max_abs_total": 28672,
+                  "mean_abs_total": 28672.0,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 12.0,
+                  "rung_steps_max": 12,
+                  "genes_mean": 12.0,
+                  "genes_max": 12,
+                  "max_band_offset": -1181286
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 49,
+                  "starts": 50,
+                  "fraction": 0.98,
+                  "rejected": {
+                    "band": 1
+                  },
+                  "locality": {
+                    "n": 49,
+                    "k": {
+                      "11": 49
+                    },
+                    "max_abs_constructed": 28672,
+                    "max_abs_total": 28672,
+                    "mean_abs_total": 28672.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -1209958
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 28672,
+                    "max_abs_total": 28672,
+                    "mean_abs_total": 28672.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -1152614
+                  }
+                }
+              }
+            }
+          },
+          "svd": {
+            "rung": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "11": 1000
+                  },
+                  "max_abs_constructed": 34432,
+                  "max_abs_total": 97536,
+                  "mean_abs_total": 24532.224,
+                  "adjusted": 10,
+                  "max_abs_adjustment": 114688,
+                  "rung_steps_mean": 12.0,
+                  "rung_steps_max": 12,
+                  "genes_mean": 12.0,
+                  "genes_max": 12,
+                  "max_band_offset": -1170022
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 34432,
+                    "max_abs_total": 80256,
+                    "mean_abs_total": 31262.72,
+                    "adjusted": 1,
+                    "max_abs_adjustment": 114688,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -1225830
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 34432,
+                    "max_abs_total": 34432,
+                    "mean_abs_total": 17843.2,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -1180774
+                  }
+                }
+              }
+            },
+            "k": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "11": 992,
+                    "12": 8
+                  },
+                  "max_abs_constructed": 86784,
+                  "max_abs_total": 86784,
+                  "mean_abs_total": 24756.224,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 12.008,
+                  "rung_steps_max": 13,
+                  "genes_mean": 12.008,
+                  "genes_max": 13,
+                  "max_band_offset": -1170022
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 49,
+                      "12": 1
+                    },
+                    "max_abs_constructed": 86784,
+                    "max_abs_total": 86784,
+                    "mean_abs_total": 30218.24,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.02,
+                    "rung_steps_max": 13,
+                    "genes_mean": 12.02,
+                    "genes_max": 13,
+                    "max_band_offset": -1215078
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 34432,
+                    "max_abs_total": 34432,
+                    "mean_abs_total": 18403.84,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -1163494
+                  }
+                }
+              }
+            },
+            "reject": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 990,
+                "rejected": {
+                  "band": 10
+                },
+                "locality": {
+                  "n": 990,
+                  "k": {
+                    "11": 990
+                  },
+                  "max_abs_constructed": 34432,
+                  "max_abs_total": 34432,
+                  "mean_abs_total": 23918.93333,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 12.0,
+                  "rung_steps_max": 12,
+                  "genes_mean": 12.0,
+                  "genes_max": 12,
+                  "max_band_offset": -1170022
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 49,
+                  "starts": 50,
+                  "fraction": 0.98,
+                  "rejected": {
+                    "band": 1
+                  },
+                  "locality": {
+                    "n": 49,
+                    "k": {
+                      "11": 49
+                    },
+                    "max_abs_constructed": 34432,
+                    "max_abs_total": 34432,
+                    "mean_abs_total": 30262.85714,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -1225830
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 34432,
+                    "max_abs_total": 34432,
+                    "mean_abs_total": 17843.2,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -1180774
+                  }
+                }
+              }
+            }
+          },
+          "fixed_operator": {
+            "rung": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "11": 1000
+                  },
+                  "max_abs_constructed": 28672,
+                  "max_abs_total": 86016,
+                  "mean_abs_total": 29016.064,
+                  "adjusted": 6,
+                  "max_abs_adjustment": 114688,
+                  "rung_steps_mean": 12.0,
+                  "rung_steps_max": 12,
+                  "genes_mean": 12.0,
+                  "genes_max": 12,
+                  "max_band_offset": -1181286
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 28672,
+                    "max_abs_total": 86016,
+                    "mean_abs_total": 29818.88,
+                    "adjusted": 1,
+                    "max_abs_adjustment": 114688,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -1209958
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 28672,
+                    "max_abs_total": 28672,
+                    "mean_abs_total": 28672.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -1152614
+                  }
+                }
+              }
+            },
+            "k": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "11": 991,
+                    "12": 9
+                  },
+                  "max_abs_constructed": 86016,
+                  "max_abs_total": 86016,
+                  "mean_abs_total": 29188.096,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 12.009,
+                  "rung_steps_max": 13,
+                  "genes_mean": 12.009,
+                  "genes_max": 13,
+                  "max_band_offset": -1181286
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 49,
+                      "12": 1
+                    },
+                    "max_abs_constructed": 86016,
+                    "max_abs_total": 86016,
+                    "mean_abs_total": 29818.88,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.02,
+                    "rung_steps_max": 13,
+                    "genes_mean": 12.02,
+                    "genes_max": 13,
+                    "max_band_offset": -1209958
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 28672,
+                    "max_abs_total": 28672,
+                    "mean_abs_total": 28672.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -1152614
+                  }
+                }
+              }
+            },
+            "reject": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 994,
+                "rejected": {
+                  "band": 6
+                },
+                "locality": {
+                  "n": 994,
+                  "k": {
+                    "11": 994
+                  },
+                  "max_abs_constructed": 28672,
+                  "max_abs_total": 28672,
+                  "mean_abs_total": 28672.0,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 12.0,
+                  "rung_steps_max": 12,
+                  "genes_mean": 12.0,
+                  "genes_max": 12,
+                  "max_band_offset": -1181286
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 49,
+                  "starts": 50,
+                  "fraction": 0.98,
+                  "rejected": {
+                    "band": 1
+                  },
+                  "locality": {
+                    "n": 49,
+                    "k": {
+                      "11": 49
+                    },
+                    "max_abs_constructed": 28672,
+                    "max_abs_total": 28672,
+                    "mean_abs_total": 28672.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -1209958
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 28672,
+                    "max_abs_total": 28672,
+                    "mean_abs_total": 28672.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -1152614
+                  }
+                }
+              }
+            }
+          }
+        },
+        "0.2": {
+          "hybrid": {
+            "rung": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "11": 1000
+                  },
+                  "max_abs_constructed": 34432,
+                  "max_abs_total": 34432,
+                  "mean_abs_total": 27522.688,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 12.0,
+                  "rung_steps_max": 12,
+                  "genes_mean": 12.0,
+                  "genes_max": 12,
+                  "max_band_offset": -39884
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 34432,
+                    "max_abs_total": 34432,
+                    "mean_abs_total": 30999.04,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -1181004
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 34432,
+                    "max_abs_total": 34432,
+                    "mean_abs_total": 24317.44,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -1123660
+                  }
+                }
+              }
+            },
+            "k": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "11": 1000
+                  },
+                  "max_abs_constructed": 34432,
+                  "max_abs_total": 34432,
+                  "mean_abs_total": 27676.672,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 12.0,
+                  "rung_steps_max": 12,
+                  "genes_mean": 12.0,
+                  "genes_max": 12,
+                  "max_band_offset": -39884
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 49,
+                      "12": 1
+                    },
+                    "max_abs_constructed": 80256,
+                    "max_abs_total": 80256,
+                    "mean_abs_total": 32015.36,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.02,
+                    "rung_steps_max": 13,
+                    "genes_mean": 12.02,
+                    "genes_max": 13,
+                    "max_band_offset": -1181004
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 34432,
+                    "max_abs_total": 34432,
+                    "mean_abs_total": 23941.12,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -1117900
+                  }
+                }
+              }
+            },
+            "reject": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "11": 1000
+                  },
+                  "max_abs_constructed": 34432,
+                  "max_abs_total": 34432,
+                  "mean_abs_total": 27522.688,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 12.0,
+                  "rung_steps_max": 12,
+                  "genes_mean": 12.0,
+                  "genes_max": 12,
+                  "max_band_offset": -39884
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 34432,
+                    "max_abs_total": 34432,
+                    "mean_abs_total": 30999.04,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -1181004
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 34432,
+                    "max_abs_total": 34432,
+                    "mean_abs_total": 24317.44,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -1123660
+                  }
+                }
+              }
+            }
+          },
+          "prune": {
+            "rung": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "11": 1000
+                  },
+                  "max_abs_constructed": 28672,
+                  "max_abs_total": 86016,
+                  "mean_abs_total": 29302.784,
+                  "adjusted": 11,
+                  "max_abs_adjustment": 114688,
+                  "rung_steps_mean": 12.0,
+                  "rung_steps_max": 12,
+                  "genes_mean": 12.0,
+                  "genes_max": 12,
+                  "max_band_offset": -68812
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 28672,
+                    "max_abs_total": 86016,
+                    "mean_abs_total": 29818.88,
+                    "adjusted": 1,
+                    "max_abs_adjustment": 114688,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -326860
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 28672,
+                    "max_abs_total": 28672,
+                    "mean_abs_total": 28672.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -269516
+                  }
+                }
+              }
+            },
+            "k": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "11": 989,
+                    "12": 11
+                  },
+                  "max_abs_constructed": 86016,
+                  "max_abs_total": 86016,
+                  "mean_abs_total": 29302.784,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 12.011,
+                  "rung_steps_max": 13,
+                  "genes_mean": 12.011,
+                  "genes_max": 13,
+                  "max_band_offset": -68812
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 49,
+                      "12": 1
+                    },
+                    "max_abs_constructed": 86016,
+                    "max_abs_total": 86016,
+                    "mean_abs_total": 29818.88,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.02,
+                    "rung_steps_max": 13,
+                    "genes_mean": 12.02,
+                    "genes_max": 13,
+                    "max_band_offset": -326860
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 28672,
+                    "max_abs_total": 28672,
+                    "mean_abs_total": 28672.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -269516
+                  }
+                }
+              }
+            },
+            "reject": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 989,
+                "rejected": {
+                  "band": 11
+                },
+                "locality": {
+                  "n": 989,
+                  "k": {
+                    "11": 989
+                  },
+                  "max_abs_constructed": 28672,
+                  "max_abs_total": 28672,
+                  "mean_abs_total": 28672.0,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 12.0,
+                  "rung_steps_max": 12,
+                  "genes_mean": 12.0,
+                  "genes_max": 12,
+                  "max_band_offset": -68812
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 49,
+                  "starts": 50,
+                  "fraction": 0.98,
+                  "rejected": {
+                    "band": 1
+                  },
+                  "locality": {
+                    "n": 49,
+                    "k": {
+                      "11": 49
+                    },
+                    "max_abs_constructed": 28672,
+                    "max_abs_total": 28672,
+                    "mean_abs_total": 28672.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -326860
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 28672,
+                    "max_abs_total": 28672,
+                    "mean_abs_total": 28672.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -269516
+                  }
+                }
+              }
+            }
+          },
+          "svd": {
+            "rung": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "11": 1000
+                  },
+                  "max_abs_constructed": 34432,
+                  "max_abs_total": 97536,
+                  "mean_abs_total": 27136.768,
+                  "adjusted": 18,
+                  "max_abs_adjustment": 114688,
+                  "rung_steps_mean": 12.0,
+                  "rung_steps_max": 12,
+                  "genes_mean": 12.0,
+                  "genes_max": 12,
+                  "max_band_offset": -13132
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 34432,
+                    "max_abs_total": 80256,
+                    "mean_abs_total": 34222.08,
+                    "adjusted": 2,
+                    "max_abs_adjustment": 114688,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -320332
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 34432,
+                    "max_abs_total": 34432,
+                    "mean_abs_total": 20216.32,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -275276
+                  }
+                }
+              }
+            },
+            "k": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "11": 979,
+                    "12": 21
+                  },
+                  "max_abs_constructed": 97536,
+                  "max_abs_total": 97536,
+                  "mean_abs_total": 27699.328,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 12.021,
+                  "rung_steps_max": 13,
+                  "genes_mean": 12.021,
+                  "genes_max": 13,
+                  "max_band_offset": -13132
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 48,
+                      "12": 2
+                    },
+                    "max_abs_constructed": 86784,
+                    "max_abs_total": 86784,
+                    "mean_abs_total": 33960.96,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.04,
+                    "rung_steps_max": 13,
+                    "genes_mean": 12.04,
+                    "genes_max": 13,
+                    "max_band_offset": -326860
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 34432,
+                    "max_abs_total": 34432,
+                    "mean_abs_total": 21122.56,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -257996
+                  }
+                }
+              }
+            },
+            "reject": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 982,
+                "rejected": {
+                  "band": 18
+                },
+                "locality": {
+                  "n": 982,
+                  "k": {
+                    "11": 982
+                  },
+                  "max_abs_constructed": 34432,
+                  "max_abs_total": 34432,
+                  "mean_abs_total": 26114.60692,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 12.0,
+                  "rung_steps_max": 12,
+                  "genes_mean": 12.0,
+                  "genes_max": 12,
+                  "max_band_offset": -13132
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 48,
+                  "starts": 50,
+                  "fraction": 0.96,
+                  "rejected": {
+                    "band": 2
+                  },
+                  "locality": {
+                    "n": 48,
+                    "k": {
+                      "11": 48
+                    },
+                    "max_abs_constructed": 34432,
+                    "max_abs_total": 34432,
+                    "mean_abs_total": 32304.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -320332
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 34432,
+                    "max_abs_total": 34432,
+                    "mean_abs_total": 20216.32,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -275276
+                  }
+                }
+              }
+            }
+          },
+          "fixed_operator": {
+            "rung": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "11": 1000
+                  },
+                  "max_abs_constructed": 28672,
+                  "max_abs_total": 86016,
+                  "mean_abs_total": 29302.784,
+                  "adjusted": 11,
+                  "max_abs_adjustment": 114688,
+                  "rung_steps_mean": 12.0,
+                  "rung_steps_max": 12,
+                  "genes_mean": 12.0,
+                  "genes_max": 12,
+                  "max_band_offset": -68812
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 28672,
+                    "max_abs_total": 86016,
+                    "mean_abs_total": 29818.88,
+                    "adjusted": 1,
+                    "max_abs_adjustment": 114688,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -326860
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 28672,
+                    "max_abs_total": 28672,
+                    "mean_abs_total": 28672.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -269516
+                  }
+                }
+              }
+            },
+            "k": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "11": 989,
+                    "12": 11
+                  },
+                  "max_abs_constructed": 86016,
+                  "max_abs_total": 86016,
+                  "mean_abs_total": 29302.784,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 12.011,
+                  "rung_steps_max": 13,
+                  "genes_mean": 12.011,
+                  "genes_max": 13,
+                  "max_band_offset": -68812
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 49,
+                      "12": 1
+                    },
+                    "max_abs_constructed": 86016,
+                    "max_abs_total": 86016,
+                    "mean_abs_total": 29818.88,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.02,
+                    "rung_steps_max": 13,
+                    "genes_mean": 12.02,
+                    "genes_max": 13,
+                    "max_band_offset": -326860
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 28672,
+                    "max_abs_total": 28672,
+                    "mean_abs_total": 28672.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -269516
+                  }
+                }
+              }
+            },
+            "reject": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 989,
+                "rejected": {
+                  "band": 11
+                },
+                "locality": {
+                  "n": 989,
+                  "k": {
+                    "11": 989
+                  },
+                  "max_abs_constructed": 28672,
+                  "max_abs_total": 28672,
+                  "mean_abs_total": 28672.0,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 12.0,
+                  "rung_steps_max": 12,
+                  "genes_mean": 12.0,
+                  "genes_max": 12,
+                  "max_band_offset": -68812
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 49,
+                  "starts": 50,
+                  "fraction": 0.98,
+                  "rejected": {
+                    "band": 1
+                  },
+                  "locality": {
+                    "n": 49,
+                    "k": {
+                      "11": 49
+                    },
+                    "max_abs_constructed": 28672,
+                    "max_abs_total": 28672,
+                    "mean_abs_total": 28672.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -326860
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 28672,
+                    "max_abs_total": 28672,
+                    "mean_abs_total": 28672.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -269516
+                  }
+                }
+              }
+            }
+          }
+        },
+        "0.3": {
+          "hybrid": {
+            "rung": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "11": 1000
+                  },
+                  "max_abs_constructed": 34432,
+                  "max_abs_total": 86016,
+                  "mean_abs_total": 30964.48,
+                  "adjusted": 69,
+                  "max_abs_adjustment": 114688,
+                  "rung_steps_mean": 12.0,
+                  "rung_steps_max": 12,
+                  "genes_mean": 12.0,
+                  "genes_max": 12,
+                  "max_band_offset": -3123
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 34432,
+                    "max_abs_total": 34432,
+                    "mean_abs_total": 24755.2,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -18867
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 34432,
+                    "max_abs_total": 86016,
+                    "mean_abs_total": 39575.04,
+                    "adjusted": 8,
+                    "max_abs_adjustment": 114688,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -6067
+                  }
+                }
+              }
+            },
+            "k": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "11": 947,
+                    "12": 53
+                  },
+                  "max_abs_constructed": 97536,
+                  "max_abs_total": 97536,
+                  "mean_abs_total": 30354.56,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 12.053,
+                  "rung_steps_max": 13,
+                  "genes_mean": 12.053,
+                  "genes_max": 13,
+                  "max_band_offset": -3123
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 34432,
+                    "max_abs_total": 34432,
+                    "mean_abs_total": 24117.76,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -28851
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 43,
+                      "12": 7
+                    },
+                    "max_abs_constructed": 86016,
+                    "max_abs_total": 86016,
+                    "mean_abs_total": 37621.76,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.14,
+                    "rung_steps_max": 13,
+                    "genes_mean": 12.14,
+                    "genes_max": 13,
+                    "max_band_offset": -4659
+                  }
+                }
+              }
+            },
+            "reject": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 931,
+                "rejected": {
+                  "band": 69
+                },
+                "locality": {
+                  "n": 931,
+                  "k": {
+                    "11": 931
+                  },
+                  "max_abs_constructed": 34432,
+                  "max_abs_total": 34432,
+                  "mean_abs_total": 27082.38024,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 12.0,
+                  "rung_steps_max": 12,
+                  "genes_mean": 12.0,
+                  "genes_max": 12,
+                  "max_band_offset": -3123
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 34432,
+                    "max_abs_total": 34432,
+                    "mean_abs_total": 24755.2,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -18867
+                  }
+                },
+                "mlp": {
+                  "returned": 42,
+                  "starts": 50,
+                  "fraction": 0.84,
+                  "rejected": {
+                    "band": 8
+                  },
+                  "locality": {
+                    "n": 42,
+                    "k": {
+                      "11": 42
+                    },
+                    "max_abs_constructed": 34432,
+                    "max_abs_total": 34432,
+                    "mean_abs_total": 31277.71429,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -6067
+                  }
+                }
+              }
+            }
+          },
+          "prune": {
+            "rung": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "11": 1000
+                  },
+                  "max_abs_constructed": 28672,
+                  "max_abs_total": 86016,
+                  "mean_abs_total": 35323.904,
+                  "adjusted": 116,
+                  "max_abs_adjustment": 114688,
+                  "rung_steps_mean": 12.0,
+                  "rung_steps_max": 12,
+                  "genes_mean": 12.0,
+                  "genes_max": 12,
+                  "max_band_offset": -17203
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 28672,
+                    "max_abs_total": 28672,
+                    "mean_abs_total": 28672.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -45875
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 28672,
+                    "max_abs_total": 86016,
+                    "mean_abs_total": 34406.4,
+                    "adjusted": 5,
+                    "max_abs_adjustment": 114688,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -17203
+                  }
+                }
+              }
+            },
+            "k": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "11": 884,
+                    "12": 116
+                  },
+                  "max_abs_constructed": 86016,
+                  "max_abs_total": 86016,
+                  "mean_abs_total": 35323.904,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 12.116,
+                  "rung_steps_max": 13,
+                  "genes_mean": 12.116,
+                  "genes_max": 13,
+                  "max_band_offset": -17203
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 28672,
+                    "max_abs_total": 28672,
+                    "mean_abs_total": 28672.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -45875
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 45,
+                      "12": 5
+                    },
+                    "max_abs_constructed": 86016,
+                    "max_abs_total": 86016,
+                    "mean_abs_total": 34406.4,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.1,
+                    "rung_steps_max": 13,
+                    "genes_mean": 12.1,
+                    "genes_max": 13,
+                    "max_band_offset": -17203
+                  }
+                }
+              }
+            },
+            "reject": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 884,
+                "rejected": {
+                  "band": 116
+                },
+                "locality": {
+                  "n": 884,
+                  "k": {
+                    "11": 884
+                  },
+                  "max_abs_constructed": 28672,
+                  "max_abs_total": 28672,
+                  "mean_abs_total": 28672.0,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 12.0,
+                  "rung_steps_max": 12,
+                  "genes_mean": 12.0,
+                  "genes_max": 12,
+                  "max_band_offset": -17203
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 28672,
+                    "max_abs_total": 28672,
+                    "mean_abs_total": 28672.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -45875
+                  }
+                },
+                "mlp": {
+                  "returned": 45,
+                  "starts": 50,
+                  "fraction": 0.9,
+                  "rejected": {
+                    "band": 5
+                  },
+                  "locality": {
+                    "n": 45,
+                    "k": {
+                      "11": 45
+                    },
+                    "max_abs_constructed": 28672,
+                    "max_abs_total": 28672,
+                    "mean_abs_total": 28672.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -17203
+                  }
+                }
+              }
+            }
+          },
+          "svd": {
+            "rung": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "11": 1000
+                  },
+                  "max_abs_constructed": 34432,
+                  "max_abs_total": 80256,
+                  "mean_abs_total": 29720.192,
+                  "adjusted": 50,
+                  "max_abs_adjustment": 114688,
+                  "rung_steps_mean": 12.0,
+                  "rung_steps_max": 12,
+                  "genes_mean": 12.0,
+                  "genes_max": 12,
+                  "max_band_offset": -1971
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 34432,
+                    "max_abs_total": 34432,
+                    "mean_abs_total": 20646.4,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -18611
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 34432,
+                    "max_abs_total": 80256,
+                    "mean_abs_total": 40381.44,
+                    "adjusted": 8,
+                    "max_abs_adjustment": 114688,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -5683
+                  }
+                }
+              }
+            },
+            "k": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "11": 952,
+                    "12": 48
+                  },
+                  "max_abs_constructed": 80256,
+                  "max_abs_total": 80256,
+                  "mean_abs_total": 28580.992,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 12.048,
+                  "rung_steps_max": 13,
+                  "genes_mean": 12.048,
+                  "genes_max": 13,
+                  "max_band_offset": -1971
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 34432,
+                    "max_abs_total": 34432,
+                    "mean_abs_total": 23234.56,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -18483
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 42,
+                      "12": 8
+                    },
+                    "max_abs_constructed": 80256,
+                    "max_abs_total": 80256,
+                    "mean_abs_total": 39905.28,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.16,
+                    "rung_steps_max": 13,
+                    "genes_mean": 12.16,
+                    "genes_max": 13,
+                    "max_band_offset": -5683
+                  }
+                }
+              }
+            },
+            "reject": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 950,
+                "rejected": {
+                  "band": 50
+                },
+                "locality": {
+                  "n": 950,
+                  "k": {
+                    "11": 950
+                  },
+                  "max_abs_constructed": 34432,
+                  "max_abs_total": 34432,
+                  "mean_abs_total": 27060.41263,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 12.0,
+                  "rung_steps_max": 12,
+                  "genes_mean": 12.0,
+                  "genes_max": 12,
+                  "max_band_offset": -1971
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 34432,
+                    "max_abs_total": 34432,
+                    "mean_abs_total": 20646.4,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -18611
+                  }
+                },
+                "mlp": {
+                  "returned": 42,
+                  "starts": 50,
+                  "fraction": 0.84,
+                  "rejected": {
+                    "band": 8
+                  },
+                  "locality": {
+                    "n": 42,
+                    "k": {
+                      "11": 42
+                    },
+                    "max_abs_constructed": 34432,
+                    "max_abs_total": 34432,
+                    "mean_abs_total": 32786.28571,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -5683
+                  }
+                }
+              }
+            }
+          },
+          "fixed_operator": {
+            "rung": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "11": 1000
+                  },
+                  "max_abs_constructed": 28672,
+                  "max_abs_total": 86016,
+                  "mean_abs_total": 35323.904,
+                  "adjusted": 116,
+                  "max_abs_adjustment": 114688,
+                  "rung_steps_mean": 12.0,
+                  "rung_steps_max": 12,
+                  "genes_mean": 12.0,
+                  "genes_max": 12,
+                  "max_band_offset": -17203
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 28672,
+                    "max_abs_total": 28672,
+                    "mean_abs_total": 28672.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -45875
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 28672,
+                    "max_abs_total": 86016,
+                    "mean_abs_total": 34406.4,
+                    "adjusted": 5,
+                    "max_abs_adjustment": 114688,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -17203
+                  }
+                }
+              }
+            },
+            "k": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "11": 884,
+                    "12": 116
+                  },
+                  "max_abs_constructed": 86016,
+                  "max_abs_total": 86016,
+                  "mean_abs_total": 35323.904,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 12.116,
+                  "rung_steps_max": 13,
+                  "genes_mean": 12.116,
+                  "genes_max": 13,
+                  "max_band_offset": -17203
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 28672,
+                    "max_abs_total": 28672,
+                    "mean_abs_total": 28672.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -45875
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 45,
+                      "12": 5
+                    },
+                    "max_abs_constructed": 86016,
+                    "max_abs_total": 86016,
+                    "mean_abs_total": 34406.4,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.1,
+                    "rung_steps_max": 13,
+                    "genes_mean": 12.1,
+                    "genes_max": 13,
+                    "max_band_offset": -17203
+                  }
+                }
+              }
+            },
+            "reject": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 884,
+                "rejected": {
+                  "band": 116
+                },
+                "locality": {
+                  "n": 884,
+                  "k": {
+                    "11": 884
+                  },
+                  "max_abs_constructed": 28672,
+                  "max_abs_total": 28672,
+                  "mean_abs_total": 28672.0,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 12.0,
+                  "rung_steps_max": 12,
+                  "genes_mean": 12.0,
+                  "genes_max": 12,
+                  "max_band_offset": -17203
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 50
+                    },
+                    "max_abs_constructed": 28672,
+                    "max_abs_total": 28672,
+                    "mean_abs_total": 28672.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -45875
+                  }
+                },
+                "mlp": {
+                  "returned": 45,
+                  "starts": 50,
+                  "fraction": 0.9,
+                  "rejected": {
+                    "band": 5
+                  },
+                  "locality": {
+                    "n": 45,
+                    "k": {
+                      "11": 45
+                    },
+                    "max_abs_constructed": 28672,
+                    "max_abs_total": 28672,
+                    "mean_abs_total": 28672.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 12.0,
+                    "rung_steps_max": 12,
+                    "genes_mean": 12.0,
+                    "genes_max": 12,
+                    "max_band_offset": -17203
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "1.5B": {
+      "build_hash": "a7e8ad76999211f883419105a9bcd5d337bbf4f59782af3953178bf810e60b1e",
+      "dims": {
+        "hidden": 1536,
+        "intermediate": 8960,
+        "vocab": 151936,
+        "layers": 28,
+        "q_heads": 12,
+        "kv_heads": 2,
+        "head_dim": 128
+      },
+      "targets": {
+        "0.1": {
+          "hybrid": {
+            "rung": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "10": 744,
+                    "11": 256
+                  },
+                  "max_abs_constructed": 196608,
+                  "max_abs_total": 200448,
+                  "mean_abs_total": 192628.224,
+                  "adjusted": 5,
+                  "max_abs_adjustment": 393216,
+                  "rung_steps_mean": 11.256,
+                  "rung_steps_max": 12,
+                  "genes_mean": 11.256,
+                  "genes_max": 12,
+                  "max_band_offset": -3503155
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "10": 29,
+                      "11": 21
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 200448,
+                    "mean_abs_total": 193720.32,
+                    "adjusted": 2,
+                    "max_abs_adjustment": 393216,
+                    "rung_steps_mean": 11.42,
+                    "rung_steps_max": 12,
+                    "genes_mean": 11.42,
+                    "genes_max": 12,
+                    "max_band_offset": -3471667
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "10": 48,
+                      "11": 2
+                    },
+                    "max_abs_constructed": 193536,
+                    "max_abs_total": 3931392,
+                    "mean_abs_total": 267555.84,
+                    "adjusted": 1,
+                    "max_abs_adjustment": 4124928,
+                    "rung_steps_mean": 11.04,
+                    "rung_steps_max": 12,
+                    "genes_mean": 11.04,
+                    "genes_max": 12,
+                    "max_band_offset": -3472435
+                  }
+                }
+              }
+            },
+            "k": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "10": 733,
+                    "11": 267
+                  },
+                  "max_abs_constructed": 200448,
+                  "max_abs_total": 200448,
+                  "mean_abs_total": 192795.648,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 11.267,
+                  "rung_steps_max": 12,
+                  "genes_mean": 11.267,
+                  "genes_max": 12,
+                  "max_band_offset": -3503155
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "10": 22,
+                      "11": 28
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 196608,
+                    "mean_abs_total": 193873.92,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.56,
+                    "rung_steps_max": 12,
+                    "genes_mean": 11.56,
+                    "genes_max": 12,
+                    "max_band_offset": -3471667
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "10": 47,
+                      "11": 3
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 196608,
+                    "mean_abs_total": 192890.88,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.06,
+                    "rung_steps_max": 12,
+                    "genes_mean": 11.06,
+                    "genes_max": 12,
+                    "max_band_offset": -3472435
+                  }
+                }
+              }
+            },
+            "reject": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 995,
+                "rejected": {
+                  "band": 5
+                },
+                "locality": {
+                  "n": 995,
+                  "k": {
+                    "10": 739,
+                    "11": 256
+                  },
+                  "max_abs_constructed": 196608,
+                  "max_abs_total": 196608,
+                  "mean_abs_total": 192600.5065,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 11.25728643,
+                  "rung_steps_max": 12,
+                  "genes_mean": 11.25728643,
+                  "genes_max": 12,
+                  "max_band_offset": -3503155
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 48,
+                  "starts": 50,
+                  "fraction": 0.96,
+                  "rejected": {
+                    "band": 2
+                  },
+                  "locality": {
+                    "n": 48,
+                    "k": {
+                      "10": 27,
+                      "11": 21
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 196608,
+                    "mean_abs_total": 193520.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.4375,
+                    "rung_steps_max": 12,
+                    "genes_mean": 11.4375,
+                    "genes_max": 12,
+                    "max_band_offset": -3471667
+                  }
+                },
+                "mlp": {
+                  "returned": 49,
+                  "starts": 50,
+                  "fraction": 0.98,
+                  "rejected": {
+                    "band": 1
+                  },
+                  "locality": {
+                    "n": 49,
+                    "k": {
+                      "10": 48,
+                      "11": 1
+                    },
+                    "max_abs_constructed": 193536,
+                    "max_abs_total": 193536,
+                    "mean_abs_total": 192783.6735,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.02040816,
+                    "rung_steps_max": 12,
+                    "genes_mean": 11.02040816,
+                    "genes_max": 12,
+                    "max_band_offset": -3472435
+                  }
+                }
+              }
+            }
+          },
+          "prune": {
+            "rung": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "10": 1000
+                  },
+                  "max_abs_constructed": 196608,
+                  "max_abs_total": 196608,
+                  "mean_abs_total": 196608.0,
+                  "adjusted": 22,
+                  "max_abs_adjustment": 393216,
+                  "rung_steps_mean": 11.0,
+                  "rung_steps_max": 11,
+                  "genes_mean": 11.0,
+                  "genes_max": 11,
+                  "max_band_offset": -3519283
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "10": 50
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 196608,
+                    "mean_abs_total": 196608.0,
+                    "adjusted": 1,
+                    "max_abs_adjustment": 393216,
+                    "rung_steps_mean": 11.0,
+                    "rung_steps_max": 11,
+                    "genes_mean": 11.0,
+                    "genes_max": 11,
+                    "max_band_offset": -3912499
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "10": 50
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 196608,
+                    "mean_abs_total": 196608.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.0,
+                    "rung_steps_max": 11,
+                    "genes_mean": 11.0,
+                    "genes_max": 11,
+                    "max_band_offset": -3519283
+                  }
+                }
+              }
+            },
+            "k": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "10": 980,
+                    "11": 20
+                  },
+                  "max_abs_constructed": 196608,
+                  "max_abs_total": 196608,
+                  "mean_abs_total": 196608.0,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 11.02,
+                  "rung_steps_max": 12,
+                  "genes_mean": 11.02,
+                  "genes_max": 12,
+                  "max_band_offset": -3519283
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "10": 49,
+                      "11": 1
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 196608,
+                    "mean_abs_total": 196608.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.02,
+                    "rung_steps_max": 12,
+                    "genes_mean": 11.02,
+                    "genes_max": 12,
+                    "max_band_offset": -3912499
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "10": 50
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 196608,
+                    "mean_abs_total": 196608.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.0,
+                    "rung_steps_max": 11,
+                    "genes_mean": 11.0,
+                    "genes_max": 11,
+                    "max_band_offset": -3519283
+                  }
+                }
+              }
+            },
+            "reject": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 978,
+                "rejected": {
+                  "band": 22
+                },
+                "locality": {
+                  "n": 978,
+                  "k": {
+                    "10": 978
+                  },
+                  "max_abs_constructed": 196608,
+                  "max_abs_total": 196608,
+                  "mean_abs_total": 196608.0,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 11.0,
+                  "rung_steps_max": 11,
+                  "genes_mean": 11.0,
+                  "genes_max": 11,
+                  "max_band_offset": -3519283
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 49,
+                  "starts": 50,
+                  "fraction": 0.98,
+                  "rejected": {
+                    "band": 1
+                  },
+                  "locality": {
+                    "n": 49,
+                    "k": {
+                      "10": 49
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 196608,
+                    "mean_abs_total": 196608.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.0,
+                    "rung_steps_max": 11,
+                    "genes_mean": 11.0,
+                    "genes_max": 11,
+                    "max_band_offset": -3912499
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "10": 50
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 196608,
+                    "mean_abs_total": 196608.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.0,
+                    "rung_steps_max": 11,
+                    "genes_mean": 11.0,
+                    "genes_max": 11,
+                    "max_band_offset": -3519283
+                  }
+                }
+              }
+            }
+          },
+          "svd": {
+            "rung": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "11": 422,
+                    "10": 578
+                  },
+                  "max_abs_constructed": 193536,
+                  "max_abs_total": 200448,
+                  "mean_abs_total": 192399.36,
+                  "adjusted": 9,
+                  "max_abs_adjustment": 393216,
+                  "rung_steps_mean": 11.422,
+                  "rung_steps_max": 12,
+                  "genes_mean": 11.422,
+                  "genes_max": 12,
+                  "max_band_offset": -3463219
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 43,
+                      "10": 7
+                    },
+                    "max_abs_constructed": 193536,
+                    "max_abs_total": 200448,
+                    "mean_abs_total": 190632.96,
+                    "adjusted": 1,
+                    "max_abs_adjustment": 393216,
+                    "rung_steps_mean": 11.86,
+                    "rung_steps_max": 12,
+                    "genes_mean": 11.86,
+                    "genes_max": 12,
+                    "max_band_offset": -3478579
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "10": 49,
+                      "11": 1
+                    },
+                    "max_abs_constructed": 193536,
+                    "max_abs_total": 193536,
+                    "mean_abs_total": 192783.36,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.02,
+                    "rung_steps_max": 12,
+                    "genes_mean": 11.02,
+                    "genes_max": 12,
+                    "max_band_offset": -3479347
+                  }
+                }
+              }
+            },
+            "k": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "11": 409,
+                    "10": 591
+                  },
+                  "max_abs_constructed": 200448,
+                  "max_abs_total": 200448,
+                  "mean_abs_total": 192095.232,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 11.409,
+                  "rung_steps_max": 12,
+                  "genes_mean": 11.409,
+                  "genes_max": 12,
+                  "max_band_offset": -3463219
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 46,
+                      "10": 4
+                    },
+                    "max_abs_constructed": 193536,
+                    "max_abs_total": 193536,
+                    "mean_abs_total": 191016.96,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.92,
+                    "rung_steps_max": 12,
+                    "genes_mean": 11.92,
+                    "genes_max": 12,
+                    "max_band_offset": -3495475
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "10": 47,
+                      "11": 3
+                    },
+                    "max_abs_constructed": 193536,
+                    "max_abs_total": 193536,
+                    "mean_abs_total": 192814.08,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.06,
+                    "rung_steps_max": 12,
+                    "genes_mean": 11.06,
+                    "genes_max": 12,
+                    "max_band_offset": -3479347
+                  }
+                }
+              }
+            },
+            "reject": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 991,
+                "rejected": {
+                  "band": 9
+                },
+                "locality": {
+                  "n": 991,
+                  "k": {
+                    "11": 422,
+                    "10": 569
+                  },
+                  "max_abs_constructed": 193536,
+                  "max_abs_total": 193536,
+                  "mean_abs_total": 192326.2644,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 11.42583249,
+                  "rung_steps_max": 12,
+                  "genes_mean": 11.42583249,
+                  "genes_max": 12,
+                  "max_band_offset": -3463219
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 49,
+                  "starts": 50,
+                  "fraction": 0.98,
+                  "rejected": {
+                    "band": 1
+                  },
+                  "locality": {
+                    "n": 49,
+                    "k": {
+                      "11": 43,
+                      "10": 6
+                    },
+                    "max_abs_constructed": 193536,
+                    "max_abs_total": 193536,
+                    "mean_abs_total": 190432.6531,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.87755102,
+                    "rung_steps_max": 12,
+                    "genes_mean": 11.87755102,
+                    "genes_max": 12,
+                    "max_band_offset": -3478579
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "10": 49,
+                      "11": 1
+                    },
+                    "max_abs_constructed": 193536,
+                    "max_abs_total": 193536,
+                    "mean_abs_total": 192783.36,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.02,
+                    "rung_steps_max": 12,
+                    "genes_mean": 11.02,
+                    "genes_max": 12,
+                    "max_band_offset": -3479347
+                  }
+                }
+              }
+            }
+          },
+          "fixed_operator": {
+            "rung": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "10": 1000
+                  },
+                  "max_abs_constructed": 196608,
+                  "max_abs_total": 196608,
+                  "mean_abs_total": 196608.0,
+                  "adjusted": 22,
+                  "max_abs_adjustment": 393216,
+                  "rung_steps_mean": 11.0,
+                  "rung_steps_max": 11,
+                  "genes_mean": 11.0,
+                  "genes_max": 11,
+                  "max_band_offset": -3519283
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "10": 50
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 196608,
+                    "mean_abs_total": 196608.0,
+                    "adjusted": 1,
+                    "max_abs_adjustment": 393216,
+                    "rung_steps_mean": 11.0,
+                    "rung_steps_max": 11,
+                    "genes_mean": 11.0,
+                    "genes_max": 11,
+                    "max_band_offset": -3912499
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "10": 50
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 196608,
+                    "mean_abs_total": 196608.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.0,
+                    "rung_steps_max": 11,
+                    "genes_mean": 11.0,
+                    "genes_max": 11,
+                    "max_band_offset": -3519283
+                  }
+                }
+              }
+            },
+            "k": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "10": 980,
+                    "11": 20
+                  },
+                  "max_abs_constructed": 196608,
+                  "max_abs_total": 196608,
+                  "mean_abs_total": 196608.0,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 11.02,
+                  "rung_steps_max": 12,
+                  "genes_mean": 11.02,
+                  "genes_max": 12,
+                  "max_band_offset": -3519283
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "10": 49,
+                      "11": 1
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 196608,
+                    "mean_abs_total": 196608.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.02,
+                    "rung_steps_max": 12,
+                    "genes_mean": 11.02,
+                    "genes_max": 12,
+                    "max_band_offset": -3912499
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "10": 50
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 196608,
+                    "mean_abs_total": 196608.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.0,
+                    "rung_steps_max": 11,
+                    "genes_mean": 11.0,
+                    "genes_max": 11,
+                    "max_band_offset": -3519283
+                  }
+                }
+              }
+            },
+            "reject": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 978,
+                "rejected": {
+                  "band": 22
+                },
+                "locality": {
+                  "n": 978,
+                  "k": {
+                    "10": 978
+                  },
+                  "max_abs_constructed": 196608,
+                  "max_abs_total": 196608,
+                  "mean_abs_total": 196608.0,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 11.0,
+                  "rung_steps_max": 11,
+                  "genes_mean": 11.0,
+                  "genes_max": 11,
+                  "max_band_offset": -3519283
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 49,
+                  "starts": 50,
+                  "fraction": 0.98,
+                  "rejected": {
+                    "band": 1
+                  },
+                  "locality": {
+                    "n": 49,
+                    "k": {
+                      "10": 49
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 196608,
+                    "mean_abs_total": 196608.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.0,
+                    "rung_steps_max": 11,
+                    "genes_mean": 11.0,
+                    "genes_max": 11,
+                    "max_band_offset": -3912499
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "10": 50
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 196608,
+                    "mean_abs_total": 196608.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.0,
+                    "rung_steps_max": 11,
+                    "genes_mean": 11.0,
+                    "genes_max": 11,
+                    "max_band_offset": -3519283
+                  }
+                }
+              }
+            }
+          }
+        },
+        "0.2": {
+          "hybrid": {
+            "rung": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "10": 789,
+                    "11": 211
+                  },
+                  "max_abs_constructed": 196608,
+                  "max_abs_total": 200448,
+                  "mean_abs_total": 192171.264,
+                  "adjusted": 13,
+                  "max_abs_adjustment": 393216,
+                  "rung_steps_mean": 11.211,
+                  "rung_steps_max": 12,
+                  "genes_mean": 11.211,
+                  "genes_max": 12,
+                  "max_band_offset": -3427430
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "10": 35,
+                      "11": 15
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 200448,
+                    "mean_abs_total": 193597.44,
+                    "adjusted": 4,
+                    "max_abs_adjustment": 393216,
+                    "rung_steps_mean": 11.3,
+                    "rung_steps_max": 12,
+                    "genes_mean": 11.3,
+                    "genes_max": 12,
+                    "max_band_offset": -3425126
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "10": 50
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 196608,
+                    "mean_abs_total": 193843.2,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.0,
+                    "rung_steps_max": 11,
+                    "genes_mean": 11.0,
+                    "genes_max": 11,
+                    "max_band_offset": -3425894
+                  }
+                }
+              }
+            },
+            "k": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "10": 816,
+                    "11": 184
+                  },
+                  "max_abs_constructed": 200448,
+                  "max_abs_total": 200448,
+                  "mean_abs_total": 192643.584,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 11.184,
+                  "rung_steps_max": 12,
+                  "genes_mean": 11.184,
+                  "genes_max": 12,
+                  "max_band_offset": -3427430
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "10": 28,
+                      "11": 22
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 196608,
+                    "mean_abs_total": 191462.4,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.44,
+                    "rung_steps_max": 12,
+                    "genes_mean": 11.44,
+                    "genes_max": 12,
+                    "max_band_offset": -3475814
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "10": 50
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 196608,
+                    "mean_abs_total": 194304.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.0,
+                    "rung_steps_max": 11,
+                    "genes_mean": 11.0,
+                    "genes_max": 11,
+                    "max_band_offset": -3425894
+                  }
+                }
+              }
+            },
+            "reject": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 987,
+                "rejected": {
+                  "band": 13
+                },
+                "locality": {
+                  "n": 987,
+                  "k": {
+                    "10": 776,
+                    "11": 211
+                  },
+                  "max_abs_constructed": 196608,
+                  "max_abs_total": 196608,
+                  "mean_abs_total": 192097.2644,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 11.21377913,
+                  "rung_steps_max": 12,
+                  "genes_mean": 11.21377913,
+                  "genes_max": 12,
+                  "max_band_offset": -3427430
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 46,
+                  "starts": 50,
+                  "fraction": 0.92,
+                  "rejected": {
+                    "band": 4
+                  },
+                  "locality": {
+                    "n": 46,
+                    "k": {
+                      "10": 31,
+                      "11": 15
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 196608,
+                    "mean_abs_total": 193252.1739,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.32608696,
+                    "rung_steps_max": 12,
+                    "genes_mean": 11.32608696,
+                    "genes_max": 12,
+                    "max_band_offset": -3425126
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "10": 50
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 196608,
+                    "mean_abs_total": 193843.2,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.0,
+                    "rung_steps_max": 11,
+                    "genes_mean": 11.0,
+                    "genes_max": 11,
+                    "max_band_offset": -3425894
+                  }
+                }
+              }
+            }
+          },
+          "prune": {
+            "rung": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "10": 1000
+                  },
+                  "max_abs_constructed": 196608,
+                  "max_abs_total": 196608,
+                  "mean_abs_total": 196608.0,
+                  "adjusted": 32,
+                  "max_abs_adjustment": 393216,
+                  "rung_steps_mean": 11.0,
+                  "rung_steps_max": 11,
+                  "genes_mean": 11.0,
+                  "genes_max": 11,
+                  "max_band_offset": -3499622
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "10": 50
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 196608,
+                    "mean_abs_total": 196608.0,
+                    "adjusted": 2,
+                    "max_abs_adjustment": 393216,
+                    "rung_steps_mean": 11.0,
+                    "rung_steps_max": 11,
+                    "genes_mean": 11.0,
+                    "genes_max": 11,
+                    "max_band_offset": -4089446
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "10": 50
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 196608,
+                    "mean_abs_total": 196608.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.0,
+                    "rung_steps_max": 11,
+                    "genes_mean": 11.0,
+                    "genes_max": 11,
+                    "max_band_offset": -3696230
+                  }
+                }
+              }
+            },
+            "k": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "10": 977,
+                    "11": 23
+                  },
+                  "max_abs_constructed": 196608,
+                  "max_abs_total": 196608,
+                  "mean_abs_total": 196608.0,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 11.023,
+                  "rung_steps_max": 12,
+                  "genes_mean": 11.023,
+                  "genes_max": 12,
+                  "max_band_offset": -3499622
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "10": 48,
+                      "11": 2
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 196608,
+                    "mean_abs_total": 196608.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.04,
+                    "rung_steps_max": 12,
+                    "genes_mean": 11.04,
+                    "genes_max": 12,
+                    "max_band_offset": -4089446
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "10": 50
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 196608,
+                    "mean_abs_total": 196608.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.0,
+                    "rung_steps_max": 11,
+                    "genes_mean": 11.0,
+                    "genes_max": 11,
+                    "max_band_offset": -3696230
+                  }
+                }
+              }
+            },
+            "reject": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 968,
+                "rejected": {
+                  "band": 32
+                },
+                "locality": {
+                  "n": 968,
+                  "k": {
+                    "10": 968
+                  },
+                  "max_abs_constructed": 196608,
+                  "max_abs_total": 196608,
+                  "mean_abs_total": 196608.0,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 11.0,
+                  "rung_steps_max": 11,
+                  "genes_mean": 11.0,
+                  "genes_max": 11,
+                  "max_band_offset": -3499622
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 48,
+                  "starts": 50,
+                  "fraction": 0.96,
+                  "rejected": {
+                    "band": 2
+                  },
+                  "locality": {
+                    "n": 48,
+                    "k": {
+                      "10": 48
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 196608,
+                    "mean_abs_total": 196608.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.0,
+                    "rung_steps_max": 11,
+                    "genes_mean": 11.0,
+                    "genes_max": 11,
+                    "max_band_offset": -4089446
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "10": 50
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 196608,
+                    "mean_abs_total": 196608.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.0,
+                    "rung_steps_max": 11,
+                    "genes_mean": 11.0,
+                    "genes_max": 11,
+                    "max_band_offset": -3696230
+                  }
+                }
+              }
+            }
+          },
+          "svd": {
+            "rung": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "10": 668,
+                    "11": 332
+                  },
+                  "max_abs_constructed": 193536,
+                  "max_abs_total": 200448,
+                  "mean_abs_total": 191139.84,
+                  "adjusted": 14,
+                  "max_abs_adjustment": 393216,
+                  "rung_steps_mean": 11.332,
+                  "rung_steps_max": 12,
+                  "genes_mean": 11.332,
+                  "genes_max": 12,
+                  "max_band_offset": -3442022
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 33,
+                      "10": 17
+                    },
+                    "max_abs_constructed": 193536,
+                    "max_abs_total": 200448,
+                    "mean_abs_total": 188513.28,
+                    "adjusted": 1,
+                    "max_abs_adjustment": 393216,
+                    "rung_steps_mean": 11.66,
+                    "rung_steps_max": 12,
+                    "genes_mean": 11.66,
+                    "genes_max": 12,
+                    "max_band_offset": -3611750
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "10": 49,
+                      "11": 1
+                    },
+                    "max_abs_constructed": 193536,
+                    "max_abs_total": 193536,
+                    "mean_abs_total": 192783.36,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.02,
+                    "rung_steps_max": 12,
+                    "genes_mean": 11.02,
+                    "genes_max": 12,
+                    "max_band_offset": -3612518
+                  }
+                }
+              }
+            },
+            "k": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "10": 689,
+                    "11": 311
+                  },
+                  "max_abs_constructed": 200448,
+                  "max_abs_total": 200448,
+                  "mean_abs_total": 190671.36,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 11.311,
+                  "rung_steps_max": 12,
+                  "genes_mean": 11.311,
+                  "genes_max": 12,
+                  "max_band_offset": -3442022
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 39,
+                      "10": 11
+                    },
+                    "max_abs_constructed": 200448,
+                    "max_abs_total": 200448,
+                    "mean_abs_total": 189573.12,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.78,
+                    "rung_steps_max": 12,
+                    "genes_mean": 11.78,
+                    "genes_max": 12,
+                    "max_band_offset": -3611750
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "10": 49,
+                      "11": 1
+                    },
+                    "max_abs_constructed": 193536,
+                    "max_abs_total": 193536,
+                    "mean_abs_total": 192783.36,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.02,
+                    "rung_steps_max": 12,
+                    "genes_mean": 11.02,
+                    "genes_max": 12,
+                    "max_band_offset": -3612518
+                  }
+                }
+              }
+            },
+            "reject": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 986,
+                "rejected": {
+                  "band": 14
+                },
+                "locality": {
+                  "n": 986,
+                  "k": {
+                    "10": 654,
+                    "11": 332
+                  },
+                  "max_abs_constructed": 193536,
+                  "max_abs_total": 193536,
+                  "mean_abs_total": 191007.6755,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 11.336714,
+                  "rung_steps_max": 12,
+                  "genes_mean": 11.336714,
+                  "genes_max": 12,
+                  "max_band_offset": -3442022
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 49,
+                  "starts": 50,
+                  "fraction": 0.98,
+                  "rejected": {
+                    "band": 1
+                  },
+                  "locality": {
+                    "n": 49,
+                    "k": {
+                      "11": 33,
+                      "10": 16
+                    },
+                    "max_abs_constructed": 193536,
+                    "max_abs_total": 193536,
+                    "mean_abs_total": 188269.7143,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.67346939,
+                    "rung_steps_max": 12,
+                    "genes_mean": 11.67346939,
+                    "genes_max": 12,
+                    "max_band_offset": -3611750
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "10": 49,
+                      "11": 1
+                    },
+                    "max_abs_constructed": 193536,
+                    "max_abs_total": 193536,
+                    "mean_abs_total": 192783.36,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.02,
+                    "rung_steps_max": 12,
+                    "genes_mean": 11.02,
+                    "genes_max": 12,
+                    "max_band_offset": -3612518
+                  }
+                }
+              }
+            }
+          },
+          "fixed_operator": {
+            "rung": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "10": 1000
+                  },
+                  "max_abs_constructed": 196608,
+                  "max_abs_total": 196608,
+                  "mean_abs_total": 196608.0,
+                  "adjusted": 32,
+                  "max_abs_adjustment": 393216,
+                  "rung_steps_mean": 11.0,
+                  "rung_steps_max": 11,
+                  "genes_mean": 11.0,
+                  "genes_max": 11,
+                  "max_band_offset": -3499622
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "10": 50
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 196608,
+                    "mean_abs_total": 196608.0,
+                    "adjusted": 2,
+                    "max_abs_adjustment": 393216,
+                    "rung_steps_mean": 11.0,
+                    "rung_steps_max": 11,
+                    "genes_mean": 11.0,
+                    "genes_max": 11,
+                    "max_band_offset": -4089446
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "10": 50
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 196608,
+                    "mean_abs_total": 196608.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.0,
+                    "rung_steps_max": 11,
+                    "genes_mean": 11.0,
+                    "genes_max": 11,
+                    "max_band_offset": -3696230
+                  }
+                }
+              }
+            },
+            "k": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "10": 977,
+                    "11": 23
+                  },
+                  "max_abs_constructed": 196608,
+                  "max_abs_total": 196608,
+                  "mean_abs_total": 196608.0,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 11.023,
+                  "rung_steps_max": 12,
+                  "genes_mean": 11.023,
+                  "genes_max": 12,
+                  "max_band_offset": -3499622
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "10": 48,
+                      "11": 2
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 196608,
+                    "mean_abs_total": 196608.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.04,
+                    "rung_steps_max": 12,
+                    "genes_mean": 11.04,
+                    "genes_max": 12,
+                    "max_band_offset": -4089446
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "10": 50
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 196608,
+                    "mean_abs_total": 196608.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.0,
+                    "rung_steps_max": 11,
+                    "genes_mean": 11.0,
+                    "genes_max": 11,
+                    "max_band_offset": -3696230
+                  }
+                }
+              }
+            },
+            "reject": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 968,
+                "rejected": {
+                  "band": 32
+                },
+                "locality": {
+                  "n": 968,
+                  "k": {
+                    "10": 968
+                  },
+                  "max_abs_constructed": 196608,
+                  "max_abs_total": 196608,
+                  "mean_abs_total": 196608.0,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 11.0,
+                  "rung_steps_max": 11,
+                  "genes_mean": 11.0,
+                  "genes_max": 11,
+                  "max_band_offset": -3499622
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 48,
+                  "starts": 50,
+                  "fraction": 0.96,
+                  "rejected": {
+                    "band": 2
+                  },
+                  "locality": {
+                    "n": 48,
+                    "k": {
+                      "10": 48
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 196608,
+                    "mean_abs_total": 196608.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.0,
+                    "rung_steps_max": 11,
+                    "genes_mean": 11.0,
+                    "genes_max": 11,
+                    "max_band_offset": -4089446
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "10": 50
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 196608,
+                    "mean_abs_total": 196608.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.0,
+                    "rung_steps_max": 11,
+                    "genes_mean": 11.0,
+                    "genes_max": 11,
+                    "max_band_offset": -3696230
+                  }
+                }
+              }
+            }
+          }
+        },
+        "0.3": {
+          "hybrid": {
+            "rung": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "10": 849,
+                    "11": 151
+                  },
+                  "max_abs_constructed": 196608,
+                  "max_abs_total": 3987456,
+                  "mean_abs_total": 211489.536,
+                  "adjusted": 79,
+                  "max_abs_adjustment": 4156416,
+                  "rung_steps_mean": 11.151,
+                  "rung_steps_max": 12,
+                  "genes_mean": 11.151,
+                  "genes_max": 12,
+                  "max_band_offset": -128409
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "10": 45,
+                      "11": 5
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 200448,
+                    "mean_abs_total": 193981.44,
+                    "adjusted": 2,
+                    "max_abs_adjustment": 393216,
+                    "rung_steps_mean": 11.1,
+                    "rung_steps_max": 12,
+                    "genes_mean": 11.1,
+                    "genes_max": 12,
+                    "max_band_offset": -209049
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 8,
+                      "10": 42
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 200448,
+                    "mean_abs_total": 192921.6,
+                    "adjusted": 4,
+                    "max_abs_adjustment": 393216,
+                    "rung_steps_mean": 11.16,
+                    "rung_steps_max": 12,
+                    "genes_mean": 11.16,
+                    "genes_max": 12,
+                    "max_band_offset": -50841
+                  }
+                }
+              }
+            },
+            "k": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "10": 806,
+                    "11": 194
+                  },
+                  "max_abs_constructed": 224256,
+                  "max_abs_total": 224256,
+                  "mean_abs_total": 193370.88,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 11.194,
+                  "rung_steps_max": 12,
+                  "genes_mean": 11.194,
+                  "genes_max": 12,
+                  "max_band_offset": -128409
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "10": 42,
+                      "11": 8
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 196608,
+                    "mean_abs_total": 193044.48,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.16,
+                    "rung_steps_max": 12,
+                    "genes_mean": 11.16,
+                    "genes_max": 12,
+                    "max_band_offset": -212889
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 10,
+                      "10": 40
+                    },
+                    "max_abs_constructed": 200448,
+                    "max_abs_total": 200448,
+                    "mean_abs_total": 192629.76,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.2,
+                    "rung_steps_max": 12,
+                    "genes_mean": 11.2,
+                    "genes_max": 12,
+                    "max_band_offset": -50841
+                  }
+                }
+              }
+            },
+            "reject": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 921,
+                "rejected": {
+                  "band": 79
+                },
+                "locality": {
+                  "n": 921,
+                  "k": {
+                    "10": 775,
+                    "11": 146
+                  },
+                  "max_abs_constructed": 196608,
+                  "max_abs_total": 196608,
+                  "mean_abs_total": 192245.9935,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 11.15852334,
+                  "rung_steps_max": 12,
+                  "genes_mean": 11.15852334,
+                  "genes_max": 12,
+                  "max_band_offset": -128409
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 48,
+                  "starts": 50,
+                  "fraction": 0.96,
+                  "rejected": {
+                    "band": 2
+                  },
+                  "locality": {
+                    "n": 48,
+                    "k": {
+                      "10": 43,
+                      "11": 5
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 196608,
+                    "mean_abs_total": 193712.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.10416667,
+                    "rung_steps_max": 12,
+                    "genes_mean": 11.10416667,
+                    "genes_max": 12,
+                    "max_band_offset": -209049
+                  }
+                },
+                "mlp": {
+                  "returned": 46,
+                  "starts": 50,
+                  "fraction": 0.92,
+                  "rejected": {
+                    "band": 4
+                  },
+                  "locality": {
+                    "n": 46,
+                    "k": {
+                      "11": 8,
+                      "10": 38
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 196608,
+                    "mean_abs_total": 192434.087,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.17391304,
+                    "rung_steps_max": 12,
+                    "genes_mean": 11.17391304,
+                    "genes_max": 12,
+                    "max_band_offset": -50841
+                  }
+                }
+              }
+            }
+          },
+          "prune": {
+            "rung": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "10": 1000
+                  },
+                  "max_abs_constructed": 196608,
+                  "max_abs_total": 196608,
+                  "mean_abs_total": 196608.0,
+                  "adjusted": 108,
+                  "max_abs_adjustment": 393216,
+                  "rung_steps_mean": 11.0,
+                  "rung_steps_max": 11,
+                  "genes_mean": 11.0,
+                  "genes_max": 11,
+                  "max_band_offset": -137625
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "10": 50
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 196608,
+                    "mean_abs_total": 196608.0,
+                    "adjusted": 1,
+                    "max_abs_adjustment": 393216,
+                    "rung_steps_mean": 11.0,
+                    "rung_steps_max": 11,
+                    "genes_mean": 11.0,
+                    "genes_max": 11,
+                    "max_band_offset": -334233
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "10": 50
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 196608,
+                    "mean_abs_total": 196608.0,
+                    "adjusted": 7,
+                    "max_abs_adjustment": 393216,
+                    "rung_steps_mean": 11.0,
+                    "rung_steps_max": 11,
+                    "genes_mean": 11.0,
+                    "genes_max": 11,
+                    "max_band_offset": -137625
+                  }
+                }
+              }
+            },
+            "k": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "10": 897,
+                    "11": 103
+                  },
+                  "max_abs_constructed": 196608,
+                  "max_abs_total": 196608,
+                  "mean_abs_total": 196608.0,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 11.103,
+                  "rung_steps_max": 12,
+                  "genes_mean": 11.103,
+                  "genes_max": 12,
+                  "max_band_offset": -137625
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "10": 49,
+                      "11": 1
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 196608,
+                    "mean_abs_total": 196608.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.02,
+                    "rung_steps_max": 12,
+                    "genes_mean": 11.02,
+                    "genes_max": 12,
+                    "max_band_offset": -334233
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "10": 43,
+                      "11": 7
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 196608,
+                    "mean_abs_total": 196608.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.14,
+                    "rung_steps_max": 12,
+                    "genes_mean": 11.14,
+                    "genes_max": 12,
+                    "max_band_offset": -137625
+                  }
+                }
+              }
+            },
+            "reject": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 892,
+                "rejected": {
+                  "band": 108
+                },
+                "locality": {
+                  "n": 892,
+                  "k": {
+                    "10": 892
+                  },
+                  "max_abs_constructed": 196608,
+                  "max_abs_total": 196608,
+                  "mean_abs_total": 196608.0,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 11.0,
+                  "rung_steps_max": 11,
+                  "genes_mean": 11.0,
+                  "genes_max": 11,
+                  "max_band_offset": -137625
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 49,
+                  "starts": 50,
+                  "fraction": 0.98,
+                  "rejected": {
+                    "band": 1
+                  },
+                  "locality": {
+                    "n": 49,
+                    "k": {
+                      "10": 49
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 196608,
+                    "mean_abs_total": 196608.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.0,
+                    "rung_steps_max": 11,
+                    "genes_mean": 11.0,
+                    "genes_max": 11,
+                    "max_band_offset": -334233
+                  }
+                },
+                "mlp": {
+                  "returned": 43,
+                  "starts": 50,
+                  "fraction": 0.86,
+                  "rejected": {
+                    "band": 7
+                  },
+                  "locality": {
+                    "n": 43,
+                    "k": {
+                      "10": 43
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 196608,
+                    "mean_abs_total": 196608.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.0,
+                    "rung_steps_max": 11,
+                    "genes_mean": 11.0,
+                    "genes_max": 11,
+                    "max_band_offset": -137625
+                  }
+                }
+              }
+            }
+          },
+          "svd": {
+            "rung": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "10": 717,
+                    "11": 283
+                  },
+                  "max_abs_constructed": 193536,
+                  "max_abs_total": 3962880,
+                  "mean_abs_total": 269309.952,
+                  "adjusted": 106,
+                  "max_abs_adjustment": 4156416,
+                  "rung_steps_mean": 11.283,
+                  "rung_steps_max": 12,
+                  "genes_mean": 11.283,
+                  "genes_max": 12,
+                  "max_band_offset": -2457
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 11,
+                      "10": 39
+                    },
+                    "max_abs_constructed": 193536,
+                    "max_abs_total": 200448,
+                    "mean_abs_total": 190141.44,
+                    "adjusted": 1,
+                    "max_abs_adjustment": 393216,
+                    "rung_steps_mean": 11.22,
+                    "rung_steps_max": 12,
+                    "genes_mean": 11.22,
+                    "genes_max": 12,
+                    "max_band_offset": -27033
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "10": 34,
+                      "11": 16
+                    },
+                    "max_abs_constructed": 193536,
+                    "max_abs_total": 3931392,
+                    "mean_abs_total": 264944.64,
+                    "adjusted": 5,
+                    "max_abs_adjustment": 4124928,
+                    "rung_steps_mean": 11.32,
+                    "rung_steps_max": 12,
+                    "genes_mean": 11.32,
+                    "genes_max": 12,
+                    "max_band_offset": -10905
+                  }
+                }
+              }
+            },
+            "k": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "11": 342,
+                    "10": 658
+                  },
+                  "max_abs_constructed": 224256,
+                  "max_abs_total": 224256,
+                  "mean_abs_total": 190780.416,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 11.342,
+                  "rung_steps_max": 12,
+                  "genes_mean": 11.342,
+                  "genes_max": 12,
+                  "max_band_offset": -7065
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "11": 11,
+                      "10": 39
+                    },
+                    "max_abs_constructed": 193536,
+                    "max_abs_total": 193536,
+                    "mean_abs_total": 189987.84,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.22,
+                    "rung_steps_max": 12,
+                    "genes_mean": 11.22,
+                    "genes_max": 12,
+                    "max_band_offset": -98457
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "10": 33,
+                      "11": 17
+                    },
+                    "max_abs_constructed": 200448,
+                    "max_abs_total": 200448,
+                    "mean_abs_total": 188390.4,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.34,
+                    "rung_steps_max": 12,
+                    "genes_mean": 11.34,
+                    "genes_max": 12,
+                    "max_band_offset": -10905
+                  }
+                }
+              }
+            },
+            "reject": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 894,
+                "rejected": {
+                  "band": 106
+                },
+                "locality": {
+                  "n": 894,
+                  "k": {
+                    "10": 632,
+                    "11": 262
+                  },
+                  "max_abs_constructed": 193536,
+                  "max_abs_total": 193536,
+                  "mean_abs_total": 189474.3624,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 11.29306488,
+                  "rung_steps_max": 12,
+                  "genes_mean": 11.29306488,
+                  "genes_max": 12,
+                  "max_band_offset": -2457
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 49,
+                  "starts": 50,
+                  "fraction": 0.98,
+                  "rejected": {
+                    "band": 1
+                  },
+                  "locality": {
+                    "n": 49,
+                    "k": {
+                      "11": 11,
+                      "10": 38
+                    },
+                    "max_abs_constructed": 193536,
+                    "max_abs_total": 193536,
+                    "mean_abs_total": 189931.102,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.2244898,
+                    "rung_steps_max": 12,
+                    "genes_mean": 11.2244898,
+                    "genes_max": 12,
+                    "max_band_offset": -27033
+                  }
+                },
+                "mlp": {
+                  "returned": 45,
+                  "starts": 50,
+                  "fraction": 0.9,
+                  "rejected": {
+                    "band": 5
+                  },
+                  "locality": {
+                    "n": 45,
+                    "k": {
+                      "10": 30,
+                      "11": 15
+                    },
+                    "max_abs_constructed": 193536,
+                    "max_abs_total": 193536,
+                    "mean_abs_total": 189201.0667,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.33333333,
+                    "rung_steps_max": 12,
+                    "genes_mean": 11.33333333,
+                    "genes_max": 12,
+                    "max_band_offset": -10905
+                  }
+                }
+              }
+            }
+          },
+          "fixed_operator": {
+            "rung": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "10": 1000
+                  },
+                  "max_abs_constructed": 196608,
+                  "max_abs_total": 196608,
+                  "mean_abs_total": 196608.0,
+                  "adjusted": 108,
+                  "max_abs_adjustment": 393216,
+                  "rung_steps_mean": 11.0,
+                  "rung_steps_max": 11,
+                  "genes_mean": 11.0,
+                  "genes_max": 11,
+                  "max_band_offset": -137625
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "10": 50
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 196608,
+                    "mean_abs_total": 196608.0,
+                    "adjusted": 1,
+                    "max_abs_adjustment": 393216,
+                    "rung_steps_mean": 11.0,
+                    "rung_steps_max": 11,
+                    "genes_mean": 11.0,
+                    "genes_max": 11,
+                    "max_band_offset": -334233
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "10": 50
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 196608,
+                    "mean_abs_total": 196608.0,
+                    "adjusted": 7,
+                    "max_abs_adjustment": 393216,
+                    "rung_steps_mean": 11.0,
+                    "rung_steps_max": 11,
+                    "genes_mean": 11.0,
+                    "genes_max": 11,
+                    "max_band_offset": -137625
+                  }
+                }
+              }
+            },
+            "k": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 1000,
+                "rejected": {},
+                "locality": {
+                  "n": 1000,
+                  "k": {
+                    "10": 897,
+                    "11": 103
+                  },
+                  "max_abs_constructed": 196608,
+                  "max_abs_total": 196608,
+                  "mean_abs_total": 196608.0,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 11.103,
+                  "rung_steps_max": 12,
+                  "genes_mean": 11.103,
+                  "genes_max": 12,
+                  "max_band_offset": -137625
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "10": 49,
+                      "11": 1
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 196608,
+                    "mean_abs_total": 196608.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.02,
+                    "rung_steps_max": 12,
+                    "genes_mean": 11.02,
+                    "genes_max": 12,
+                    "max_band_offset": -334233
+                  }
+                },
+                "mlp": {
+                  "returned": 50,
+                  "starts": 50,
+                  "fraction": 1.0,
+                  "rejected": {},
+                  "locality": {
+                    "n": 50,
+                    "k": {
+                      "10": 43,
+                      "11": 7
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 196608,
+                    "mean_abs_total": 196608.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.14,
+                    "rung_steps_max": 12,
+                    "genes_mean": 11.14,
+                    "genes_max": 12,
+                    "max_band_offset": -137625
+                  }
+                }
+              }
+            },
+            "reject": {
+              "fuzz": {
+                "draws": 1000,
+                "returned": 892,
+                "rejected": {
+                  "band": 108
+                },
+                "locality": {
+                  "n": 892,
+                  "k": {
+                    "10": 892
+                  },
+                  "max_abs_constructed": 196608,
+                  "max_abs_total": 196608,
+                  "mean_abs_total": 196608.0,
+                  "adjusted": 0,
+                  "max_abs_adjustment": 0,
+                  "rung_steps_mean": 11.0,
+                  "rung_steps_max": 11,
+                  "genes_mean": 11.0,
+                  "genes_max": 11,
+                  "max_band_offset": -137625
+                }
+              },
+              "directions": {
+                "attention": {
+                  "returned": 49,
+                  "starts": 50,
+                  "fraction": 0.98,
+                  "rejected": {
+                    "band": 1
+                  },
+                  "locality": {
+                    "n": 49,
+                    "k": {
+                      "10": 49
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 196608,
+                    "mean_abs_total": 196608.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.0,
+                    "rung_steps_max": 11,
+                    "genes_mean": 11.0,
+                    "genes_max": 11,
+                    "max_band_offset": -334233
+                  }
+                },
+                "mlp": {
+                  "returned": 43,
+                  "starts": 50,
+                  "fraction": 0.86,
+                  "rejected": {
+                    "band": 7
+                  },
+                  "locality": {
+                    "n": 43,
+                    "k": {
+                      "10": 43
+                    },
+                    "max_abs_constructed": 196608,
+                    "max_abs_total": 196608,
+                    "mean_abs_total": 196608.0,
+                    "adjusted": 0,
+                    "max_abs_adjustment": 0,
+                    "rung_steps_mean": 11.0,
+                    "rung_steps_max": 11,
+                    "genes_mean": 11.0,
+                    "genes_max": 11,
+                    "max_band_offset": -137625
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

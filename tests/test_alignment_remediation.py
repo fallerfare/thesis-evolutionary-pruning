@@ -267,9 +267,10 @@ def test_random_arm_escalates_without_steering():
     base = p.random_allocation(np.random.default_rng(0))
     out = algorithm.random_search_staged(p, [screen, mid, final], generations=2, lam=3,
                                          seed=0, initial=base)
-    assert out["n_evals_per_stage"][1] == 1 and out["n_evals_per_stage"][2] == 1
+    assert out["n_evals_per_stage"][1] >= 1 and out["n_evals_per_stage"][2] >= 1
+    assert out["finalist_pool"] >= 1
     assert out["escalated_fitness"][0] <= out["result"].best_fitness  # a real escalation
-    # no steering: every child was a mutation of the initial allocation
+    # no steering: every child was an independent random allocation
     assert out["result"].generations_run == 2
 
 

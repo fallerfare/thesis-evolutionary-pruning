@@ -1,0 +1,102 @@
+"""Fairness tests: static fidelity, shared starts, true random sampling."""
+
+from types import SimpleNamespace
+
+import numpy as np
+
+from evohybrid import algorithm
+
+from test_search_budget import DIMS, FineDB
+
+
+def db():
+    d = FineDB()
+    d.dims = DIMS
+    d.path = "fake-db"
+    d.build_hash = "fake-hash"
+    return d
+
+
+def cfg():
+    search = {
+        "generations": 2, "lambda": 2, "patience": None,
+        "p_op_switch": 0.3, "p_cross_type": 0.3,
+        "budget_band_delta": 0.01, "allocation_repair": True,
+        "uniform_operator_rule": "alternate", "init": "random",
+        "init_restarts": 1, "cross_type": "matched",
+    }
+    return SimpleNamespace(search=search, search_hash="search", eval_hash="eval",
+                           model={}, runtime={})
+
+
+def test_static_arm_is_scored_at_the_final_fidelity():
+    calls = {"screen": 0, "final": 0}
+
+    def screen(_entries):
+        calls["screen"] += 1
+        return 1.0
+
+    def final(_entries):
+        calls["final"] += 1
+        return 7.0
+
+    problem, res, meta = algorithm.run(cfg(), db(), 0.03, "fixed_rule", 0,
+                                       fitness=screen, stage_fns=[screen, final])
+    assert meta["fitness_fidelity"] == "final"
+    assert calls["final"] == 1
+    assert calls["screen"] == 0
+    assert res.best_fitness == 7.0
+    assert problem.feasible(res.best)
+
+
+def test_searching_arms_can_share_one_starting_allocation():
+    the_db = db()
+    c = cfg()
+    ref = algorithm.build_problem(c, the_db, 0.03, "hybrid")
+    shared = ref.uniform_allocation()
+    problem, res, meta = algorithm.run(c, the_db, 0.03, "prune", 0,
+                                       fitness=lambda e: 1.0,
+                                       stage_fns=[lambda e: 1.0, lambda e: 1.0],
+                                       survivors=[1], shared_start=shared)
+    assert meta["init"] == "shared"
+    assert meta["shared_start"] is True
+    assert problem.feasible(res.best)
+
+
+def test_random_search_samples_random_allocations_not_a_mutation_shell():
+    the_db = db()
+    p = algorithm.build_problem(cfg(), the_db, 0.03, "random")
+    start = p.uniform_allocation()
+    draws = {"n": 0}
+    original = p.random_allocation
+
+    def counted(*args, **kwargs):
+        draws["n"] += 1
+        return original(*args, **kwargs)
+
+    p.random_allocation = counted
+    algorithm.random_search(p, lambda e: float(sum(x.rung for x in e)),
+                            generations=2, lam=3, seed=0, initial=start)
+    assert draws["n"] == 2 * 3
+
+
+def test_matched_search_is_deterministic_for_a_seed():
+    the_db = db()
+    c = cfg()
+
+    def run_once():
+        ref = algorithm.build_problem(c, the_db, 0.03, "hybrid")
+        start = ref.uniform_allocation()
+        problem, res, _meta = algorithm.run(
+            c, the_db, 0.03, "hybrid", 0, fitness=lambda e: float(sum(x.rung for x in e)),
+            stage_fns=[lambda e: float(sum(x.rung for x in e)),
+                       lambda e: float(sum(x.rung for x in e)) * 2],
+            survivors=[1], shared_start=start,
+            p_cross_type=1.0, generations=2)
+        return res.best.key(), list(res.history), res.cross_stats
+
+    a = run_once()
+    b = run_once()
+    assert a[0] == b[0]
+    assert a[1] == b[1]
+    assert a[2]["attempts"] == b[2]["attempts"]

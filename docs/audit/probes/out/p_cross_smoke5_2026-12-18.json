@@ -1,0 +1,2403 @@
+{
+  "status": "done",
+  "target": 0.2,
+  "seed": 0,
+  "generations": 5,
+  "arms_requested": [
+    "matched_0.30",
+    "original_0.30"
+  ],
+  "selection_mode": "matched",
+  "selection_metric": "finalist_fitness_64k",
+  "test_read": false,
+  "rows": [
+    {
+      "variant": "matched_0.30",
+      "cross_type": "matched",
+      "p_cross_type": 0.3,
+      "cross_adjust": "k",
+      "mutation_version": "matched:k",
+      "screening_fitness_8k": 0.7231913655996323,
+      "finalist_fitness_64k": 0.7179459603503346,
+      "finalist_kl_64k": 0.7179459603503346,
+      "realized_whole_macs": 392839680,
+      "realized_whole_reduction": 0.2047155378287837,
+      "band": {
+        "lo": 392699165,
+        "hi": 395168972
+      },
+      "per_type": {
+        "target_block_macs": 256705024,
+        "attention": {
+          "macs": 29360128,
+          "dense_macs": 44040192,
+          "share": 0.11437301671197522,
+          "share_dense": 0.12307692307692308,
+          "reduction": 0.33333333333333337
+        },
+        "mlp": {
+          "macs": 227344896,
+          "dense_macs": 313786368,
+          "share": 0.8856269832880248,
+          "share_dense": 0.8769230769230769,
+          "reduction": 0.2754787359022557
+        }
+      },
+      "attention_share": 0.11437301671197522,
+      "cross_type_stats": {
+        "version": "matched",
+        "adjust": "k",
+        "attempts": 17,
+        "returned": 17,
+        "accepted": 2,
+        "rejected": {},
+        "rejected_by_direction": {},
+        "by_direction": {
+          "attention": 9,
+          "mlp": 8
+        },
+        "attempts_by_direction": {
+          "attention": 9,
+          "mlp": 8
+        },
+        "accepted_by_direction": {
+          "attention": 2,
+          "mlp": 0
+        },
+        "adjusted": 0,
+        "residual_abs_max": 34432,
+        "residual_sum": -22144,
+        "rung_steps_sum": 204,
+        "genes_sum": 204,
+        "residual_abs_mean": -1302.5882352941176,
+        "rung_steps_mean": 12.0,
+        "genes_mean": 12.0
+      },
+      "directional": {
+        "attention": {
+          "attempts": 9,
+          "returned": 9,
+          "accepted": 2
+        },
+        "mlp": {
+          "attempts": 8,
+          "returned": 8,
+          "accepted": 0
+        }
+      },
+      "mutation_counts": {
+        "level": 138,
+        "operator": 24,
+        "cross_type": 17
+      },
+      "history": [
+        1.4535556510090828,
+        0.9010823741555214,
+        0.863278578966856,
+        0.8081632126122713,
+        0.7643973007798195,
+        0.7179459603503346
+      ],
+      "generation_records": [
+        {
+          "generation": 1,
+          "fitness": 0.9010823741555214,
+          "accepted": true,
+          "stale": 0,
+          "cost": 392875520,
+          "remaining_macs": 392875520,
+          "budget_headroom": 2293452,
+          "band_lo": 392699165,
+          "band_hi": 395168972,
+          "band_position": 0.07140436479449609,
+          "per_type": {
+            "target_block_macs": 256740864,
+            "attention": {
+              "macs": 26836992,
+              "dense_macs": 44040192,
+              "share": 0.10452949165116154,
+              "share_dense": 0.12307692307692308,
+              "reduction": 0.390625
+            },
+            "mlp": {
+              "macs": 229903872,
+              "dense_macs": 313786368,
+              "share": 0.8954705083488385,
+              "share_dense": 0.8769230769230769,
+              "reduction": 0.26732358239348375
+            }
+          },
+          "cross_type": null,
+          "cross_type_attempted": false,
+          "cross_type_batch": {
+            "attempted": 1,
+            "returned": 1,
+            "by_direction": {
+              "mlp": 1
+            },
+            "rejected": {},
+            "rejected_by_direction": {}
+          },
+          "mutation_counts": {
+            "level": 26,
+            "operator": 4,
+            "cross_type": 1
+          },
+          "stages": [
+            {
+              "stage": 1,
+              "n_candidates": 16,
+              "best": 0.8792915940284729,
+              "kept": [
+                4,
+                14,
+                11,
+                5
+              ]
+            },
+            {
+              "stage": 2,
+              "n_candidates": 4,
+              "best": 0.8716209195554256,
+              "kept": [
+                4
+              ]
+            },
+            {
+              "stage": 3,
+              "n_candidates": 1,
+              "best": 0.9010823741555214,
+              "kept": [
+                4
+              ]
+            }
+          ],
+          "finalist": 4,
+          "finalist_fitness": 0.9010823741555214,
+          "parent_fitness": 1.4535556510090828,
+          "improved": true,
+          "finalist_fitness_screen": 0.8792915940284729,
+          "parent_fitness_screen": 1.617456078529358,
+          "screen_would_accept": true
+        },
+        {
+          "generation": 2,
+          "fitness": 0.863278578966856,
+          "accepted": true,
+          "stale": 0,
+          "cost": 392846848,
+          "remaining_macs": 392846848,
+          "budget_headroom": 2322124,
+          "band_lo": 392699165,
+          "band_hi": 395168972,
+          "band_position": 0.059795360528170825,
+          "per_type": {
+            "target_block_macs": 256712192,
+            "attention": {
+              "macs": 28098560,
+              "dense_macs": 44040192,
+              "share": 0.10945549481342905,
+              "share_dense": 0.12307692307692308,
+              "reduction": 0.36197916666666663
+            },
+            "mlp": {
+              "macs": 228613632,
+              "dense_macs": 313786368,
+              "share": 0.8905445051865709,
+              "share_dense": 0.8769230769230769,
+              "reduction": 0.2714354244987469
+            }
+          },
+          "cross_type": {
+            "direction": "attention",
+            "k": 11,
+            "residual": -34432,
+            "residual_total": -34432,
+            "adjustment_step": 0,
+            "adjusted": 0,
+            "rung_steps": 12,
+            "genes_changed": 12,
+            "feasible": true,
+            "repaired": false,
+            "reason": null,
+            "k_alternatives": [
+              10,
+              11,
+              12,
+              13
+            ]
+          },
+          "cross_type_attempted": true,
+          "cross_type_batch": {
+            "attempted": 4,
+            "returned": 4,
+            "by_direction": {
+              "mlp": 2,
+              "attention": 2
+            },
+            "rejected": {},
+            "rejected_by_direction": {}
+          },
+          "mutation_counts": {
+            "level": 52,
+            "operator": 8,
+            "cross_type": 5
+          },
+          "stages": [
+            {
+              "stage": 1,
+              "n_candidates": 16,
+              "best": 0.837699718773365,
+              "kept": [
+                14,
+                7,
+                10,
+                12
+              ]
+            },
+            {
+              "stage": 2,
+              "n_candidates": 4,
+              "best": 0.827133521437645,
+              "kept": [
+                14
+              ]
+            },
+            {
+              "stage": 3,
+              "n_candidates": 1,
+              "best": 0.863278578966856,
+              "kept": [
+                14
+              ]
+            }
+          ],
+          "finalist": 14,
+          "finalist_fitness": 0.863278578966856,
+          "parent_fitness": 0.9010823741555214,
+          "improved": true,
+          "finalist_fitness_screen": 0.837699718773365,
+          "parent_fitness_screen": 0.8792915940284729,
+          "screen_would_accept": true
+        },
+        {
+          "generation": 3,
+          "fitness": 0.8081632126122713,
+          "accepted": true,
+          "stale": 0,
+          "cost": 392851840,
+          "remaining_macs": 392851840,
+          "budget_headroom": 2317132,
+          "band_lo": 392699165,
+          "band_hi": 395168972,
+          "band_position": 0.0618165710923971,
+          "per_type": {
+            "target_block_macs": 256717184,
+            "attention": {
+              "macs": 28098560,
+              "dense_macs": 44040192,
+              "share": 0.10945336639404708,
+              "share_dense": 0.12307692307692308,
+              "reduction": 0.36197916666666663
+            },
+            "mlp": {
+              "macs": 228618624,
+              "dense_macs": 313786368,
+              "share": 0.8905466336059529,
+              "share_dense": 0.8769230769230769,
+              "reduction": 0.27141951558583954
+            }
+          },
+          "cross_type": null,
+          "cross_type_attempted": false,
+          "cross_type_batch": {
+            "attempted": 4,
+            "returned": 4,
+            "by_direction": {
+              "attention": 2,
+              "mlp": 2
+            },
+            "rejected": {},
+            "rejected_by_direction": {}
+          },
+          "mutation_counts": {
+            "level": 86,
+            "operator": 16,
+            "cross_type": 9
+          },
+          "stages": [
+            {
+              "stage": 1,
+              "n_candidates": 16,
+              "best": 0.7838315218687057,
+              "kept": [
+                1,
+                12,
+                6,
+                5
+              ]
+            },
+            {
+              "stage": 2,
+              "n_candidates": 4,
+              "best": 0.7732116170227528,
+              "kept": [
+                1
+              ]
+            },
+            {
+              "stage": 3,
+              "n_candidates": 1,
+              "best": 0.8081632126122713,
+              "kept": [
+                1
+              ]
+            }
+          ],
+          "finalist": 1,
+          "finalist_fitness": 0.8081632126122713,
+          "parent_fitness": 0.863278578966856,
+          "improved": true,
+          "finalist_fitness_screen": 0.7838315218687057,
+          "parent_fitness_screen": 0.837699718773365,
+          "screen_would_accept": true
+        },
+        {
+          "generation": 4,
+          "fitness": 0.7643973007798195,
+          "accepted": true,
+          "stale": 0,
+          "cost": 392823168,
+          "remaining_macs": 392823168,
+          "budget_headroom": 2345804,
+          "band_lo": 392699165,
+          "band_hi": 395168972,
+          "band_position": 0.05020756682607184,
+          "per_type": {
+            "target_block_macs": 256688512,
+            "attention": {
+              "macs": 29360128,
+              "dense_macs": 44040192,
+              "share": 0.11438037398416957,
+              "share_dense": 0.12307692307692308,
+              "reduction": 0.33333333333333337
+            },
+            "mlp": {
+              "macs": 227328384,
+              "dense_macs": 313786368,
+              "share": 0.8856196260158304,
+              "share_dense": 0.8769230769230769,
+              "reduction": 0.2755313576911027
+            }
+          },
+          "cross_type": {
+            "direction": "attention",
+            "k": 11,
+            "residual": -28672,
+            "residual_total": -28672,
+            "adjustment_step": 0,
+            "adjusted": 0,
+            "rung_steps": 12,
+            "genes_changed": 12,
+            "feasible": true,
+            "repaired": false,
+            "reason": null,
+            "k_alternatives": [
+              10,
+              11,
+              12,
+              13
+            ]
+          },
+          "cross_type_attempted": true,
+          "cross_type_batch": {
+            "attempted": 4,
+            "returned": 4,
+            "by_direction": {
+              "attention": 3,
+              "mlp": 1
+            },
+            "rejected": {},
+            "rejected_by_direction": {}
+          },
+          "mutation_counts": {
+            "level": 115,
+            "operator": 19,
+            "cross_type": 13
+          },
+          "stages": [
+            {
+              "stage": 1,
+              "n_candidates": 16,
+              "best": 0.7572769001126289,
+              "kept": [
+                2,
+                13,
+                5,
+                3
+              ]
+            },
+            {
+              "stage": 2,
+              "n_candidates": 4,
+              "best": 0.7396441679447889,
+              "kept": [
+                2
+              ]
+            },
+            {
+              "stage": 3,
+              "n_candidates": 1,
+              "best": 0.7643973007798195,
+              "kept": [
+                2
+              ]
+            }
+          ],
+          "finalist": 2,
+          "finalist_fitness": 0.7643973007798195,
+          "parent_fitness": 0.8081632126122713,
+          "improved": true,
+          "finalist_fitness_screen": 0.7572769001126289,
+          "parent_fitness_screen": 0.7838315218687057,
+          "screen_would_accept": true
+        },
+        {
+          "generation": 5,
+          "fitness": 0.7179459603503346,
+          "accepted": true,
+          "stale": 0,
+          "cost": 392839680,
+          "remaining_macs": 392839680,
+          "budget_headroom": 2329292,
+          "band_lo": 392699165,
+          "band_hi": 395168972,
+          "band_position": 0.05689310946158951,
+          "per_type": {
+            "target_block_macs": 256705024,
+            "attention": {
+              "macs": 29360128,
+              "dense_macs": 44040192,
+              "share": 0.11437301671197522,
+              "share_dense": 0.12307692307692308,
+              "reduction": 0.33333333333333337
+            },
+            "mlp": {
+              "macs": 227344896,
+              "dense_macs": 313786368,
+              "share": 0.8856269832880248,
+              "share_dense": 0.8769230769230769,
+              "reduction": 0.2754787359022557
+            }
+          },
+          "cross_type": null,
+          "cross_type_attempted": false,
+          "cross_type_batch": {
+            "attempted": 4,
+            "returned": 4,
+            "by_direction": {
+              "attention": 2,
+              "mlp": 2
+            },
+            "rejected": {},
+            "rejected_by_direction": {}
+          },
+          "mutation_counts": {
+            "level": 138,
+            "operator": 24,
+            "cross_type": 17
+          },
+          "stages": [
+            {
+              "stage": 1,
+              "n_candidates": 16,
+              "best": 0.7231913655996323,
+              "kept": [
+                2,
+                14,
+                5,
+                1
+              ]
+            },
+            {
+              "stage": 2,
+              "n_candidates": 4,
+              "best": 0.7116757463663816,
+              "kept": [
+                2
+              ]
+            },
+            {
+              "stage": 3,
+              "n_candidates": 1,
+              "best": 0.7179459603503346,
+              "kept": [
+                2
+              ]
+            }
+          ],
+          "finalist": 2,
+          "finalist_fitness": 0.7179459603503346,
+          "parent_fitness": 0.7643973007798195,
+          "improved": true,
+          "finalist_fitness_screen": 0.7231913655996323,
+          "parent_fitness_screen": 0.7572769001126289,
+          "screen_would_accept": true
+        }
+      ],
+      "stage_records": [
+        {
+          "generation": 1,
+          "fitness": 0.9010823741555214,
+          "accepted": true,
+          "stale": 0,
+          "cost": 392875520,
+          "remaining_macs": 392875520,
+          "budget_headroom": 2293452,
+          "band_lo": 392699165,
+          "band_hi": 395168972,
+          "band_position": 0.07140436479449609,
+          "per_type": {
+            "target_block_macs": 256740864,
+            "attention": {
+              "macs": 26836992,
+              "dense_macs": 44040192,
+              "share": 0.10452949165116154,
+              "share_dense": 0.12307692307692308,
+              "reduction": 0.390625
+            },
+            "mlp": {
+              "macs": 229903872,
+              "dense_macs": 313786368,
+              "share": 0.8954705083488385,
+              "share_dense": 0.8769230769230769,
+              "reduction": 0.26732358239348375
+            }
+          },
+          "cross_type": null,
+          "cross_type_attempted": false,
+          "cross_type_batch": {
+            "attempted": 1,
+            "returned": 1,
+            "by_direction": {
+              "mlp": 1
+            },
+            "rejected": {},
+            "rejected_by_direction": {}
+          },
+          "mutation_counts": {
+            "level": 26,
+            "operator": 4,
+            "cross_type": 1
+          },
+          "stages": [
+            {
+              "stage": 1,
+              "n_candidates": 16,
+              "best": 0.8792915940284729,
+              "kept": [
+                4,
+                14,
+                11,
+                5
+              ]
+            },
+            {
+              "stage": 2,
+              "n_candidates": 4,
+              "best": 0.8716209195554256,
+              "kept": [
+                4
+              ]
+            },
+            {
+              "stage": 3,
+              "n_candidates": 1,
+              "best": 0.9010823741555214,
+              "kept": [
+                4
+              ]
+            }
+          ],
+          "finalist": 4,
+          "finalist_fitness": 0.9010823741555214,
+          "parent_fitness": 1.4535556510090828,
+          "improved": true,
+          "finalist_fitness_screen": 0.8792915940284729,
+          "parent_fitness_screen": 1.617456078529358,
+          "screen_would_accept": true
+        },
+        {
+          "generation": 2,
+          "fitness": 0.863278578966856,
+          "accepted": true,
+          "stale": 0,
+          "cost": 392846848,
+          "remaining_macs": 392846848,
+          "budget_headroom": 2322124,
+          "band_lo": 392699165,
+          "band_hi": 395168972,
+          "band_position": 0.059795360528170825,
+          "per_type": {
+            "target_block_macs": 256712192,
+            "attention": {
+              "macs": 28098560,
+              "dense_macs": 44040192,
+              "share": 0.10945549481342905,
+              "share_dense": 0.12307692307692308,
+              "reduction": 0.36197916666666663
+            },
+            "mlp": {
+              "macs": 228613632,
+              "dense_macs": 313786368,
+              "share": 0.8905445051865709,
+              "share_dense": 0.8769230769230769,
+              "reduction": 0.2714354244987469
+            }
+          },
+          "cross_type": {
+            "direction": "attention",
+            "k": 11,
+            "residual": -34432,
+            "residual_total": -34432,
+            "adjustment_step": 0,
+            "adjusted": 0,
+            "rung_steps": 12,
+            "genes_changed": 12,
+            "feasible": true,
+            "repaired": false,
+            "reason": null,
+            "k_alternatives": [
+              10,
+              11,
+              12,
+              13
+            ]
+          },
+          "cross_type_attempted": true,
+          "cross_type_batch": {
+            "attempted": 4,
+            "returned": 4,
+            "by_direction": {
+              "mlp": 2,
+              "attention": 2
+            },
+            "rejected": {},
+            "rejected_by_direction": {}
+          },
+          "mutation_counts": {
+            "level": 52,
+            "operator": 8,
+            "cross_type": 5
+          },
+          "stages": [
+            {
+              "stage": 1,
+              "n_candidates": 16,
+              "best": 0.837699718773365,
+              "kept": [
+                14,
+                7,
+                10,
+                12
+              ]
+            },
+            {
+              "stage": 2,
+              "n_candidates": 4,
+              "best": 0.827133521437645,
+              "kept": [
+                14
+              ]
+            },
+            {
+              "stage": 3,
+              "n_candidates": 1,
+              "best": 0.863278578966856,
+              "kept": [
+                14
+              ]
+            }
+          ],
+          "finalist": 14,
+          "finalist_fitness": 0.863278578966856,
+          "parent_fitness": 0.9010823741555214,
+          "improved": true,
+          "finalist_fitness_screen": 0.837699718773365,
+          "parent_fitness_screen": 0.8792915940284729,
+          "screen_would_accept": true
+        },
+        {
+          "generation": 3,
+          "fitness": 0.8081632126122713,
+          "accepted": true,
+          "stale": 0,
+          "cost": 392851840,
+          "remaining_macs": 392851840,
+          "budget_headroom": 2317132,
+          "band_lo": 392699165,
+          "band_hi": 395168972,
+          "band_position": 0.0618165710923971,
+          "per_type": {
+            "target_block_macs": 256717184,
+            "attention": {
+              "macs": 28098560,
+              "dense_macs": 44040192,
+              "share": 0.10945336639404708,
+              "share_dense": 0.12307692307692308,
+              "reduction": 0.36197916666666663
+            },
+            "mlp": {
+              "macs": 228618624,
+              "dense_macs": 313786368,
+              "share": 0.8905466336059529,
+              "share_dense": 0.8769230769230769,
+              "reduction": 0.27141951558583954
+            }
+          },
+          "cross_type": null,
+          "cross_type_attempted": false,
+          "cross_type_batch": {
+            "attempted": 4,
+            "returned": 4,
+            "by_direction": {
+              "attention": 2,
+              "mlp": 2
+            },
+            "rejected": {},
+            "rejected_by_direction": {}
+          },
+          "mutation_counts": {
+            "level": 86,
+            "operator": 16,
+            "cross_type": 9
+          },
+          "stages": [
+            {
+              "stage": 1,
+              "n_candidates": 16,
+              "best": 0.7838315218687057,
+              "kept": [
+                1,
+                12,
+                6,
+                5
+              ]
+            },
+            {
+              "stage": 2,
+              "n_candidates": 4,
+              "best": 0.7732116170227528,
+              "kept": [
+                1
+              ]
+            },
+            {
+              "stage": 3,
+              "n_candidates": 1,
+              "best": 0.8081632126122713,
+              "kept": [
+                1
+              ]
+            }
+          ],
+          "finalist": 1,
+          "finalist_fitness": 0.8081632126122713,
+          "parent_fitness": 0.863278578966856,
+          "improved": true,
+          "finalist_fitness_screen": 0.7838315218687057,
+          "parent_fitness_screen": 0.837699718773365,
+          "screen_would_accept": true
+        },
+        {
+          "generation": 4,
+          "fitness": 0.7643973007798195,
+          "accepted": true,
+          "stale": 0,
+          "cost": 392823168,
+          "remaining_macs": 392823168,
+          "budget_headroom": 2345804,
+          "band_lo": 392699165,
+          "band_hi": 395168972,
+          "band_position": 0.05020756682607184,
+          "per_type": {
+            "target_block_macs": 256688512,
+            "attention": {
+              "macs": 29360128,
+              "dense_macs": 44040192,
+              "share": 0.11438037398416957,
+              "share_dense": 0.12307692307692308,
+              "reduction": 0.33333333333333337
+            },
+            "mlp": {
+              "macs": 227328384,
+              "dense_macs": 313786368,
+              "share": 0.8856196260158304,
+              "share_dense": 0.8769230769230769,
+              "reduction": 0.2755313576911027
+            }
+          },
+          "cross_type": {
+            "direction": "attention",
+            "k": 11,
+            "residual": -28672,
+            "residual_total": -28672,
+            "adjustment_step": 0,
+            "adjusted": 0,
+            "rung_steps": 12,
+            "genes_changed": 12,
+            "feasible": true,
+            "repaired": false,
+            "reason": null,
+            "k_alternatives": [
+              10,
+              11,
+              12,
+              13
+            ]
+          },
+          "cross_type_attempted": true,
+          "cross_type_batch": {
+            "attempted": 4,
+            "returned": 4,
+            "by_direction": {
+              "attention": 3,
+              "mlp": 1
+            },
+            "rejected": {},
+            "rejected_by_direction": {}
+          },
+          "mutation_counts": {
+            "level": 115,
+            "operator": 19,
+            "cross_type": 13
+          },
+          "stages": [
+            {
+              "stage": 1,
+              "n_candidates": 16,
+              "best": 0.7572769001126289,
+              "kept": [
+                2,
+                13,
+                5,
+                3
+              ]
+            },
+            {
+              "stage": 2,
+              "n_candidates": 4,
+              "best": 0.7396441679447889,
+              "kept": [
+                2
+              ]
+            },
+            {
+              "stage": 3,
+              "n_candidates": 1,
+              "best": 0.7643973007798195,
+              "kept": [
+                2
+              ]
+            }
+          ],
+          "finalist": 2,
+          "finalist_fitness": 0.7643973007798195,
+          "parent_fitness": 0.8081632126122713,
+          "improved": true,
+          "finalist_fitness_screen": 0.7572769001126289,
+          "parent_fitness_screen": 0.7838315218687057,
+          "screen_would_accept": true
+        },
+        {
+          "generation": 5,
+          "fitness": 0.7179459603503346,
+          "accepted": true,
+          "stale": 0,
+          "cost": 392839680,
+          "remaining_macs": 392839680,
+          "budget_headroom": 2329292,
+          "band_lo": 392699165,
+          "band_hi": 395168972,
+          "band_position": 0.05689310946158951,
+          "per_type": {
+            "target_block_macs": 256705024,
+            "attention": {
+              "macs": 29360128,
+              "dense_macs": 44040192,
+              "share": 0.11437301671197522,
+              "share_dense": 0.12307692307692308,
+              "reduction": 0.33333333333333337
+            },
+            "mlp": {
+              "macs": 227344896,
+              "dense_macs": 313786368,
+              "share": 0.8856269832880248,
+              "share_dense": 0.8769230769230769,
+              "reduction": 0.2754787359022557
+            }
+          },
+          "cross_type": null,
+          "cross_type_attempted": false,
+          "cross_type_batch": {
+            "attempted": 4,
+            "returned": 4,
+            "by_direction": {
+              "attention": 2,
+              "mlp": 2
+            },
+            "rejected": {},
+            "rejected_by_direction": {}
+          },
+          "mutation_counts": {
+            "level": 138,
+            "operator": 24,
+            "cross_type": 17
+          },
+          "stages": [
+            {
+              "stage": 1,
+              "n_candidates": 16,
+              "best": 0.7231913655996323,
+              "kept": [
+                2,
+                14,
+                5,
+                1
+              ]
+            },
+            {
+              "stage": 2,
+              "n_candidates": 4,
+              "best": 0.7116757463663816,
+              "kept": [
+                2
+              ]
+            },
+            {
+              "stage": 3,
+              "n_candidates": 1,
+              "best": 0.7179459603503346,
+              "kept": [
+                2
+              ]
+            }
+          ],
+          "finalist": 2,
+          "finalist_fitness": 0.7179459603503346,
+          "parent_fitness": 0.7643973007798195,
+          "improved": true,
+          "finalist_fitness_screen": 0.7231913655996323,
+          "parent_fitness_screen": 0.7572769001126289,
+          "screen_would_accept": true
+        }
+      ],
+      "generations_run": 5,
+      "n_unique_evals": 107,
+      "search_code_version": 3,
+      "db_hash": "1c7c0d0286c34520545547424a8e2021530c3653b712e37e8a6cfa499b0676b3",
+      "provenance": {
+        "commit": "7d4685e2174db927ceff90a7caa4a6f0eeba2fe0",
+        "branch": "crosstype",
+        "dirty": true,
+        "worktree_sha256": "a442ffea111094d7cab2e4f41c124e60a159742e65a4ef19356c2423e7a40ecf",
+        "repo": "C:\\Users\\joshua\\vsjycode\\thesis-evolutionary-pruning"
+      },
+      "last_generation": {
+        "generation": 5,
+        "fitness": 0.7179459603503346,
+        "accepted": true,
+        "stale": 0,
+        "cost": 392839680,
+        "remaining_macs": 392839680,
+        "budget_headroom": 2329292,
+        "band_lo": 392699165,
+        "band_hi": 395168972,
+        "band_position": 0.05689310946158951,
+        "per_type": {
+          "target_block_macs": 256705024,
+          "attention": {
+            "macs": 29360128,
+            "dense_macs": 44040192,
+            "share": 0.11437301671197522,
+            "share_dense": 0.12307692307692308,
+            "reduction": 0.33333333333333337
+          },
+          "mlp": {
+            "macs": 227344896,
+            "dense_macs": 313786368,
+            "share": 0.8856269832880248,
+            "share_dense": 0.8769230769230769,
+            "reduction": 0.2754787359022557
+          }
+        },
+        "cross_type": null,
+        "cross_type_attempted": false,
+        "cross_type_batch": {
+          "attempted": 4,
+          "returned": 4,
+          "by_direction": {
+            "attention": 2,
+            "mlp": 2
+          },
+          "rejected": {},
+          "rejected_by_direction": {}
+        },
+        "mutation_counts": {
+          "level": 138,
+          "operator": 24,
+          "cross_type": 17
+        },
+        "stages": [
+          {
+            "stage": 1,
+            "n_candidates": 16,
+            "best": 0.7231913655996323,
+            "kept": [
+              2,
+              14,
+              5,
+              1
+            ]
+          },
+          {
+            "stage": 2,
+            "n_candidates": 4,
+            "best": 0.7116757463663816,
+            "kept": [
+              2
+            ]
+          },
+          {
+            "stage": 3,
+            "n_candidates": 1,
+            "best": 0.7179459603503346,
+            "kept": [
+              2
+            ]
+          }
+        ],
+        "finalist": 2,
+        "finalist_fitness": 0.7179459603503346,
+        "parent_fitness": 0.7643973007798195,
+        "improved": true,
+        "finalist_fitness_screen": 0.7231913655996323,
+        "parent_fitness_screen": 0.7572769001126289,
+        "screen_would_accept": true
+      },
+      "continuation": {
+        "final_best_alloc": {
+          "rungs": [
+            1,
+            2,
+            10,
+            2,
+            4,
+            0,
+            7,
+            5,
+            4,
+            3,
+            4,
+            5,
+            6,
+            6,
+            5,
+            7,
+            6,
+            3,
+            4,
+            1,
+            11,
+            4,
+            6,
+            0,
+            3,
+            7,
+            6,
+            0,
+            7,
+            1,
+            5,
+            4,
+            0,
+            6,
+            0,
+            3,
+            6,
+            0,
+            9,
+            4,
+            6,
+            3,
+            10,
+            1,
+            7,
+            0,
+            1,
+            0
+          ],
+          "ops": [
+            1,
+            1,
+            2,
+            1,
+            1,
+            0,
+            2,
+            1,
+            1,
+            1,
+            2,
+            2,
+            1,
+            1,
+            2,
+            2,
+            1,
+            1,
+            2,
+            1,
+            1,
+            1,
+            2,
+            0,
+            1,
+            1,
+            2,
+            0,
+            1,
+            1,
+            2,
+            2,
+            0,
+            1,
+            0,
+            2,
+            1,
+            0,
+            2,
+            2,
+            1,
+            1,
+            2,
+            2,
+            1,
+            0,
+            2,
+            0
+          ]
+        },
+        "final_best_key": "010002000a00020004000000070005000400030004000500060006000500070006000300040001000b000400060000000300070006000000070001000500040000000600000003000600000009000400060003000a0001000700000001000000010102010100020101010202010102020101020101010200010102000101020200010002010002020101020201000200",
+        "final_best_fitness": 0.7179459603503346,
+        "generations_run": 5,
+        "rng_state_stored": false,
+        "parent_state_stored": false,
+        "stages_cache_stored": false
+      }
+    },
+    {
+      "variant": "original_0.30",
+      "cross_type": "one_rung",
+      "p_cross_type": 0.3,
+      "cross_adjust": "rung",
+      "mutation_version": "one_rung:rung",
+      "screening_fitness_8k": 0.7413599342107773,
+      "finalist_fitness_64k": 0.7514553358778358,
+      "finalist_kl_64k": 0.7514553358778358,
+      "realized_whole_macs": 394307712,
+      "realized_whole_reduction": 0.20174357980364188,
+      "band": {
+        "lo": 392699165,
+        "hi": 395168972
+      },
+      "per_type": {
+        "target_block_macs": 258173056,
+        "attention": {
+          "macs": 26951680,
+          "dense_macs": 44040192,
+          "share": 0.10439385278067127,
+          "share_dense": 0.12307692307692308,
+          "reduction": 0.38802083333333337
+        },
+        "mlp": {
+          "macs": 231221376,
+          "dense_macs": 313786368,
+          "share": 0.8956061472193287,
+          "share_dense": 0.8769230769230769,
+          "reduction": 0.2631248531484962
+        }
+      },
+      "attention_share": 0.10439385278067127,
+      "cross_type_stats": {
+        "version": "one_rung",
+        "adjust": "rung",
+        "attempts": 21,
+        "returned": 19,
+        "accepted": 3,
+        "rejected": {
+          "no_split_move": 2
+        },
+        "rejected_by_direction": {
+          "attention": 2
+        },
+        "by_direction": {
+          "attention": 12,
+          "mlp": 7
+        },
+        "attempts_by_direction": {
+          "attention": 14,
+          "mlp": 7
+        },
+        "accepted_by_direction": {
+          "attention": 2,
+          "mlp": 1
+        },
+        "adjusted": 0,
+        "residual_abs_max": 1181312,
+        "residual_sum": 6393344,
+        "rung_steps_sum": 54,
+        "genes_sum": 50,
+        "residual_abs_mean": 336491.7894736842,
+        "rung_steps_mean": 2.8421052631578947,
+        "genes_mean": 2.6315789473684212
+      },
+      "directional": {
+        "attention": {
+          "attempts": 14,
+          "returned": 12,
+          "accepted": 2
+        },
+        "mlp": {
+          "attempts": 7,
+          "returned": 7,
+          "accepted": 1
+        }
+      },
+      "mutation_counts": {
+        "level": 147,
+        "operator": 29,
+        "cross_type": 19
+      },
+      "history": [
+        1.4535556510090828,
+        0.8977014683187008,
+        0.8397673508152366,
+        0.8097573844715953,
+        0.7712649405002594,
+        0.7514553358778358
+      ],
+      "generation_records": [
+        {
+          "generation": 1,
+          "fitness": 0.8977014683187008,
+          "accepted": true,
+          "stale": 0,
+          "cost": 392995968,
+          "remaining_macs": 392995968,
+          "budget_headroom": 2173004,
+          "band_lo": 392699165,
+          "band_hi": 395168972,
+          "band_position": 0.12017254789544284,
+          "per_type": {
+            "target_block_macs": 256861312,
+            "attention": {
+              "macs": 26951680,
+              "dense_macs": 44040192,
+              "share": 0.10492697319867307,
+              "share_dense": 0.12307692307692308,
+              "reduction": 0.38802083333333337
+            },
+            "mlp": {
+              "macs": 229909632,
+              "dense_macs": 313786368,
+              "share": 0.8950730268013269,
+              "share_dense": 0.8769230769230769,
+              "reduction": 0.26730522595551376
+            }
+          },
+          "cross_type": {
+            "direction": "attention",
+            "k": 1,
+            "residual": 120448,
+            "adjusted": 0,
+            "repaired": true,
+            "repair_moves": 1,
+            "rung_steps": 3,
+            "genes_changed": 3,
+            "feasible": true,
+            "reason": null
+          },
+          "cross_type_attempted": true,
+          "cross_type_batch": {
+            "attempted": 4,
+            "returned": 4,
+            "by_direction": {
+              "attention": 4
+            },
+            "rejected": {},
+            "rejected_by_direction": {}
+          },
+          "mutation_counts": {
+            "level": 23,
+            "operator": 3,
+            "cross_type": 4
+          },
+          "stages": [
+            {
+              "stage": 1,
+              "n_candidates": 16,
+              "best": 0.8812677040696144,
+              "kept": [
+                8,
+                13,
+                7,
+                3
+              ]
+            },
+            {
+              "stage": 2,
+              "n_candidates": 4,
+              "best": 0.8779140245169401,
+              "kept": [
+                8
+              ]
+            },
+            {
+              "stage": 3,
+              "n_candidates": 1,
+              "best": 0.8977014683187008,
+              "kept": [
+                8
+              ]
+            }
+          ],
+          "finalist": 8,
+          "finalist_fitness": 0.8977014683187008,
+          "parent_fitness": 1.4535556510090828,
+          "improved": true,
+          "finalist_fitness_screen": 0.8812677040696144,
+          "parent_fitness_screen": 1.617456078529358,
+          "screen_would_accept": true
+        },
+        {
+          "generation": 2,
+          "fitness": 0.8397673508152366,
+          "accepted": true,
+          "stale": 0,
+          "cost": 393000960,
+          "remaining_macs": 393000960,
+          "budget_headroom": 2168012,
+          "band_lo": 392699165,
+          "band_hi": 395168972,
+          "band_position": 0.12219375845966912,
+          "per_type": {
+            "target_block_macs": 256866304,
+            "attention": {
+              "macs": 26951680,
+              "dense_macs": 44040192,
+              "share": 0.10492493402326528,
+              "share_dense": 0.12307692307692308,
+              "reduction": 0.38802083333333337
+            },
+            "mlp": {
+              "macs": 229914624,
+              "dense_macs": 313786368,
+              "share": 0.8950750659767347,
+              "share_dense": 0.8769230769230769,
+              "reduction": 0.2672893170426065
+            }
+          },
+          "cross_type": null,
+          "cross_type_attempted": false,
+          "cross_type_batch": {
+            "attempted": 0,
+            "returned": 0,
+            "by_direction": {},
+            "rejected": {},
+            "rejected_by_direction": {}
+          },
+          "mutation_counts": {
+            "level": 49,
+            "operator": 7,
+            "cross_type": 4
+          },
+          "stages": [
+            {
+              "stage": 1,
+              "n_candidates": 16,
+              "best": 0.8232452943921089,
+              "kept": [
+                15,
+                6,
+                14,
+                11
+              ]
+            },
+            {
+              "stage": 2,
+              "n_candidates": 4,
+              "best": 0.8176831156015396,
+              "kept": [
+                15
+              ]
+            },
+            {
+              "stage": 3,
+              "n_candidates": 1,
+              "best": 0.8397673508152366,
+              "kept": [
+                15
+              ]
+            }
+          ],
+          "finalist": 15,
+          "finalist_fitness": 0.8397673508152366,
+          "parent_fitness": 0.8977014683187008,
+          "improved": true,
+          "finalist_fitness_screen": 0.8232452943921089,
+          "parent_fitness_screen": 0.8812677040696144,
+          "screen_would_accept": true
+        },
+        {
+          "generation": 3,
+          "fitness": 0.8097573844715953,
+          "accepted": true,
+          "stale": 0,
+          "cost": 393127168,
+          "remaining_macs": 393127168,
+          "budget_headroom": 2041804,
+          "band_lo": 392699165,
+          "band_hi": 395168972,
+          "band_position": 0.17329410759626157,
+          "per_type": {
+            "target_block_macs": 256992512,
+            "attention": {
+              "macs": 27066368,
+              "dense_macs": 44040192,
+              "share": 0.10531967561763045,
+              "share_dense": 0.12307692307692308,
+              "reduction": 0.38541666666666663
+            },
+            "mlp": {
+              "macs": 229926144,
+              "dense_macs": 313786368,
+              "share": 0.8946803243823696,
+              "share_dense": 0.8769230769230769,
+              "reduction": 0.26725260416666663
+            }
+          },
+          "cross_type": {
+            "direction": "attention",
+            "k": 1,
+            "residual": 120448,
+            "adjusted": 0,
+            "repaired": true,
+            "repair_moves": 1,
+            "rung_steps": 3,
+            "genes_changed": 3,
+            "feasible": true,
+            "reason": null
+          },
+          "cross_type_attempted": true,
+          "cross_type_batch": {
+            "attempted": 3,
+            "returned": 3,
+            "by_direction": {
+              "attention": 2,
+              "mlp": 1
+            },
+            "rejected": {},
+            "rejected_by_direction": {}
+          },
+          "mutation_counts": {
+            "level": 87,
+            "operator": 14,
+            "cross_type": 7
+          },
+          "stages": [
+            {
+              "stage": 1,
+              "n_candidates": 16,
+              "best": 0.7966766580939293,
+              "kept": [
+                11,
+                12,
+                0,
+                8
+              ]
+            },
+            {
+              "stage": 2,
+              "n_candidates": 4,
+              "best": 0.7888982184231281,
+              "kept": [
+                11
+              ]
+            },
+            {
+              "stage": 3,
+              "n_candidates": 1,
+              "best": 0.8097573844715953,
+              "kept": [
+                11
+              ]
+            }
+          ],
+          "finalist": 11,
+          "finalist_fitness": 0.8097573844715953,
+          "parent_fitness": 0.8397673508152366,
+          "improved": true,
+          "finalist_fitness_screen": 0.7966766580939293,
+          "parent_fitness_screen": 0.8232452943921089,
+          "screen_would_accept": true
+        },
+        {
+          "generation": 4,
+          "fitness": 0.7712649405002594,
+          "accepted": true,
+          "stale": 0,
+          "cost": 394302720,
+          "remaining_macs": 394302720,
+          "budget_headroom": 866252,
+          "band_lo": 392699165,
+          "band_hi": 395168972,
+          "band_position": 0.6492632825155974,
+          "per_type": {
+            "target_block_macs": 258168064,
+            "attention": {
+              "macs": 26951680,
+              "dense_macs": 44040192,
+              "share": 0.10439587136540637,
+              "share_dense": 0.12307692307692308,
+              "reduction": 0.38802083333333337
+            },
+            "mlp": {
+              "macs": 231216384,
+              "dense_macs": 313786368,
+              "share": 0.8956041286345936,
+              "share_dense": 0.8769230769230769,
+              "reduction": 0.26314076206140347
+            }
+          },
+          "cross_type": {
+            "direction": "mlp",
+            "k": 1,
+            "residual": 1175552,
+            "adjusted": 0,
+            "repaired": false,
+            "repair_moves": 0,
+            "rung_steps": 2,
+            "genes_changed": 2,
+            "feasible": true,
+            "reason": null
+          },
+          "cross_type_attempted": true,
+          "cross_type_batch": {
+            "attempted": 8,
+            "returned": 8,
+            "by_direction": {
+              "attention": 4,
+              "mlp": 4
+            },
+            "rejected": {},
+            "rejected_by_direction": {}
+          },
+          "mutation_counts": {
+            "level": 121,
+            "operator": 20,
+            "cross_type": 15
+          },
+          "stages": [
+            {
+              "stage": 1,
+              "n_candidates": 16,
+              "best": 0.7567818686366081,
+              "kept": [
+                11,
+                9,
+                15,
+                13
+              ]
+            },
+            {
+              "stage": 2,
+              "n_candidates": 4,
+              "best": 0.7481327541172504,
+              "kept": [
+                9
+              ]
+            },
+            {
+              "stage": 3,
+              "n_candidates": 1,
+              "best": 0.7712649405002594,
+              "kept": [
+                9
+              ]
+            }
+          ],
+          "finalist": 9,
+          "finalist_fitness": 0.7712649405002594,
+          "parent_fitness": 0.8097573844715953,
+          "improved": true,
+          "finalist_fitness_screen": 0.7617771700024605,
+          "parent_fitness_screen": 0.7966766580939293,
+          "screen_would_accept": true
+        },
+        {
+          "generation": 5,
+          "fitness": 0.7514553358778358,
+          "accepted": true,
+          "stale": 0,
+          "cost": 394307712,
+          "remaining_macs": 394307712,
+          "budget_headroom": 861260,
+          "band_lo": 392699165,
+          "band_hi": 395168972,
+          "band_position": 0.6512844930798236,
+          "per_type": {
+            "target_block_macs": 258173056,
+            "attention": {
+              "macs": 26951680,
+              "dense_macs": 44040192,
+              "share": 0.10439385278067127,
+              "share_dense": 0.12307692307692308,
+              "reduction": 0.38802083333333337
+            },
+            "mlp": {
+              "macs": 231221376,
+              "dense_macs": 313786368,
+              "share": 0.8956061472193287,
+              "share_dense": 0.8769230769230769,
+              "reduction": 0.2631248531484962
+            }
+          },
+          "cross_type": null,
+          "cross_type_attempted": false,
+          "cross_type_batch": {
+            "attempted": 4,
+            "returned": 4,
+            "by_direction": {
+              "mlp": 2,
+              "attention": 2
+            },
+            "rejected": {},
+            "rejected_by_direction": {}
+          },
+          "mutation_counts": {
+            "level": 147,
+            "operator": 29,
+            "cross_type": 19
+          },
+          "stages": [
+            {
+              "stage": 1,
+              "n_candidates": 16,
+              "best": 0.7407747656106949,
+              "kept": [
+                3,
+                1,
+                13,
+                11
+              ]
+            },
+            {
+              "stage": 2,
+              "n_candidates": 4,
+              "best": 0.725702803581953,
+              "kept": [
+                1
+              ]
+            },
+            {
+              "stage": 3,
+              "n_candidates": 1,
+              "best": 0.7514553358778358,
+              "kept": [
+                1
+              ]
+            }
+          ],
+          "finalist": 1,
+          "finalist_fitness": 0.7514553358778358,
+          "parent_fitness": 0.7712649405002594,
+          "improved": true,
+          "finalist_fitness_screen": 0.7413599342107773,
+          "parent_fitness_screen": 0.7617771700024605,
+          "screen_would_accept": true
+        }
+      ],
+      "stage_records": [
+        {
+          "generation": 1,
+          "fitness": 0.8977014683187008,
+          "accepted": true,
+          "stale": 0,
+          "cost": 392995968,
+          "remaining_macs": 392995968,
+          "budget_headroom": 2173004,
+          "band_lo": 392699165,
+          "band_hi": 395168972,
+          "band_position": 0.12017254789544284,
+          "per_type": {
+            "target_block_macs": 256861312,
+            "attention": {
+              "macs": 26951680,
+              "dense_macs": 44040192,
+              "share": 0.10492697319867307,
+              "share_dense": 0.12307692307692308,
+              "reduction": 0.38802083333333337
+            },
+            "mlp": {
+              "macs": 229909632,
+              "dense_macs": 313786368,
+              "share": 0.8950730268013269,
+              "share_dense": 0.8769230769230769,
+              "reduction": 0.26730522595551376
+            }
+          },
+          "cross_type": {
+            "direction": "attention",
+            "k": 1,
+            "residual": 120448,
+            "adjusted": 0,
+            "repaired": true,
+            "repair_moves": 1,
+            "rung_steps": 3,
+            "genes_changed": 3,
+            "feasible": true,
+            "reason": null
+          },
+          "cross_type_attempted": true,
+          "cross_type_batch": {
+            "attempted": 4,
+            "returned": 4,
+            "by_direction": {
+              "attention": 4
+            },
+            "rejected": {},
+            "rejected_by_direction": {}
+          },
+          "mutation_counts": {
+            "level": 23,
+            "operator": 3,
+            "cross_type": 4
+          },
+          "stages": [
+            {
+              "stage": 1,
+              "n_candidates": 16,
+              "best": 0.8812677040696144,
+              "kept": [
+                8,
+                13,
+                7,
+                3
+              ]
+            },
+            {
+              "stage": 2,
+              "n_candidates": 4,
+              "best": 0.8779140245169401,
+              "kept": [
+                8
+              ]
+            },
+            {
+              "stage": 3,
+              "n_candidates": 1,
+              "best": 0.8977014683187008,
+              "kept": [
+                8
+              ]
+            }
+          ],
+          "finalist": 8,
+          "finalist_fitness": 0.8977014683187008,
+          "parent_fitness": 1.4535556510090828,
+          "improved": true,
+          "finalist_fitness_screen": 0.8812677040696144,
+          "parent_fitness_screen": 1.617456078529358,
+          "screen_would_accept": true
+        },
+        {
+          "generation": 2,
+          "fitness": 0.8397673508152366,
+          "accepted": true,
+          "stale": 0,
+          "cost": 393000960,
+          "remaining_macs": 393000960,
+          "budget_headroom": 2168012,
+          "band_lo": 392699165,
+          "band_hi": 395168972,
+          "band_position": 0.12219375845966912,
+          "per_type": {
+            "target_block_macs": 256866304,
+            "attention": {
+              "macs": 26951680,
+              "dense_macs": 44040192,
+              "share": 0.10492493402326528,
+              "share_dense": 0.12307692307692308,
+              "reduction": 0.38802083333333337
+            },
+            "mlp": {
+              "macs": 229914624,
+              "dense_macs": 313786368,
+              "share": 0.8950750659767347,
+              "share_dense": 0.8769230769230769,
+              "reduction": 0.2672893170426065
+            }
+          },
+          "cross_type": null,
+          "cross_type_attempted": false,
+          "cross_type_batch": {
+            "attempted": 0,
+            "returned": 0,
+            "by_direction": {},
+            "rejected": {},
+            "rejected_by_direction": {}
+          },
+          "mutation_counts": {
+            "level": 49,
+            "operator": 7,
+            "cross_type": 4
+          },
+          "stages": [
+            {
+              "stage": 1,
+              "n_candidates": 16,
+              "best": 0.8232452943921089,
+              "kept": [
+                15,
+                6,
+                14,
+                11
+              ]
+            },
+            {
+              "stage": 2,
+              "n_candidates": 4,
+              "best": 0.8176831156015396,
+              "kept": [
+                15
+              ]
+            },
+            {
+              "stage": 3,
+              "n_candidates": 1,
+              "best": 0.8397673508152366,
+              "kept": [
+                15
+              ]
+            }
+          ],
+          "finalist": 15,
+          "finalist_fitness": 0.8397673508152366,
+          "parent_fitness": 0.8977014683187008,
+          "improved": true,
+          "finalist_fitness_screen": 0.8232452943921089,
+          "parent_fitness_screen": 0.8812677040696144,
+          "screen_would_accept": true
+        },
+        {
+          "generation": 3,
+          "fitness": 0.8097573844715953,
+          "accepted": true,
+          "stale": 0,
+          "cost": 393127168,
+          "remaining_macs": 393127168,
+          "budget_headroom": 2041804,
+          "band_lo": 392699165,
+          "band_hi": 395168972,
+          "band_position": 0.17329410759626157,
+          "per_type": {
+            "target_block_macs": 256992512,
+            "attention": {
+              "macs": 27066368,
+              "dense_macs": 44040192,
+              "share": 0.10531967561763045,
+              "share_dense": 0.12307692307692308,
+              "reduction": 0.38541666666666663
+            },
+            "mlp": {
+              "macs": 229926144,
+              "dense_macs": 313786368,
+              "share": 0.8946803243823696,
+              "share_dense": 0.8769230769230769,
+              "reduction": 0.26725260416666663
+            }
+          },
+          "cross_type": {
+            "direction": "attention",
+            "k": 1,
+            "residual": 120448,
+            "adjusted": 0,
+            "repaired": true,
+            "repair_moves": 1,
+            "rung_steps": 3,
+            "genes_changed": 3,
+            "feasible": true,
+            "reason": null
+          },
+          "cross_type_attempted": true,
+          "cross_type_batch": {
+            "attempted": 3,
+            "returned": 3,
+            "by_direction": {
+              "attention": 2,
+              "mlp": 1
+            },
+            "rejected": {},
+            "rejected_by_direction": {}
+          },
+          "mutation_counts": {
+            "level": 87,
+            "operator": 14,
+            "cross_type": 7
+          },
+          "stages": [
+            {
+              "stage": 1,
+              "n_candidates": 16,
+              "best": 0.7966766580939293,
+              "kept": [
+                11,
+                12,
+                0,
+                8
+              ]
+            },
+            {
+              "stage": 2,
+              "n_candidates": 4,
+              "best": 0.7888982184231281,
+              "kept": [
+                11
+              ]
+            },
+            {
+              "stage": 3,
+              "n_candidates": 1,
+              "best": 0.8097573844715953,
+              "kept": [
+                11
+              ]
+            }
+          ],
+          "finalist": 11,
+          "finalist_fitness": 0.8097573844715953,
+          "parent_fitness": 0.8397673508152366,
+          "improved": true,
+          "finalist_fitness_screen": 0.7966766580939293,
+          "parent_fitness_screen": 0.8232452943921089,
+          "screen_would_accept": true
+        },
+        {
+          "generation": 4,
+          "fitness": 0.7712649405002594,
+          "accepted": true,
+          "stale": 0,
+          "cost": 394302720,
+          "remaining_macs": 394302720,
+          "budget_headroom": 866252,
+          "band_lo": 392699165,
+          "band_hi": 395168972,
+          "band_position": 0.6492632825155974,
+          "per_type": {
+            "target_block_macs": 258168064,
+            "attention": {
+              "macs": 26951680,
+              "dense_macs": 44040192,
+              "share": 0.10439587136540637,
+              "share_dense": 0.12307692307692308,
+              "reduction": 0.38802083333333337
+            },
+            "mlp": {
+              "macs": 231216384,
+              "dense_macs": 313786368,
+              "share": 0.8956041286345936,
+              "share_dense": 0.8769230769230769,
+              "reduction": 0.26314076206140347
+            }
+          },
+          "cross_type": {
+            "direction": "mlp",
+            "k": 1,
+            "residual": 1175552,
+            "adjusted": 0,
+            "repaired": false,
+            "repair_moves": 0,
+            "rung_steps": 2,
+            "genes_changed": 2,
+            "feasible": true,
+            "reason": null
+          },
+          "cross_type_attempted": true,
+          "cross_type_batch": {
+            "attempted": 8,
+            "returned": 8,
+            "by_direction": {
+              "attention": 4,
+              "mlp": 4
+            },
+            "rejected": {},
+            "rejected_by_direction": {}
+          },
+          "mutation_counts": {
+            "level": 121,
+            "operator": 20,
+            "cross_type": 15
+          },
+          "stages": [
+            {
+              "stage": 1,
+              "n_candidates": 16,
+              "best": 0.7567818686366081,
+              "kept": [
+                11,
+                9,
+                15,
+                13
+              ]
+            },
+            {
+              "stage": 2,
+              "n_candidates": 4,
+              "best": 0.7481327541172504,
+              "kept": [
+                9
+              ]
+            },
+            {
+              "stage": 3,
+              "n_candidates": 1,
+              "best": 0.7712649405002594,
+              "kept": [
+                9
+              ]
+            }
+          ],
+          "finalist": 9,
+          "finalist_fitness": 0.7712649405002594,
+          "parent_fitness": 0.8097573844715953,
+          "improved": true,
+          "finalist_fitness_screen": 0.7617771700024605,
+          "parent_fitness_screen": 0.7966766580939293,
+          "screen_would_accept": true
+        },
+        {
+          "generation": 5,
+          "fitness": 0.7514553358778358,
+          "accepted": true,
+          "stale": 0,
+          "cost": 394307712,
+          "remaining_macs": 394307712,
+          "budget_headroom": 861260,
+          "band_lo": 392699165,
+          "band_hi": 395168972,
+          "band_position": 0.6512844930798236,
+          "per_type": {
+            "target_block_macs": 258173056,
+            "attention": {
+              "macs": 26951680,
+              "dense_macs": 44040192,
+              "share": 0.10439385278067127,
+              "share_dense": 0.12307692307692308,
+              "reduction": 0.38802083333333337
+            },
+            "mlp": {
+              "macs": 231221376,
+              "dense_macs": 313786368,
+              "share": 0.8956061472193287,
+              "share_dense": 0.8769230769230769,
+              "reduction": 0.2631248531484962
+            }
+          },
+          "cross_type": null,
+          "cross_type_attempted": false,
+          "cross_type_batch": {
+            "attempted": 4,
+            "returned": 4,
+            "by_direction": {
+              "mlp": 2,
+              "attention": 2
+            },
+            "rejected": {},
+            "rejected_by_direction": {}
+          },
+          "mutation_counts": {
+            "level": 147,
+            "operator": 29,
+            "cross_type": 19
+          },
+          "stages": [
+            {
+              "stage": 1,
+              "n_candidates": 16,
+              "best": 0.7407747656106949,
+              "kept": [
+                3,
+                1,
+                13,
+                11
+              ]
+            },
+            {
+              "stage": 2,
+              "n_candidates": 4,
+              "best": 0.725702803581953,
+              "kept": [
+                1
+              ]
+            },
+            {
+              "stage": 3,
+              "n_candidates": 1,
+              "best": 0.7514553358778358,
+              "kept": [
+                1
+              ]
+            }
+          ],
+          "finalist": 1,
+          "finalist_fitness": 0.7514553358778358,
+          "parent_fitness": 0.7712649405002594,
+          "improved": true,
+          "finalist_fitness_screen": 0.7413599342107773,
+          "parent_fitness_screen": 0.7617771700024605,
+          "screen_would_accept": true
+        }
+      ],
+      "generations_run": 5,
+      "n_unique_evals": 107,
+      "search_code_version": 3,
+      "db_hash": "1c7c0d0286c34520545547424a8e2021530c3653b712e37e8a6cfa499b0676b3",
+      "provenance": {
+        "commit": "7d4685e2174db927ceff90a7caa4a6f0eeba2fe0",
+        "branch": "crosstype",
+        "dirty": true,
+        "worktree_sha256": "a442ffea111094d7cab2e4f41c124e60a159742e65a4ef19356c2423e7a40ecf",
+        "repo": "C:\\Users\\joshua\\vsjycode\\thesis-evolutionary-pruning"
+      },
+      "last_generation": {
+        "generation": 5,
+        "fitness": 0.7514553358778358,
+        "accepted": true,
+        "stale": 0,
+        "cost": 394307712,
+        "remaining_macs": 394307712,
+        "budget_headroom": 861260,
+        "band_lo": 392699165,
+        "band_hi": 395168972,
+        "band_position": 0.6512844930798236,
+        "per_type": {
+          "target_block_macs": 258173056,
+          "attention": {
+            "macs": 26951680,
+            "dense_macs": 44040192,
+            "share": 0.10439385278067127,
+            "share_dense": 0.12307692307692308,
+            "reduction": 0.38802083333333337
+          },
+          "mlp": {
+            "macs": 231221376,
+            "dense_macs": 313786368,
+            "share": 0.8956061472193287,
+            "share_dense": 0.8769230769230769,
+            "reduction": 0.2631248531484962
+          }
+        },
+        "cross_type": null,
+        "cross_type_attempted": false,
+        "cross_type_batch": {
+          "attempted": 4,
+          "returned": 4,
+          "by_direction": {
+            "mlp": 2,
+            "attention": 2
+          },
+          "rejected": {},
+          "rejected_by_direction": {}
+        },
+        "mutation_counts": {
+          "level": 147,
+          "operator": 29,
+          "cross_type": 19
+        },
+        "stages": [
+          {
+            "stage": 1,
+            "n_candidates": 16,
+            "best": 0.7407747656106949,
+            "kept": [
+              3,
+              1,
+              13,
+              11
+            ]
+          },
+          {
+            "stage": 2,
+            "n_candidates": 4,
+            "best": 0.725702803581953,
+            "kept": [
+              1
+            ]
+          },
+          {
+            "stage": 3,
+            "n_candidates": 1,
+            "best": 0.7514553358778358,
+            "kept": [
+              1
+            ]
+          }
+        ],
+        "finalist": 1,
+        "finalist_fitness": 0.7514553358778358,
+        "parent_fitness": 0.7712649405002594,
+        "improved": true,
+        "finalist_fitness_screen": 0.7413599342107773,
+        "parent_fitness_screen": 0.7617771700024605,
+        "screen_would_accept": true
+      },
+      "continuation": {
+        "final_best_alloc": {
+          "rungs": [
+            2,
+            3,
+            11,
+            1,
+            6,
+            0,
+            9,
+            5,
+            3,
+            4,
+            5,
+            3,
+            5,
+            6,
+            6,
+            6,
+            7,
+            2,
+            5,
+            1,
+            11,
+            4,
+            6,
+            1,
+            4,
+            7,
+            8,
+            0,
+            8,
+            0,
+            5,
+            4,
+            0,
+            6,
+            2,
+            2,
+            7,
+            0,
+            11,
+            4,
+            9,
+            3,
+            9,
+            2,
+            7,
+            0,
+            3,
+            0
+          ],
+          "ops": [
+            1,
+            1,
+            2,
+            2,
+            1,
+            0,
+            2,
+            1,
+            1,
+            1,
+            2,
+            2,
+            1,
+            1,
+            2,
+            2,
+            1,
+            1,
+            2,
+            1,
+            1,
+            1,
+            2,
+            1,
+            1,
+            1,
+            2,
+            0,
+            1,
+            0,
+            2,
+            2,
+            0,
+            1,
+            2,
+            2,
+            1,
+            0,
+            2,
+            2,
+            1,
+            1,
+            2,
+            1,
+            1,
+            0,
+            2,
+            0
+          ]
+        },
+        "final_best_key": "020003000b00010006000000090005000300040005000300050006000600060007000200050001000b00040006000100040007000800000008000000050004000000060002000200070000000b00040009000300090002000700000003000000010102020100020101010202010102020101020101010201010102000100020200010202010002020101020101000200",
+        "final_best_fitness": 0.7514553358778358,
+        "generations_run": 5,
+        "rng_state_stored": false,
+        "parent_state_stored": false,
+        "stages_cache_stored": false
+      }
+    }
+  ],
+  "selected": "matched_0.30",
+  "selection": {
+    "matched_only": {
+      "variant": "matched_0.30",
+      "reason": "single best (no tie within 0.0001)",
+      "near": [
+        "matched_0.30"
+      ]
+    },
+    "all_variants": {
+      "variant": "matched_0.30",
+      "reason": "single best (no tie within 0.0001)",
+      "near": [
+        "matched_0.30"
+      ]
+    }
+  },
+  "control": "original_0.30",
+  "elapsed_s": 599.6921327114105,
+  "provenance": {
+    "commit": "7d4685e2174db927ceff90a7caa4a6f0eeba2fe0",
+    "branch": "crosstype",
+    "dirty": true,
+    "worktree_sha256": "a442ffea111094d7cab2e4f41c124e60a159742e65a4ef19356c2423e7a40ecf",
+    "repo": "C:\\Users\\joshua\\vsjycode\\thesis-evolutionary-pruning"
+  }
+}
