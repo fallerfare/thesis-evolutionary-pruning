@@ -6,6 +6,121 @@ Append-only. Every change to the draft gets an entry here, newest pass first. Cu
 
 ---
 
+## Revision pass 10 — 2026-12-18 (external copy only: cost-matched cross-type mutation, fairness fixes, p_cross)
+
+#### Whole chapter (external copy only)
+
+- [ ] ported to docx
+
+**Where this landed.** `docs/thesis/CSC198_Chapter3_External.docx` only. The tracked master
+`CSC198_Chapter3.docx` is untouched, so the two now diverge; promoting this pass is revision pass 11
+when the experiment is finished. Backup of the pre-change file:
+`CSC198_Chapter3_External.pre-pass10.docx`. Script (rebuilds from that backup on every run):
+`docs/misc/chapter3_build/revise_chapter3_pass10_external_2026-12-18.py`, which holds every changed
+string as a constant. The pass was authored in a session scratch directory and shipped as that one
+self-contained file; it was **not** re-executed from this repo path in this session, so treat it as
+documentation of the edit, and use the scope diff below as the verification.
+
+**Why.** The search now runs the cost-matched *k*-for-1 cross-type exchange (`SearchProblem.cross_type
+= 'matched'`, `cross_adjust = 'k'`; `src/evohybrid/algorithm.py:674-737`, `:540-569`), not the one-rung
+exchange the chapter described. Three audit fixes also change sentences the chapter carries: shared
+starting allocation across searching arms, independent random allocations for the random arm, and one
+finalist fidelity for every arm (`experiments.py:150-158`, `algorithm.run` static branch). The claim
+boundary is unchanged: structure and a 50-generation pilot are evidence; the 200-generation comparison
+and multi-seed power are not run.
+
+**Changed, by section**
+
+| Where | Change |
+|---|---|
+| §3.4.5 reachable-split paragraph | 4.25–17.17 % → **4.25–17.13 %**, and the range's meaning is the exact enumeration of per-type MAC totals inside the band (was "24-generation cross-type probe") |
+| §3.5.4 Initialization | adds the shared starting allocation: one rung vector per (budget, seed), projected into each restricted arm's operator scope |
+| §3.5.4 Cross-type move | one bullet replaced by a lead paragraph and five steps: direction; *k* priced from stored entries (11 at 0.5B, 10 at 1.5B); allocation of the *k* rungs with *k*−2…*k*+2 fallback; the in-band + sign check with no general repair; why the types are exchanged this way |
+| §3.5.4 Level switch | "…rejected if it falls outside it" → "…discarded if it falls outside it" (the code has no repair on that path) |
+| §3.5.4 Operator switch | sample-block wording ("skipped in favour of another candidate block") replaced by what the code does: compute the cost from the stored pair, keep only if in band |
+| §3.5.4 new paragraph after the mutation set | the 0.30 probability as a preliminary 50-generation comparison of 0.05/0.15/0.30 at one shared start, one seed, scored on the common 65,536-token finalist; declared, not asserted optimal |
+| §3.5.4 Band repair | one call site (random starts); mutation children are checked, never repaired, and why for each mutation |
+| §3.5.4 Selection | one sentence: the cross-type design rests on a preliminary comparison, not a converged one |
+| Figure 3.3 (image + caption) | panel (c) redrawn: `+1 rung` on attention, `−1` on MLP, further attention rungs recovered to match, "no general band repair: a draw out of band is rejected"; caption matches |
+| Figure 3.4 (image + caption) | mutation box "level switch 1-3; cost-matched cross / and operator switch p = 0.3"; feasibility box "start repaired; each child / in band, or discarded"; caption "checks each child against the band" |
+| Table 3.7 | cross-type row rewritten; repair row rescoped to random starts; new row "Feasibility check" |
+| §3.5 Run record | per-generation split, per-type realized MACs, band headroom/position, cross-type attempts/returned/rejections by reason/acceptances by direction/residuals/rung steps/genes |
+| §3.6.1 Conditions | two sentences: every searching condition scored at the finalist fidelity; the random condition draws independent feasible allocations |
+| §3.6.1 Random search | rewritten: independent feasible draws, top screening draws carried to the finalist stage, and why it does not share the start |
+| §3.6.2 runs | four searching conditions → **three** (27 runs, 84 h); 36 configurations → **40**; ≈111 h searching; +2 one-seed 200-generation A/B runs (≈6 h), not part of the matrix |
+| Table 3.8 | rebuilt: new rows "Starting allocation of the searching arms", "Cross-type move", "Operator switch", "Reported search fitness"; old combined row removed; band basis now "This study (Equation 3.3)" |
+
+**Deliberately not changed (and why).**
+
+- **§3.2.3 band paragraph.** A bracket-derived rewrite was drafted and withdrawn. The chapter
+  already states this as a tolerance; two independent audits of that paragraph exist, and the current
+  wording matches the binding contract. The cross-type residual no longer threatens the band (0.0070 pp
+  at its worst at 0.5B, against a 0.5 pp band), and nothing the chapter claims about the band depends on
+  the old residual. If you want the bracket ("0.5 is retained, not unique"), it is one paragraph —
+  ask and it goes in as pass 11.
+- **Table 3.8 "Budget band" basis.** "This study (Equation 3.3)" keeps the code and the chapter on
+  the formula. Note that `contract.budget_band`'s docstring says the lower bound is the anti-undershoot
+  rule and that matching is separate — which is also what §3.2.3 and §3.6.3 say; the code comment is
+  the inconsistency, not the chapter.
+- **§3.5.5.** The external copy's body, draft and revision log all lack a §3.5.5, yet §3.6.2 and the
+  limitations table cite it for the distributed backend. Pre-existing, unrelated to this pass, and
+  left for you to decide (a deck-merge artefact or a real gap).
+- **"Offspring and feasibility" paragraph.** "repaired into it, or rejected before it is scored" reads
+  as if children are repaired; with the repair now start-only, the accurate reading is "built or
+  checked into it, or rejected". Left as-is in this pass to keep the edit set to what the audit named.
+- **§3.1 intro sentence.** "and Section 3.6 the controlled comparison and the statistical analysis,
+  and Section 3.6 the controlled comparison…" repeats a clause (pre-existing).
+- **§3.3.3 twice in the external copy.** "Version 2:" / "Version 3:" alternatives are still in the
+  body (pre-existing; pass 9's port never reached this copy).
+
+**Numbers used, and where they come from.**
+
+| Number | Source |
+|---|---|
+| *k* = 11 (0.5B), 10 (1.5B) | `_choose_cross_k` on the built ladders: 1,290,240 / 114,688 = 11.25; 4,128,768 / 393,216 = 10.5; `docs/audit/probes/out/probe_cross_type_models.json` (§ fuzz `k` values 11 and 10–11) |
+| one MLP rung 1,290,240; one head 114,688; band 2.47 M; step ≈1.17 M | `contract` + manifest, recomputed this session |
+| residual 0.0070 pp (0.5B) / 0.0130 pp (1.5B) | `probe_cross_type_models.json`, `max_abs_residual` 34,432 / 200,448 |
+| 4.25–17.13 %, dense 12.31 % | `probe_reachable_split_v4.json` (`min_share` 0.042504, `max_share` 0.171317) |
+| 0.2612 pp / 0.0232 pp / 87.7 % | `contract` arithmetic at 0.5B |
+| 27 runs, 36 configurations, 40 total, 84 h, 111 h, 6 h | `experiment_readiness_report.md` grid recomputation (3 searching arms × 3 seeds × 3 budgets; 3.12 h/run; 3 × 3.1 h at 1.5B); 2 × ≈3.1 h |
+| 0.30 selection pilot | `p_cross_pilot_results_2026-12-17.md`, `outputs/results/p_cross_pilot_2026-12-17.json` |
+
+**Verification performed.**
+
+- Word (COM) opened the file read-only and exported 45 pages, 15 954 words, 23 comment threads,
+  13 tables, 4 inline figures; opening is the well-formedness gate.
+- Scope diff of text paragraphs against `pre-pass10`: 15 removed, all of them the paragraphs rewritten
+  here; 21 added, all identified; no other paragraph text changed.
+- Comment count 25 → 23 under python-docx's reader (Word reports 23); no thread removed from
+  `word/comments.xml`, whose count is unchanged. Re-verify parity before shipping.
+- Table shapes: 13 tables before and after; Table 3.7 9 → 10 rows, Table 3.8 12 → 15 rows.
+- Media: `image3.png` / `image4.png` hashes equal `fig3_3_mutations.png` / `fig3_4_workflow.png`
+  (sha256 prefixes `6a5e5cac…`, `9d0584c3…`). Figures 3.1 and 3.2 byte-identical to before.
+- No markup markers left in the body or cells (`**`, `~`, `^` zero; `c*`, `4*N*` are the master's own).
+- `.venv` python-docx and Word agree on 212 paragraphs / 13 tables.
+
+**Word-level fragments (representative; the script holds the full strings).**
+
+- `replace` §3.4.5 "4.25–17.17% … by a 24-generation cross-type probe" → "4.25–17.13% … by enumerating every per-type MAC total the ladder admits inside the band"
+- `replace` §3.5.4 cross bullet "the mutation raises one block type one rung and lowers the other one rung … the repair absorbs the remainder" → "one block type is raised by one rung and the other is lowered by the number of its rungs whose stored costs match that rung … the general band repair … plays no part in the construction"
+- `insert` §3.5.4 five bullets: "Raise and lower.", "Price the raised rung…", "Allocate the rungs…", "Check, then keep or reject.", "Why the two block types are exchanged this way."
+- `insert` §3.5.4 "The probability of the cross-type move is 0.30. …"
+- `replace` §3.5.4 repair "Repair is applied to every random start and to every cross-type child; …" → "Repair has one call site: every random start is repaired before it is scored. Mutation children are not repaired. …"
+- `replace` §3.6.2 "the four searching conditions run with three seeds at each budget (36 runs) … about 140 hours" → "the three searching conditions run with three seeds at each budget (27 runs) … about 111 hours. Two further one-seed 200-generation runs compare the cost-matched cross-type move with the one-rung exchange …"
+
+**Figures.** `fig3_3_mutations.svg` / `fig3_4_workflow.svg` regenerated from a copy of
+`make_ch3_figures_2026-12-16.py` (only panel (c) and three box strings changed); PNGs rasterised at
+3× (~320 dpi for a 6 in placement) with Pillow because no SVG renderer is installed on this box. The
+raster was cross-checked against the Chromium render of the same SVG (same content bands, edges and
+ink mass). The pre-pass10 PNG/SVG pair is preserved in `docs/thesis/figures_v2_backup_2026-12-18/`.
+
+**Not claimed anywhere in this pass.** That the matched mutation is better, that 200 generations show
+it, or that 0.30 is optimal. The unresolved claims are listed in the change summary delivered with
+this pass.
+
+
+---
+
 ## Revision pass 9 — 2026-12-16 (external copy promoted to the master; block-error diagnostic removed)
 
 Two things happened in one pass: the tracked master was rebuilt from the adviser-annotated copy so
