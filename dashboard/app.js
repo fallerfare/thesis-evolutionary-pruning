@@ -262,17 +262,23 @@ function performanceReport(data){
   const perf=data?.backend?.performance;
   if(!perf?.workers?.length)return '';
   const seconds=x=>Number.isFinite(x)?x.toFixed(2):'--';
+  const kl=x=>Number.isFinite(x)?x.toFixed(6):'--';
+  const gpu=w=>'#'+w.worker+' '+w.gpu;
   const table=(cols,rows)=>`<div class="report" tabindex="0"><table><thead><tr>${cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead>
     <tbody>${rows.map(row=>`<tr>${row.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-  return `<h3>GPU performance / ${esc(data.backend.settings.scheduler)}</h3>
+  const scores=Object.entries(data.fitness_comparison||{});
+  const comparison=scores.length?'<h3>Accepted allocation</h3>'+
+    table(['Stage','Search KL','Recheck KL','Absolute gap','Source'],scores.map(([name,r])=>[
+      name,kl(r.search),kl(r.verification),kl(r.absolute_delta),r.source])):'';
+  return comparison+`<h3>GPU performance / ${esc(data.backend.settings.scheduler)}</h3>
     <p class="hint">Seconds per task by stage. Busy and idle cover evaluation batches only.</p>`+
     table(['GPU','Tasks','Screen','Mid','Final','Busy','Idle'],perf.workers.map(w=>[
-      w.gpu,w.tasks,...[0,1,2].map(i=>seconds(w.stages[i])),seconds(w.busy_s),seconds(w.idle_s)]))+
+      gpu(w),w.tasks,...[0,1,2].map(i=>seconds(w.stages[i])),seconds(w.busy_s),seconds(w.idle_s)]))+
     '<details><summary>Stage times and finalist assignments</summary>'+
     table(['Phase','Stage','Predicted s','Observed s'],perf.batches.map(b=>[
       b.phase,['Screen','Mid','Final'][b.stage],seconds(b.estimated_s),seconds(b.makespan_s)]))+
     table(['Session','GPU','Finalist task','Phase','KL'],perf.workers.flatMap(w=>w.finalists.map(([id,phase,kl])=>[
-      w.session,w.gpu,id,phase,kl.toFixed(6)])))+'</details>';
+      w.session,gpu(w),id,phase,kl.toFixed(6)])))+'</details>';
 }
 function checkpointPanel(job){
   if(!job.checkpointing)return ['trial','grid'].includes(job.kind)?'<p class="hint">This older run has no resumable search state.</p>':'';
