@@ -24,7 +24,9 @@ from .adapters import qwen as qm
 from .config import load_config
 from .database import HybridDatabase
 
-SEARCHING = {"hybrid", "prune", "svd", "fixed_operator", "fixed_rule", "random"}
+EVOLUTIONARY = {"hybrid", "prune", "svd", "fixed_operator", "fixed_rule"}
+RANDOM_CONTROL = {"random"}
+SEARCHING = EVOLUTIONARY | RANDOM_CONTROL  # arms given the full seed list and search budget
 STATIC = {"uniform", "uniform_prune", "uniform_svd"}
 
 

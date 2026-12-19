@@ -20,7 +20,7 @@ updated: 2026-12-14 00:35
 - [ ] G5 granularity ablation: 5 % vs 10 % MLP step (A06)
 - [ ] Re-run 6.1 at seeds 0–2 on current (post-E11) code, both arms (E14, D05)
 - [ ] 6.4 paired bootstrap — **no longer optional**: Ch. 3 §3.6.5 (2026-12-14) makes the moving-block interval the decision rule (V14), so this card now gates every arm claim; it needs per-window KL/NLL persisted in `evaluate_test`, then the post-grid analysis (V10, V11)
-- [ ] Grid run once the rebuild is done (51 runs: 45 searching × 3 seeds + 6 static uniform × 1; ~139 h searching-only at the measured 3.08 h/run; 63 runs if static arms equalised)
+- [ ] Grid run once the rebuild is done (51 runs: 36 evolutionary × 3 seeds + 9 random control × 3 seeds + 6 static uniform × 1; ~111 h evolutionary at the measured 3.08 h/run + random control, not separately profiled; 63 runs if static arms equalised)
 
 
 ## Ready
