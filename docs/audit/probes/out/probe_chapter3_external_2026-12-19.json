@@ -1,0 +1,245 @@
+{
+ "Qwen/Qwen2.5-0.5B": {
+  "dims": {
+   "hidden": 896,
+   "intermediate": 4864,
+   "vocab": 151936,
+   "layers": 24,
+   "q_heads": 14,
+   "kv_heads": 2,
+   "head_dim": 64
+  },
+  "model": {
+   "attention_block": 1835008,
+   "mlp_block": 13074432,
+   "all_layers": 357826560,
+   "lm_head": 136134656,
+   "lm_head_pct": 27.559786394241932,
+   "whole": 493961216,
+   "block_share_pct": 72.44021360575807
+  },
+  "ladder": {
+   "mlp_delta": 480,
+   "mlp_delta_frac_pct": 9.868421052631579,
+   "mlp_rungs": 7,
+   "mlp_kept_channels": 1504,
+   "mlp_kept_pct": 30.92105263157895,
+   "mlp_step_macs": 1290240,
+   "attn_rungs": 12,
+   "head_macs": 114688,
+   "head_step_pct_whole": 0.023218017181332713,
+   "mlp_step_pct_whole": 0.261202693289993
+  },
+  "mlp_pairs": [
+   {
+    "rung": 1,
+    "removed": 480,
+    "rank": 682,
+    "residual": 768,
+    "abs_pct_block": 0.0058740601503759395
+   },
+   {
+    "rung": 2,
+    "removed": 960,
+    "rank": 607,
+    "residual": -4992,
+    "abs_pct_block": 0.03818139097744361
+   },
+   {
+    "rung": 3,
+    "removed": 1440,
+    "rank": 533,
+    "residual": 6528,
+    "abs_pct_block": 0.04992951127819549
+   },
+   {
+    "rung": 4,
+    "removed": 1920,
+    "rank": 458,
+    "residual": 768,
+    "abs_pct_block": 0.0058740601503759395
+   },
+   {
+    "rung": 5,
+    "removed": 2400,
+    "rank": 383,
+    "residual": -4992,
+    "abs_pct_block": 0.03818139097744361
+   },
+   {
+    "rung": 6,
+    "removed": 2880,
+    "rank": 309,
+    "residual": 6528,
+    "abs_pct_block": 0.04992951127819549
+   },
+   {
+    "rung": 7,
+    "removed": 3360,
+    "rank": 234,
+    "residual": 768,
+    "abs_pct_block": 0.0058740601503759395
+   }
+  ],
+  "attn_pairs_max_abs": 0,
+  "bands": {
+   "10": {
+    "ceiling": 444565094,
+    "floor": 442095287,
+    "width_macs": 2469807,
+    "block_reduction_at_ceiling_pct": 13.804487291273182,
+    "compare_margin_macs": 246981,
+    "margin_in_head_steps": 2.15350341796875,
+    "band_in_head_steps": 21.535008021763392
+   },
+   "20": {
+    "ceiling": 395168972,
+    "floor": 392699165,
+    "width_macs": 2469807,
+    "block_reduction_at_ceiling_pct": 27.608974582546363,
+    "compare_margin_macs": 246981,
+    "margin_in_head_steps": 2.15350341796875,
+    "band_in_head_steps": 21.535008021763392
+   },
+   "30": {
+    "ceiling": 345772851,
+    "floor": 343303044,
+    "width_macs": 2469807,
+    "block_reduction_at_ceiling_pct": 41.41346159435454,
+    "compare_margin_macs": 246981,
+    "margin_in_head_steps": 2.15350341796875,
+    "band_in_head_steps": 21.535008021763392
+   }
+  },
+  "envelope_max_whole_reduction_pct": 51.52409698497462,
+  "svd_max_rank_attention": 448,
+  "svd_max_rank_mlp": 756
+ },
+ "Qwen/Qwen2.5-1.5B": {
+  "dims": {
+   "hidden": 1536,
+   "intermediate": 8960,
+   "vocab": 151936,
+   "layers": 28,
+   "q_heads": 12,
+   "kv_heads": 2,
+   "head_dim": 128
+  },
+  "model": {
+   "attention_block": 5505024,
+   "mlp_block": 41287680,
+   "all_layers": 1310195712,
+   "lm_head": 233373696,
+   "lm_head_pct": 15.119093109158069,
+   "whole": 1543569408,
+   "block_share_pct": 84.88090689084193
+  },
+  "ladder": {
+   "mlp_delta": 896,
+   "mlp_delta_frac_pct": 10.0,
+   "mlp_rungs": 7,
+   "mlp_kept_channels": 2688,
+   "mlp_kept_pct": 30.0,
+   "mlp_step_macs": 4128768,
+   "attn_rungs": 10,
+   "head_macs": 393216,
+   "head_step_pct_whole": 0.025474461851993375,
+   "mlp_step_pct_whole": 0.26748184944593045
+  },
+  "mlp_pairs": [
+   {
+    "rung": 1,
+    "removed": 896,
+    "rank": 1180,
+    "residual": -3072,
+    "abs_pct_block": 0.00744047619047619
+   },
+   {
+    "rung": 2,
+    "removed": 1792,
+    "rank": 1049,
+    "residual": 768,
+    "abs_pct_block": 0.0018601190476190475
+   },
+   {
+    "rung": 3,
+    "removed": 2688,
+    "rank": 918,
+    "residual": 4608,
+    "abs_pct_block": 0.011160714285714286
+   },
+   {
+    "rung": 4,
+    "removed": 3584,
+    "rank": 787,
+    "residual": 8448,
+    "abs_pct_block": 0.020461309523809524
+   },
+   {
+    "rung": 5,
+    "removed": 4480,
+    "rank": 656,
+    "residual": 12288,
+    "abs_pct_block": 0.02976190476190476
+   },
+   {
+    "rung": 6,
+    "removed": 5376,
+    "rank": 524,
+    "residual": -15360,
+    "abs_pct_block": 0.03720238095238095
+   },
+   {
+    "rung": 7,
+    "removed": 6272,
+    "rank": 393,
+    "residual": -11520,
+    "abs_pct_block": 0.027901785714285716
+   }
+  ],
+  "attn_pairs_max_abs": 0,
+  "bands": {
+   "10": {
+    "ceiling": 1389212467,
+    "floor": 1381494619,
+    "width_macs": 7717848,
+    "block_reduction_at_ceiling_pct": 11.781212500258897,
+    "compare_margin_macs": 771785,
+    "margin_in_head_steps": 1.962750752766927,
+    "band_in_head_steps": 19.62750244140625
+   },
+   "20": {
+    "ceiling": 1234855526,
+    "floor": 1227137678,
+    "width_macs": 7717848,
+    "block_reduction_at_ceiling_pct": 23.562425000517784,
+    "compare_margin_macs": 771785,
+    "margin_in_head_steps": 1.962750752766927,
+    "band_in_head_steps": 19.62750244140625
+   },
+   "30": {
+    "ceiling": 1080498585,
+    "floor": 1072780737,
+    "width_macs": 7717848,
+    "block_reduction_at_ceiling_pct": 35.34363750077668,
+    "compare_margin_macs": 771785,
+    "margin_in_head_steps": 1.962750752766927,
+    "band_in_head_steps": 19.62750244140625
+   }
+  },
+  "envelope_max_whole_reduction_pct": 60.748100029720206,
+  "svd_max_rank_attention": 768,
+  "svd_max_rank_mlp": 1311
+ },
+ "_grid_arithmetic": {
+  "0p5_searching_h": 84.24000000000001,
+  "1p5_searching_h": 27.0,
+  "total_searching_h": 111.24000000000001,
+  "two_ab_runs_h_at_3p12": 6.24,
+  "configs_0p5": 37,
+  "configs_1p5": 4,
+  "total_configs": 41,
+  "prob_two_se_at_three_seeds_14pct": 0.140608,
+  "prob_pair": 0.019770609664000002
+ }
+}

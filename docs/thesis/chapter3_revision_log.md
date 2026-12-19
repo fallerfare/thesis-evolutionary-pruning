@@ -6,6 +6,45 @@ Append-only. Every change to the draft gets an entry here, newest pass first. Cu
 
 ---
 
+## Revision pass 11 — 2026-12-19 (external copy only: separate methodology from preliminary findings; SO1 setup subsection)
+
+#### Whole chapter (external copy only)
+
+- [x] ported to docx (`docs/thesis/CSC198_Chapter3_External.docx` only — the master `CSC198_Chapter3.docx` is untouched)
+
+**Where this landed.** `docs/thesis/CSC198_Chapter3_External.docx` only, rebuilt from the pass-10
+external copy (`CSC198_Chapter3_External.docx` at crosstype `115dea2`; backup
+`CSC198_Chapter3_External.pre-pass11.docx`). Script (re-runs from the backup):
+`docs/misc/chapter3_build/revise_chapter3_pass11_external_2026-12-19.py`. The tracked master
+`CSC198_Chapter3.docx` and its markdown view are unchanged.
+
+**Why.** The advisory note asked for a separate discussion, under Research Design, of the
+experimental setup for Specific Objective 1, and the chapter carried preliminary experimental
+results (per-pair calibration residuals, the 11-of-12 pass count, the final-layer exception, the
+window-length comparison, the cross-type pilot, the power-profile floors, and the "Version 2 /
+Version 3" draft blocks) inside the methodological sections. This pass moves those to pointers
+(Chapter 4 / Appendix 3.A) and writes the SO1 setup into the design.
+
+**Changed, by section**
+
+| Where | Change |
+|---|---|
+| §3.1 (after "Answerable outcome", before Table 3.1) | NEW subsection **3.1.1 Experimental Setup for Specific Objective 1**: source, splits and roles, how the setup is verified (disjointness assertion + Section 3.3.3 error-stability criterion, per pair), and why the setup is fixed rather than re-chosen. Replaces the pasted adviser note paragraph, which is deleted. |
+| §3.3.3 | The criterion, the test protocol (Appendix 3.A) and the adopted 256-window / 512-token configuration are kept. The "At 256 windows the criterion holds for 11 of the 12..." paragraph is rewritten to state the per-pair application and point to Chapter 4 for the observed residuals and the exception. The window paragraph is rewritten to the matched-token comparison procedure, with the observed 2.8–15.5 % differences now a Chapter 4 pointer. All eleven "Version 2 / Version 3" draft paragraphs are deleted. |
+| Table 3.1, SO1 check cell | Rewritten from the observed "passes ... for 11 of the 12 measured ... with the named exception" to the verification procedure: "Disjointness asserted from the recorded permutation; the covariance split is tested against the error-stability criterion of Section 3.3.3, pair by pair, and every outcome is reported per measured matrix/input-space pair (Chapter 4)". |
+| §3.4.5 SVD pairing bullet | "0.05 % is the measured worst case ... On the built ladder all nineteen rungs pass" rewritten to state the 0.05 % gap as a measured property of the geometry and the admission rule (all nineteen rungs admitted under it). The reachable-attention-share sentence is rewritten as the enumerated range of the ladder (4.25–17.13 %, dense 12.31 %), a derived property rather than a pilot claim. |
+| §3.5.3 | Pilot figures removed (0.0014 nats, 80 / 93 / 100 %, "measured as 16, 64, and 128 windows"); the staged schedule procedure is kept and the pilot measurement is an Appendix 3.B pointer. |
+| §3.5.4 | Cross-type probability paragraph rewritten: 0.30 as a declared setting, the fifty-generation comparison now a Chapter 4 pointer. The "200-generation cap binds; on every run recorded so far the best fitness was still falling" sentence is rewritten so convergence is judged from the fitness curve each run records (and the preliminary comparison is a Chapter 4 pointer). |
+| §3.6.2 | "Power profile by budget" rewritten: the paired standard error and the materiality floors are estimated before the grid and reported with the results in Chapter 4. |
+| Adviser comments | Threads 8/9/10 re-anchored to the kept §3.3.3 window paragraph; no comment is left orphaned and none is deleted except those that annotated the deleted draft block. |
+
+**Deliberately not changed.** Table 3.2/3.3/3.5 numbers (deterministic properties of the geometry and
+ladder, not observations); §3.6.4's dense-perplexity check 13.08 (a "must reproduce" gate, procedural
+not a finding); §3.6.2's 3.12-hour per-run figure and grid arithmetic (a scheduling estimate, stated
+as such); the running 3.5.4 mutation-construction text (method, not results); §3.6.5 outcome rule.
+
+---
+
 ## Revision pass 9 — 2026-12-16 (external copy promoted to the master; block-error diagnostic removed)
 
 Two things happened in one pass: the tracked master was rebuilt from the adviser-annotated copy so

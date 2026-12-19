@@ -1,0 +1,28 @@
+{
+ "margin_rate_random_feasible": {
+  "inside": 600,
+  "within_margin": 14,
+  "rate": 0.023333333333333334
+ },
+ "cross_type_one_rung_from_random_starts": {
+  "attempts": 1000,
+  "direction_draws": {
+   "attention": 477,
+   "mlp": 523
+  },
+  "split_changed": {
+   "attention": 71,
+   "mlp": 523
+  },
+  "not_changed_or_rejected": {
+   "attention": 406,
+   "mlp": 0
+  },
+  "moved_fraction_attention": 0.1488469601677149,
+  "moved_fraction_mlp": 1.0
+ },
+ "both_mutations_forced": {
+  "of": 300,
+  "both": 13
+ }
+}
