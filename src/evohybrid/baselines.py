@@ -1,8 +1,10 @@
-"""Matched baseline table: dense, fixed rule, uniform, and saved search results.
+"""Matched baseline table: dense, the uniform pair, and saved search results.
 
 All rows are evaluated with the same database, budget, fitness split and test
-split.  Fixed-rule and uniform arms have a zero search budget by construction;
-that is reported, not disguised as a matched search.
+split.  The fixed-rule baseline is searched (`fixed_operator`), so it enters
+this table as a saved result (``--results``), not as a constructed row.  The
+uniform pair is static and has a zero search budget by construction; that is
+reported, not disguised as a matched search.
 """
 
 from __future__ import annotations
@@ -37,7 +39,7 @@ def _row(problem: SearchProblem, ch, label: str, fitness, model, compressor, db,
         "allocation_repairs": getattr(problem, "last_repair_moves", 0),
         "uniform_rho": getattr(problem, "last_rho", None),
         "uniform_initial": algorithm.uniform_initial_dict(problem),
-        "search_budget": 0 if (label == "dense" or label == "fixed_rule"
+        "search_budget": 0 if (label == "dense"
                                or label.startswith("uniform")) else
                           (1 + int(cfg.search["lambda"]) * int(cfg.search["generations"])),
         "kl_fitness": float(fitness(entries)) if fitness is not None and label != "dense" else
@@ -96,11 +98,11 @@ def main(argv=None):
     rows: List[dict] = []
     rows.append(_row(problem, problem.dense_chromosome(), "dense", fitness, model, compressor,
                      db, splits, cfg, evaluate_test=not args.no_test))
-    rows.append(_row(problem, problem.fixed_rule_allocation(), "fixed_rule", fitness, model,
-                     compressor, db, splits, cfg, evaluate_test=not args.no_test))
     # The uniform-level arm as an operator-neutral *pair*: same common compression
     # level, one operator everywhere.  Reporting only one of them would put a
     # thumb on the scale (audit F-a/F-b).  Neither row reads a local error.
+    # The fixed-rule baseline is searched (fixed_operator) and is passed in via
+    # --results; it is no longer constructed here as a static uniform row.
     for rule in ("prune", "svd"):
         rows.append(_row(problem, problem.uniform_allocation(operator_rule=rule),
                          f"uniform_{rule}", fitness, model,

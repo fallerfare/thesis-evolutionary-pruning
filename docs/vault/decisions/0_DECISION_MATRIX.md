@@ -58,8 +58,8 @@ plain reasoning, named as such. That is what a methodology freeze requires: no "
 | Evolutionary search | [08](decision_matrix/08_SEARCH.md) | yes, modulo intensity | λ/generations **decided 2026-12-14** as inherited caps (200 binds, it is not convergence; λ = 16 untuned); mutation intensity (E12) declared but untuned; staged fitness (E14) Supported via F3, multi-seed confirmation pending |
 | Data splits and sampling | [09](decision_matrix/09_DATA_SPLITS_AND_SAMPLING.md) | partly | calibration-criterion wording and test protocol (signatures); `diag` retired by C80 |
 | Evaluation | [10](decision_matrix/10_EVALUATION.md) | **no** | test coverage/context (V13/D07) |
-| Baselines and statistics | [11](decision_matrix/11_BASELINES_AND_STATISTICS.md) | **yes** | B03/B08 decided 2026-12-13 (`audit/f7_uniform_and_matching_2026-12-13`); implementation pending |
-| Ablations | [12](decision_matrix/12_ABLATIONS_AND_EXTENSIONS.md) | **yes** | — statuses costed 2026-12-14: A01 *measured/reported*, A03 *no cost* (grid arm), A02 *optional, costed*; "High priority" retired |
+| Baselines and statistics | [11](decision_matrix/11_BASELINES_AND_STATISTICS.md) | **yes** | B03/B08 decided 2026-12-13 (`audit/f7_uniform_and_matching_2026-12-13`); B04 decided 2026-12-20: fixed rule is searched (`fixed_operator`), static row retired, B06 random clarified as searching, counts 51/63/55 |
+| Ablations | [12](decision_matrix/12_ABLATIONS_AND_EXTENSIONS.md) | **yes** | — statuses costed 2026-12-14: A01 *measured/reported*, A03 *no cost* (grid arm), A02 *optional, costed*; A02 folded into the B04 baseline 2026-12-20; "High priority" retired |
 | Engineering and reproducibility | [13](decision_matrix/13_ENGINEERING_AND_REPRO.md) | **yes** | — |
 | Freeze gate | [14](decision_matrix/14_FREEZE_GATE.md) | — | F7 is the only blocking item (F1–F6 closed); its two halves are decided, implementation pending |
 | Source register | [15](decision_matrix/15_SOURCE_REGISTER.md) | — | — |
@@ -101,10 +101,10 @@ in its section file.
 | V13 | Test coverage: 6.8 % prefix → whole stream | Decided (adviser 2026-12-13) | OWN-E | **yes** |
 | V15 | State the detection floor (~0.01 KL invisible to marginal CIs) | Proposed | OWN-E | claims |
 | V16 | PPL protocol statement (context, window placement) | Proposed | OWN-E | claims |
-| B03 | Uniform arm: shared-level initialization with budget repair — one shared fraction, floor snap, deterministic repair preserving the declared rule, recorded fields printed | **Decided (2026-12-13)** | OWN-E | no (implementation) |
+| B03 | Uniform arm: shared-level initialization with budget repair — one shared fraction, floor snap, deterministic repair preserving the declared rule, recorded fields printed; two static instances (all-OBS, all-SVD), fixed rule is searched (B04) | **Decided (2026-12-13); fixed-rule instance retired 2026-12-20** | OWN-E | no (implementation) |
 | B08 | Realised-MAC matching: anchor at the target midpoint, ±0.05 pp, deterministic fitness-blind single-block adjustment, unmatched pairs reported, per-pair residual diagnostic | **Decided (2026-12-13)** | OWN-E | no (implementation) |
 | B09 | DP-over-local-errors baseline | **Withdrawn — not run** (2026-12-13) | LIT-B | no |
-| B10 | 45 runs, not 42 or 55 (three static arms, not two); static arms 1 seed | **Decided** (count); 63-run equalisation Proposed | OWN-E | no |
+| B10 | 51 runs at 0.5B, not 42, 45 or 55 (5 searching arms × 3 targets × 3 seeds = 45 + 2 static uniform arms × 3 targets × 1 seed = 6); static arms 1 seed; 63 under static equalisation; 55 configurations including the 1.5B scale check | **Decided** (count; updated 2026-12-20 after B04); 63-run equalisation Proposed | OWN-E | no |
 | A06 | Granularity ablation (5 % vs 10 % step) | Proposed | OWN-E | no |
 | I08 | Slow suite mandatory before the grid | Decided | OWN-E | no |
 
@@ -191,3 +191,4 @@ IDs are permanent. A retired row keeps its ID with status *Withdraw*; a replacem
 | 2026-12-12 | 3 (amended) | E11 implemented and closed, R10 closed, F1 closed: cross-type budget mutation + attention/MLP split reporting; `search.p_cross_type` added, so `search_hash` changed. G7 (KL-backed confirmation) added to the freeze gate |
 | 2026-12-13 | 3 (amended 2) | F6 applied (ladder values + validation), M07/C69 decided, C68 applied; 42 → 45 runs; B09 withdrawn; A06b archived; **C80 retired the `diag` split** (D10 retired). Open-row table reconciled: E14/D05/D13 moved to *closed*, M07 to *decided — signature only*, D08/D10 rewritten for three splits |
 | 2026-12-14 | 3 (amended 3) | **Housekeeping bundle applied**: V12 (KL divided by the count it sums over), V19 (`noise_floor` → `dense_roundoff`), E16 (strict elitism at 1e-12), C57 (`min_rank` wired as a rank floor); B10's last prose defect closed in Ch. 3 §3.6.2 (12 → 9 allocations, 48 → 45 configurations). Tests in `tests/test_housekeeping.py`; no database rebuild |
+| 2026-12-20 | 3 (amended 4) | **B04 decided**: fixed-rule baseline is the searched fixed-operator arm (attention-SVD / MLP-prune operators pinned, rungs searched); static shared-fraction + repair fixed-rule row retired; B05 folded into B04; B06 random clarified as a searching baseline (independent uniform draws, same evaluation budget, 3 seeds). B03 two static instances; B10 counts 51 runs / 63 equalised / 55 configurations. Code and tests updated (`algorithm.py`, `experiments.py`, `baselines.py`, `tests/test_run_fairness.py`); Ch. 3 propagation pending |

@@ -112,7 +112,7 @@ recorded in `docs/audit/methodology/methodology_audit_2026-12-10.md` §F.2 and t
 | **Dense baseline**     | Original uncompressed model                      | Reference |
 | **OBS-only search**    | Evolutionary search restricted to OBS            | RQ1 |
 | **SVD-only search**    | Evolutionary search restricted to SVD            | RQ1 |
-| **Fixed hybrid rule**  | Static `Attention-SVD`, `MLP-OBS` assignment     | RQ1 |
+| **Fixed hybrid rule**  | `Attention-SVD`, `MLP-OBS` assignment with searched levels (`fixed_operator`) | RQ1 |
 | **Uniform allocation** | Identical compression level across all blocks    | RQ3 |
 | **Random search**      | Random feasible allocations under MAC constraint | RQ3 |
 | **EvoHybrid**          | Full operator-selection evolutionary search      | RQ1, RQ2, RQ3 |

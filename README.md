@@ -43,7 +43,7 @@ https://pytorch.org/get-started/locally/.
 | `evohybrid.database` | Block candidates (OBS + SVD), actual MACs, switch table, storage guard, manifest v2 |
 | `evohybrid.algorithm` | Chromosome over 48 blocks, budget band, independent operator/level mutations, arms, result JSON |
 | `evohybrid.evaluate` | Streamed test KL and PPL on the same windows/context |
-| `evohybrid.baselines` | Dense / fixed-rule / uniform / saved-result table |
+| `evohybrid.baselines` | Dense / uniform pair / saved-result table |
 | `evohybrid.experiments` | Arms × targets × seeds grid with matched-realized summary |
 | `evohybrid.benchmark` | Runtime and memory profiler, flat-search prediction |
 
@@ -82,8 +82,7 @@ Check `staged` in `outputs/results/staged_single/hybrid_t0.20_s0.json`: it shoul
 python -m evohybrid.experiments --config configs/qwen05_probe.json --db outputs/databases/qwen05_probe_v2 --targets 0.10 0.20 0.30 --seeds 0 1 2 --test-finalists --out-dir outputs/results/staged_grid
 ```
 
-The default grid runs `hybrid`, `prune`, `svd`, and `random` for every seed. The static arms
-(`fixed_rule`, `uniform_prune`, `uniform_svd`) do not search and run once per target.
+The default grid runs `hybrid`, `prune`, `svd`, `fixed_operator` (the fixed-rule baseline: attention-SVD / MLP-prune operators pinned, rungs searched), and `random` for every seed. The static arms (`uniform_prune`, `uniform_svd`) do not search and run once per target. `fixed_rule` is a CLI alias of `fixed_operator`; there is no static fixed-rule arm.
 For a baseline table using the single-run result above:
 
 ```text
@@ -119,8 +118,7 @@ One JSON file, three logical categories:
 
 Search-time allocation controls: `search.allocation_repair` (default `true`) applies the minimal
 single-block rung repair needed to enter the 0.5 pp band; set it to `false` to fail loudly instead.
-`search.uniform_operator_rule` is `alternate` (the shipped default: deterministic 50/50 within each block type), `fixed_rule` (attention SVD / MLP prune), `prune` or `svd`. No rule reads a measured local error.
-the 20-generation probe favours `fixed_rule`, and the setting is recorded in `search_hash`.
+`search.uniform_operator_rule` is `alternate` (the shipped default: deterministic 50/50 within each block type), `fixed_rule` (attention SVD / MLP prune, used by the searched fixed-operator baseline), `prune` or `svd`. No rule reads a measured local error. The 20-generation probe favours `fixed_rule`, and the setting is recorded in `search_hash`.
 
 `configs/qwen05_probe.json` is the full probe ladder: MLP rungs at 480-channel steps plus a 3648 cap,
 one query head per attention rung, and SVD ranks solved from each prune rung's MACs. The attention

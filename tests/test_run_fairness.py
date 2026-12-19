@@ -40,12 +40,34 @@ def test_static_arm_is_scored_at_the_final_fidelity():
         calls["final"] += 1
         return 7.0
 
-    problem, res, meta = algorithm.run(cfg(), db(), 0.03, "fixed_rule", 0,
+    problem, res, meta = algorithm.run(cfg(), db(), 0.03, "uniform_prune", 0,
                                        fitness=screen, stage_fns=[screen, final])
     assert meta["fitness_fidelity"] == "final"
     assert calls["final"] == 1
     assert calls["screen"] == 0
     assert res.best_fitness == 7.0
+    assert problem.feasible(res.best)
+
+
+def test_fixed_rule_baseline_is_searched_with_pinned_operators():
+    """The fixed-rule baseline is the searched fixed-operator arm (B04, 2026-12-20)."""
+    from evohybrid.algorithm import PRUNE, SVD
+
+    the_db = db()
+    p = algorithm.build_problem(cfg(), the_db, 0.03, "fixed_rule")
+    for i, b in enumerate(p.blocks):
+        want = SVD if b.block_type == "attention" else PRUNE
+        assert set(p.allowed[i]) == {want}, (i, b.block_type, p.allowed[i])
+
+    def fit(_entries):
+        return 1.0
+
+    problem, res, meta = algorithm.run(cfg(), the_db, 0.03, "fixed_rule", 0,
+                                       fitness=fit, stage_fns=[fit, fit], survivors=[1])
+    assert meta["strategy"] == "fixed_operator"
+    assert meta["requested_strategy"] == "fixed_rule"
+    assert meta["staged"] is True
+    assert res.n_unique_evals > 1  # it searched, unlike the static uniform pair
     assert problem.feasible(res.best)
 
 

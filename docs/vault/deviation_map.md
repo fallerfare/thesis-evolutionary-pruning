@@ -16,7 +16,7 @@ means the plan explicitly keeps it out of this cutover (§13).
 |**8**|MAC budget enforcement|Closed|Integer actual-MAC sum with `B_lo ≤ LM_HEAD + Σ actual ≤ B_hi`; `lm_head` included; target above the built envelope is rejected.|
 |**9**|Operator mutation|Closed|`op_switch` changes the operator at the same rung, gated by the switch table and pairing tolerance.|
 |**10**|Evaluation data|Closed|Disjoint `cov` / `diag` / `fitness` / `test`; search KL only on `fitness`; streamed test KL and PPL on the same windows and context.|
-|**11**|Baselines|Closed|Hybrid, prune-only, SVD-only, fixed-operator search, fixed static rule, uniform allocation, and random search; grid runner writes a matched-realized summary.|
+|**11**|Baselines|Closed|Hybrid, prune-only, SVD-only, fixed-operator search (the fixed-rule baseline: operators pinned attention-SVD/MLP-prune, rungs searched), uniform pair (static all-OBS/all-SVD), and random search (searching, same evaluation budget); grid runner writes a matched-realized summary.|
 |**12**|Reproducibility|Partial|Config/search/eval hashes, realized MACs, per-block allocation, history, versions, timings, and per-seed JSONs are recorded. The 3-seed grid has not been run.|
 |**13**|Attention evaluation|Closed for the tested path|Dense, uneven-head, and KV-cache equivalence pass on the installed HF Qwen2 primitives. The explicit mapping adapter is an implementation adaptation; adviser approval is still required if the real-HF-forward rule is read strictly.|
 |**14**|Mathematical validation|Closed|OBS group compensation equals the least-squares compensation; whitened-SVD residual equals discarded singular values; coupled MLP removal equals zeroed down columns; D1 head removal equals zeroed o columns.|

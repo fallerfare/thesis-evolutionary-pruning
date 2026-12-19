@@ -1203,6 +1203,9 @@ def result_to_dict(problem: SearchProblem, res: SearchResult, meta: dict,
 
 STRATEGIES = ("hybrid", "prune", "svd", "fixed_rule", "uniform_prune",
               "uniform_svd", "fixed_operator", "random")
+# `fixed_rule` is an alias of the searched `fixed_operator` arm (pinned
+# attention-SVD / MLP-prune operators, searched rungs).  There is no static
+# fixed-rule strategy; the static comparators are the uniform pair.
 
 
 def parse_args(argv=None):
@@ -1243,7 +1246,7 @@ def build_problem(cfg, db, target: float, strategy: str, **kwargs) -> SearchProb
         return SearchProblem(db.blocks, db, target, delta, operator_filter=("prune",), **kwargs)
     if strategy == "svd":
         return SearchProblem(db.blocks, db, target, delta, operator_filter=("svd",), **kwargs)
-    if strategy == "fixed_operator":
+    if strategy in {"fixed_operator", "fixed_rule"}:
         return SearchProblem(db.blocks, db, target, delta,
                              fixed_operators={"attention": "svd", "mlp": "prune"}, **kwargs)
     return SearchProblem(db.blocks, db, target, delta, **kwargs)
@@ -1262,6 +1265,14 @@ def run(cfg, db, target: float, strategy: str, seed: int = 0, *,
     from . import evaluate as ev
     from . import provenance
 
+    requested_strategy = strategy
+    if strategy == "fixed_rule":
+        # The fixed-rule baseline is searched: its operators are pinned
+        # (attention SVD / MLP prune) and the rungs are allocated by the same
+        # (1+lambda) search as the hybrid. `fixed_rule` is kept as an alias of
+        # the searched fixed-operator arm; the old static shared-fraction row
+        # is no longer a baseline.
+        strategy = "fixed_operator"
     generations = int(cfg.search["generations"] if generations is None else generations)
     lam = int(cfg.search["lambda"] if lam is None else lam)
     patience = cfg.search.get("patience") if patience is None else patience
@@ -1294,6 +1305,7 @@ def run(cfg, db, target: float, strategy: str, seed: int = 0, *,
         "band": {"lo": problem.budget_lo, "hi": problem.budget_hi,
                  "delta": problem.band_delta},
         "strategy": strategy,
+        "requested_strategy": requested_strategy,
         "seed": seed,
         "lambda": lam,
         "generations": generations,
@@ -1306,11 +1318,11 @@ def run(cfg, db, target: float, strategy: str, seed: int = 0, *,
             else strategy.split("_", 1)[1] if strategy.startswith("uniform_")
             else problem.operator_rule),
         "dense_roundoff": getattr(fitness, "dense_roundoff", None),
-        "staged": bool(stage_fns) and strategy not in ("fixed_rule", "uniform_prune",
+        "staged": bool(stage_fns) and strategy not in ("uniform_prune",
                                                        "uniform_svd", "uniform"),
         "shared_start": shared_start is not None,
         "fitness_fidelity": ("final" if stage_fns else
-                             "flat" if strategy not in ("fixed_rule", "uniform_prune",
+                             "flat" if strategy not in ("uniform_prune",
                                                         "uniform_svd", "uniform")
                              else "static"),
         "provenance": provenance.git_state(),
@@ -1319,15 +1331,14 @@ def run(cfg, db, target: float, strategy: str, seed: int = 0, *,
     if holder is not None:
         holder["problem"] = problem
         holder["meta"] = meta
-    if strategy == "fixed_rule" or strategy.startswith("uniform_"):
-        if strategy == "fixed_rule":
-            ch = problem.fixed_rule_allocation()
-        else:
-            # uniform_prune / uniform_svd: the operator-neutral pair.  One operator
-            # in every block at one common level isolates allocation from operator
-            # placement, which a mixed or locally-chosen assignment cannot do.
-            rule = strategy.split("_", 1)[1]
-            ch = problem.uniform_allocation(operator_rule=rule, repair=problem.repair)
+    if strategy.startswith("uniform_"):
+        # uniform_prune / uniform_svd: the operator-neutral pair, static.  One
+        # operator in every block at one common level isolates allocation from
+        # operator placement, which a mixed or locally-chosen assignment cannot
+        # do.  The fixed-rule baseline is searched (fixed_operator) and takes
+        # the branch below.
+        rule = strategy.split("_", 1)[1]
+        ch = problem.uniform_allocation(operator_rule=rule, repair=problem.repair)
         # S2: static arms are scored at the same fidelity as the searching arms
         # when a staged schedule exists.  The old path used `fitness` (stage 0,
         # 8K) while every searching arm reported the 64K finalist.

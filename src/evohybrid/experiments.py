@@ -1,8 +1,11 @@
 """Grid runner: arms x targets x seeds with matched budgets.
 
 Writes one JSON per run plus a summary and a matched-realized table.  Searching
-arms use the same database, band, population, generations and seeds; the
-fixed-rule and uniform arms have a zero evaluation budget by construction.
+arms use the same database, band, population, generations and seeds.  The
+fixed-rule baseline is a searching arm: its operators are pinned (attention
+SVD / MLP prune) and its rungs are searched (`fixed_operator`, alias
+`fixed_rule`).  The uniform pair (`uniform_prune`, `uniform_svd`) are the only
+static arms and have a zero evaluation budget by construction.
 """
 
 from __future__ import annotations
@@ -21,8 +24,8 @@ from .adapters import qwen as qm
 from .config import load_config
 from .database import HybridDatabase
 
-SEARCHING = {"hybrid", "prune", "svd", "fixed_operator", "random"}
-STATIC = {"fixed_rule", "uniform", "uniform_prune", "uniform_svd"}
+SEARCHING = {"hybrid", "prune", "svd", "fixed_operator", "fixed_rule", "random"}
+STATIC = {"uniform", "uniform_prune", "uniform_svd"}
 
 
 def parse_args(argv=None):
@@ -91,7 +94,7 @@ def main(argv=None):
         raise SystemExit("config build_hash does not match the database")
     out = Path(args.out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    arms = args.arms or ["hybrid", "prune", "svd", "fixed_rule",
+    arms = args.arms or ["hybrid", "prune", "svd", "fixed_operator",
                          "uniform_prune", "uniform_svd", "random"]
     targets = args.targets or [float(t) for t in cfg.search["targets"]]
     seeds = args.seeds or [int(s) for s in cfg.search["seeds"]]

@@ -122,7 +122,9 @@ An honest negative result (pruning dominates everywhere) is an acceptable outcom
 ### Baselines and evaluation
 - All baselines are restrictions of the SAME database with the same search budget, population,
   generations, and seeds: prune-only, SVD-only (same scope as the hybrid's SVD), fixed
-  attention-SVD/MLP-prune rule, uniform allocation, random search. That list is the whole
+  attention-SVD/MLP-prune rule (operators pinned, rungs searched — the `fixed_operator` arm,
+  2026-12-20), uniform allocation (static all-OBS and all-SVD), random search (searching, same
+  evaluation budget, no selection). That list is the whole
   comparator set (C70). A dynamic-programming allocation on summed local errors was considered and
   **withdrawn** (B09, 2026-12-13): it is outside the research question, and an additive allocator
   would need its own validation of the 8 K-token local-error ranking. Do not add it back without a
@@ -171,7 +173,7 @@ The per-linear prototype deviations listed in earlier revisions are closed in co
   closed 2026-12-12); three separated splits (calibration/fitness/test — the diagnostic split was
   retired on 2026-12-13, local errors are in-sample on `cov`); test KL and PPL streamed on the same
   windows.
-- Baselines (prune-only, SVD-only, fixed rule, fixed-operator search, uniform, random) and a
+- Baselines (prune-only, SVD-only, fixed rule = searched fixed-operator, uniform pair, random) and a
   multi-seed grid runner are present.
 - Model geometry is an input, not a constant: `contract.KNOWN_DIMS` registers 0.5B and 1.5B,
   `model.dims` is part of `build_hash`, and every budget/ladder/SVD-rank conversion takes the

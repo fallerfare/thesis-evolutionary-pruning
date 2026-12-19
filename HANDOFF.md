@@ -133,7 +133,7 @@ the 0.5B tensors changed, only the hash and the recorded accounting.
 | `src/evohybrid/database.py` | Rewritten around block candidates: group OBS with group saliency/compensation, joint MLP rows/columns, whole-head attention removal, whitened SVD for q/o/gate/up/down, actual MACs, switch table, storage guard, manifest v2, `build`/`info` CLIs. |
 | `src/evohybrid/algorithm.py` | Rewritten search: 48-gene chromosome, integer actual-MAC band, independent level and operator mutations, all arms, result schema, seed/checkpoint support. |
 | `src/evohybrid/evaluate.py` | New streamed test evaluation: dense and compressed forwards per batch, KL and PPL on identical truncated windows. |
-| `src/evohybrid/baselines.py` | Dense / fixed-rule / uniform / saved-result matched table with test metrics. |
+| `src/evohybrid/baselines.py` | Dense / uniform pair / saved-result matched table with test metrics (fixed rule is searched and enters via saved results). |
 | `src/evohybrid/experiments.py` | New arms × targets × seeds runner with matched-realized summary. |
 | `src/evohybrid/benchmark.py` | New stage/per-eval/memory/disk profiler and full-search prediction. |
 | `configs/qwen05_probe.json` | Full probe config (D1 mapping, 10 pp MLP ladder + cap, 1-head attention rungs, SVD matched to prune rungs). |
@@ -193,9 +193,7 @@ python -m evohybrid.algorithm --config configs/qwen05_probe.json --db outputs/da
     --out outputs/results/hybrid_t020_s0.json
 ```
 
-`--strategy` / `--arm`: `hybrid`, `prune`, `svd`, `fixed_operator`, `fixed_rule`, `uniform`,
-`random`. Run-only overrides are target, strategy, seed, generations, λ, patience, p_op_switch,
-output, and device.
+`--strategy` / `--arm`: `hybrid`, `prune`, `svd`, `fixed_operator` (the searched fixed-rule baseline), `fixed_rule` (alias of `fixed_operator`), `uniform_prune`, `uniform_svd`, `random`. Run-only overrides are target, strategy, seed, generations, λ, patience, p_op_switch, output, and device.
 
 Baselines and grid:
 
@@ -257,7 +255,9 @@ Observations from the probe search (not final results, 1 seed, 20 generations, �
 - D9 `uniform_operator_rule="proxy"` initialises every block to SVD (local proxy prefers it) and
   starts at **2.865** nats/token; after 20 generations it reaches **1.327**.
 - `uniform_operator_rule="fixed_rule"` (attention SVD / MLP prune) starts at **0.567** and reaches
-  **0.493** after the same budget, beating the static fixed rule.
+  **0.493** after the same budget. Since 2026-12-20 this operator assignment is the searched
+  `fixed_operator` fixed-rule baseline (operators pinned, rungs searched); the old static
+  shared-fraction + repair fixed-rule row is retired (B04).
 
 The local proxy ranking is therefore a poor global prior on this database. The option is
 search-time, is recorded in `search_hash`, and does not change the database. Default remains
