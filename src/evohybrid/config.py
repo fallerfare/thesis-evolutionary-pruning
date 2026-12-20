@@ -382,9 +382,9 @@ def validate_config(cfg: Config, dims: contract.ModelDims | None = None) -> None
                  f"conditional target {t} exceeds the ladder envelope {max_r:.4f}")
     need(search.get("strategy") in {"hybrid", "prune", "svd", "fixed_rule",
                                     "uniform_prune", "uniform_svd",
-                                    "fixed_operator", "random"},
+                                    "fixed_operator", "random", "hybrid_fixed_init"},
          "search.strategy must be hybrid/prune/svd/fixed_rule/uniform_prune/uniform_svd/"
-         "fixed_operator/random ('uniform' is retired: an unnamed operator rule is not "
+         "fixed_operator/hybrid_fixed_init/random ('uniform' is retired: an unnamed operator rule is not "
          "a reportable arm, E13)")
     need(int(search.get("lambda", 0)) >= 1, "search.lambda must be >= 1")
     need(int(search.get("generations", 0)) >= 0, "search.generations must be >= 0")

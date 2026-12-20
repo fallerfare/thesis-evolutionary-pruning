@@ -96,6 +96,40 @@ def test_fixed_operator_arm_does_level_and_cross_type_moves_only():
     assert total["operator"] == 0
 
 
+def test_hybrid_fixed_init_ablation_starts_from_the_fixed_rule():
+    """Ablation: hybrid search, all three mutations, fixed-rule start, no shared start."""
+    from evohybrid.algorithm import PRUNE, SVD
+
+    the_db = db()
+    p = algorithm.build_problem(cfg(), the_db, 0.03, "hybrid_fixed_init")
+    assert p.init_mode == "fixed" and p.init_restarts == 1
+    starts = []
+    for seed in (0, 1, 2):
+        ch, init_meta = p.start_chromosome(np.random.default_rng([seed, 0x1F17]))
+        starts.append(ch)
+        assert init_meta["init"] == "fixed"
+        for i, b in enumerate(p.blocks):
+            want = SVD if b.block_type == "attention" else PRUNE
+            assert int(ch.ops[i]) in (0, want), (i, b.block_type, ch.ops[i])
+    assert all((a.rungs == starts[0].rungs).all() and (a.ops == starts[0].ops).all()
+               for a in starts)
+
+    # The run ignores a shared start for this ablation and keeps both operators
+    # and all three mutation probabilities from the hybrid configuration.
+    shared = p.uniform_allocation()
+    problem, res, meta = algorithm.run(cfg(), the_db, 0.03, "hybrid_fixed_init", 0,
+                                       fitness=lambda e: 1.0,
+                                       stage_fns=[lambda e: 1.0, lambda e: 1.0],
+                                       survivors=[1], shared_start=shared,
+                                       generations=1, lam=2)
+    assert meta["strategy"] == "hybrid_fixed_init"
+    assert meta["shared_start"] is False
+    assert meta["init"] == "fixed"
+    assert meta["p_op_switch"] > 0 and meta["p_cross_type"] > 0
+    assert all(len(a) == 2 for a in problem.allowed)
+    assert problem.feasible(res.best)
+
+
 def test_searching_arms_can_share_one_starting_allocation():
     the_db = db()
     c = cfg()

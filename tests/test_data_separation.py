@@ -95,12 +95,13 @@ def test_config_rejects_a_diagnostic_split():
 
 def test_no_dp_arm_in_the_run_grid():
     """B09 was withdrawn: the grid has no additive-local-error allocator."""
-    from evohybrid.experiments import EVOLUTIONARY, RANDOM_CONTROL, SEARCHING, STATIC
+    from evohybrid.experiments import ABLATION, EVOLUTIONARY, RANDOM_CONTROL, SEARCHING, STATIC
 
     arms = SEARCHING | STATIC
     assert arms == {"hybrid", "prune", "svd", "fixed_operator", "random",
                     "fixed_rule", "uniform", "uniform_prune", "uniform_svd"}
     assert EVOLUTIONARY == {"hybrid", "prune", "svd", "fixed_operator", "fixed_rule"}
     assert RANDOM_CONTROL == {"random"}
+    assert ABLATION == {"hybrid_fixed_init"}
     assert SEARCHING == EVOLUTIONARY | RANDOM_CONTROL
     assert not any("dp" in a or "dynamic" in a for a in arms)

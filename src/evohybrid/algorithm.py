@@ -1202,10 +1202,15 @@ def result_to_dict(problem: SearchProblem, res: SearchResult, meta: dict,
 # =============================================================================
 
 STRATEGIES = ("hybrid", "prune", "svd", "fixed_rule", "uniform_prune",
-              "uniform_svd", "fixed_operator", "random")
+              "uniform_svd", "fixed_operator", "random", "hybrid_fixed_init")
 # `fixed_rule` is an alias of the searched `fixed_operator` arm (pinned
 # attention-SVD / MLP-prune operators, searched rungs).  There is no static
 # fixed-rule strategy; the static comparators are the uniform pair.
+# `hybrid_fixed_init` is an initialization-sensitivity ablation (not a seventh
+# comparator arm): the hybrid search with all three mutations, started from the
+# fixed-rule allocation (attention-SVD / MLP-prune) and with no shared start.
+HYBRID_FIXED_INIT = "hybrid_fixed_init"
+ABLATION_STRATEGIES = (HYBRID_FIXED_INIT,)
 
 
 def parse_args(argv=None):
@@ -1242,6 +1247,14 @@ def build_problem(cfg, db, target: float, strategy: str, **kwargs) -> SearchProb
     kwargs.setdefault("init_mode", cfg.search.get("init", "uniform"))
     kwargs.setdefault("init_restarts", int(cfg.search.get("init_restarts", 1) or 1))
     kwargs.setdefault("p_cross_type", float(cfg.search.get("p_cross_type", 0.3)))
+    if strategy == "hybrid_fixed_init":
+        # Initialization-sensitivity ablation: the hybrid search (both
+        # operators allowed, all three mutation types active) started from the
+        # fixed-rule allocation instead of a random x3 parent.  Never a
+        # comparator arm; no shared start.
+        kwargs["init_mode"] = "fixed"
+        kwargs["init_restarts"] = 1
+        return SearchProblem(db.blocks, db, target, delta, **kwargs)
     if strategy == "prune":
         return SearchProblem(db.blocks, db, target, delta, operator_filter=("prune",), **kwargs)
     if strategy == "svd":
@@ -1273,6 +1286,11 @@ def run(cfg, db, target: float, strategy: str, seed: int = 0, *,
         # the searched fixed-operator arm; the old static shared-fraction row
         # is no longer a baseline.
         strategy = "fixed_operator"
+    requested_shared_start = shared_start is not None
+    if strategy in ABLATION_STRATEGIES:
+        # The fixed-init ablation must start from its own fixed-rule allocation;
+        # a shared start from the random x3 parent would defeat the ablation.
+        shared_start = None
     generations = int(cfg.search["generations"] if generations is None else generations)
     lam = int(cfg.search["lambda"] if lam is None else lam)
     patience = cfg.search.get("patience") if patience is None else patience
@@ -1300,7 +1318,10 @@ def run(cfg, db, target: float, strategy: str, seed: int = 0, *,
             "patience": patience,
             "band_delta": problem.band_delta,
             "repair": problem.repair,
+            "init_mode": problem.init_mode,
+            "init_restarts": int(problem.init_restarts),
         },
+        "shared_start_requested": requested_shared_start,
         "target": target,
         "band": {"lo": problem.budget_lo, "hi": problem.budget_hi,
                  "delta": problem.band_delta},

@@ -26,6 +26,7 @@ from .database import HybridDatabase
 
 EVOLUTIONARY = {"hybrid", "prune", "svd", "fixed_operator", "fixed_rule"}
 RANDOM_CONTROL = {"random"}
+ABLATION = set(algorithm.ABLATION_STRATEGIES)  # hybrid_fixed_init (not a comparator arm)
 SEARCHING = EVOLUTIONARY | RANDOM_CONTROL  # arms given the full seed list and search budget
 STATIC = {"uniform", "uniform_prune", "uniform_svd"}
 
@@ -153,7 +154,7 @@ def main(argv=None):
                 searching = arm not in STATIC
                 try:
                     shared_start = None
-                    if searching:
+                    if searching and arm not in ABLATION:
                         key = (float(target), int(seed))
                         if key not in shared_starts:
                             ref = algorithm.build_problem(cfg, db, float(target), "hybrid")
