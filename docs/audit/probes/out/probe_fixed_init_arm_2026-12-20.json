@@ -1,0 +1,133 @@
+{
+  "dims": {
+    "hidden": 8,
+    "intermediate": 16,
+    "vocab": 32,
+    "layers": 2,
+    "q_heads": 2,
+    "kv_heads": 1,
+    "head_dim": 4
+  },
+  "targets": {
+    "0.04": {
+      "init_meta": {
+        "init": "fixed",
+        "init_restarts": 1,
+        "init_fitness": null
+      },
+      "same_start_across_seeds": true,
+      "equals_fixed_rule_uniform": true,
+      "feasible": true,
+      "start_rungs": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "start_ops": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "ops_match_attention_svd_mlp_prune": true,
+      "hybrid_fixed_init_mutation_counts_200": {
+        "level": 387,
+        "operator": 200,
+        "cross_type": 200
+      },
+      "fixed_operator_fixed_init_mutation_counts_200": {
+        "level": 382,
+        "operator": 0,
+        "cross_type": 200
+      },
+      "current_fixed_operator_shared_start": {
+        "meta": {
+          "init": "random",
+          "init_restarts": 1,
+          "init_fitness": null
+        },
+        "shared_rungs": [
+          1,
+          1,
+          0,
+          1
+        ],
+        "shared_ops": [
+          1,
+          1,
+          0,
+          1
+        ],
+        "adopted_rungs_equal_shared": true,
+        "adopted_ops": [
+          2,
+          1,
+          0,
+          1
+        ],
+        "l1_rung_distance_fixed_vs_shared": 2
+      }
+    },
+    "0.08": {
+      "init_meta": {
+        "init": "fixed",
+        "init_restarts": 1,
+        "init_fitness": null
+      },
+      "same_start_across_seeds": true,
+      "equals_fixed_rule_uniform": true,
+      "feasible": true,
+      "start_rungs": [
+        3,
+        1,
+        3,
+        1
+      ],
+      "start_ops": [
+        2,
+        1,
+        2,
+        1
+      ],
+      "ops_match_attention_svd_mlp_prune": true,
+      "hybrid_fixed_init_mutation_counts_200": {
+        "level": 401,
+        "operator": 200,
+        "cross_type": 200
+      },
+      "fixed_operator_fixed_init_mutation_counts_200": {
+        "level": 388,
+        "operator": 0,
+        "cross_type": 200
+      },
+      "current_fixed_operator_shared_start": {
+        "meta": {
+          "init": "random",
+          "init_restarts": 1,
+          "init_fitness": null
+        },
+        "shared_rungs": [
+          3,
+          2,
+          0,
+          1
+        ],
+        "shared_ops": [
+          1,
+          1,
+          0,
+          1
+        ],
+        "adopted_rungs_equal_shared": true,
+        "adopted_ops": [
+          2,
+          1,
+          0,
+          1
+        ],
+        "l1_rung_distance_fixed_vs_shared": 4
+      }
+    }
+  }
+}
