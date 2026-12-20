@@ -71,6 +71,31 @@ def test_fixed_rule_baseline_is_searched_with_pinned_operators():
     assert problem.feasible(res.best)
 
 
+def test_fixed_operator_arm_does_level_and_cross_type_moves_only():
+    """Operators stay pinned; level and cross-type mutations remain active."""
+    from evohybrid.algorithm import PRUNE, SVD
+
+    the_db = db()
+    p = algorithm.build_problem(cfg(), the_db, 0.03, "fixed_operator",
+                                p_op_switch=1.0, p_cross_type=1.0)
+    ch = p.uniform_allocation("fixed_rule")
+    assert p.feasible(ch)
+    rng = np.random.default_rng(0)
+    total = {"level": 0, "operator": 0, "cross_type": 0}
+    for _ in range(200):
+        child, counts = p.mutate(ch, rng)
+        assert p.feasible(child)
+        for k in total:
+            total[k] += counts[k]
+        for i, b in enumerate(p.blocks):
+            if child.rungs[i] > 0:
+                want = SVD if b.block_type == "attention" else PRUNE
+                assert int(child.ops[i]) == want, (i, b.block_type, child.ops[i])
+    assert total["level"] > 0
+    assert total["cross_type"] > 0
+    assert total["operator"] == 0
+
+
 def test_searching_arms_can_share_one_starting_allocation():
     the_db = db()
     c = cfg()
