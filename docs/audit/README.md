@@ -61,6 +61,7 @@ Supersession chain is about status columns only — each file's findings stand i
 | `p_cross_preregistration_2026-12-17.md` | 12-17 | pre-registration | \(p_{\text{cross}}\) selection on the 64K finalist | Four variants, selection and adoption rules frozen before the 9.3 h GPU pilot |
 | `p_cross_pilot_results_2026-12-17.md` | 12-17 | result report | 50-generation pilot, 4 variants | `matched_0.30` best matched (0.400413 vs 0.400558); 200-gen A/B not run |
 | `p_cross_ab200_results_2026-12-18.md` | 12-18 | result report + decision | 200-generation A/B, `matched_0.30` vs `original_0.30` | **Matched rejected**: +0.017475 nats raw, **+0.008048 at F7-matched cost** (6.7× the 0.0012 margin); retain `one_rung` |
+| `mutation_provenance_audit_2026-12-20.md` | 12-20 | source audit | Our three mutations vs EvoPress and DarwinLM (code at pinned commits + local PDFs) | Level switch is the published construction; cross-type move and operator switch are ours. Neither published repo has a cross-type switch: EvoPress depth fixes the attention/MLP split and leaves relaxing it as future work; DarwinLM "never swap[s]" attention/MLP levels and groups by projection name. `08_SEARCH` E12's "EvoPress applies one swap per child" is wrong (1–3, mean 1.56); E03's "same construction" needs the within-group clause |
 
 ## codebase/ — code, config and test audits
 
