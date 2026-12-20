@@ -96,6 +96,37 @@ def test_fixed_operator_arm_does_level_and_cross_type_moves_only():
     assert total["operator"] == 0
 
 
+def test_shared_start_keeps_reference_operators_when_dense_blocks_present():
+    """Dense blocks (rung 0, op DENSE) must not force an operator rewrite."""
+    from evohybrid.algorithm import DENSE, PRUNE
+
+    the_db = db()
+    c = cfg()
+    ref = algorithm.build_problem(c, the_db, 0.03, "hybrid")
+    rng = np.random.default_rng(0)
+    shared = None
+    for _ in range(200):
+        ch = ref.random_allocation(rng)
+        if (ch.rungs == 0).any() and (ch.rungs > 0).any():
+            shared = ch
+            break
+    assert shared is not None, "synthetic start never contained a dense block"
+
+    hybrid = algorithm.build_problem(c, the_db, 0.03, "hybrid")
+    adopted = hybrid.adopt_allocation(shared)
+    assert np.array_equal(adopted.rungs, shared.rungs)
+    assert np.array_equal(adopted.ops, shared.ops)  # reference operators kept
+
+    prune = algorithm.build_problem(c, the_db, 0.03, "prune")
+    projected = prune.adopt_allocation(shared)
+    assert np.array_equal(projected.rungs, shared.rungs)
+    for i in range(prune.N):
+        if shared.rungs[i] == 0:
+            assert int(projected.ops[i]) == DENSE
+        else:
+            assert int(projected.ops[i]) == PRUNE
+
+
 def test_hybrid_fixed_init_ablation_starts_from_the_fixed_rule():
     """Ablation: hybrid search, all three mutations, fixed-rule start, no shared start."""
     from evohybrid.algorithm import PRUNE, SVD

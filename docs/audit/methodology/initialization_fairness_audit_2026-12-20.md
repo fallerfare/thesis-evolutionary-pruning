@@ -5,7 +5,9 @@
 `fixed_operator`/`fixed_rule`, `random`) start from an initialization that is comparable, and whether
 the fixed-rule-initialised hybrid ablation (`hybrid_fixed_init`) can be treated as a fairness
 comparator.
-**Code:** `df6303a` (`SEARCH_CODE_VERSION 4`); `src/evohybrid/algorithm.py`,
+**Code audited:** `df6303a` (`SEARCH_CODE_VERSION 4`); F1 fixed after the audit in
+`SEARCH_CODE_VERSION 5` (probe output regenerated under v5; the seed-0 v4 records remain pre-fix);
+`src/evohybrid/algorithm.py`,
 `src/evohybrid/experiments.py`. **Database:** `outputs/databases/qwen05_probe_v4`
 (`build_hash 1c7c0d02…`, 48 blocks, 0.5B dims). **Config:** `configs/qwen05_probe.json`
 (`search.init = random`, `init_restarts = 3`).
@@ -46,7 +48,7 @@ search comparison is not initialization-fairness evidence.
 
 | # | Severity | Finding | Evidence / locator | Remedy |
 |---|---|---|---|---|
-| **F1** | **High (code defect)** | **`adopt_allocation` treats a dense block's operator code 0 as "not allowed", so it rewrites every compressed-block operator to the arm's rule even when the reference operators would have been usable.** `allowed[i]` contains only `prune`/`svd` entries; a reference chromosome has 8 dense blocks at 0.5B, so `keep = all(op in self.allowed[i])` is always `False`. Consequence: the shared start is a shared **rung vector only**; the operator map is re-assigned by each arm's rule for everyone — including `hybrid` and `random`, whose "operators" become the deterministic `alternate` rule instead of the drawn reference operators. The screening fitness that selected the rung vector (E10 random ×3) was measured on a chromosome whose operators are then discarded. This is also a live fairness consequence: at 20 %, seed 2, the rewrite moves the shared start from cost 392,716,032 (inside band 392,699,165–395,168,972) to 392,693,760 (5,405 MACs below the lower bound), triggering a one-rung repair for `hybrid`, `prune`, `fixed_operator` and `random`. | Static: `algorithm.py:679-684` (`keep = all(int(op) in self.allowed[i] …)`), `allowed` built at `algorithm.py:125-133`, `_operator_for` at 684. Probe: real_v4 targets: `ops_equal_shared=false` for every arm in all 9 cells; `0.20/2` pre-repair costs 392,693,760 (hybrid/random), 392,663,040 (prune/fixed_operator), 392,706,432 (svd) vs band lo 392,699,165. | **Do not apply silently**: it changes the hybrid/random start operators of future runs relative to the seed-0 v4 records. Proposed one-line fix: `keep = all((out.rungs[i] == 0 and int(out.ops[i]) == DENSE) or (out.rungs[i] > 0 and int(out.ops[i]) in self.allowed[i]) for i in range(self.N))`; add a test that a dense block does not force rewrites; bump `SEARCH_CODE_VERSION` and record that seed-0 hybrid/fixed_operator were produced on the old path. If the grid is run as-is, disclose the defect and its start effect. |
+| **F1** | **High (code defect, FIXED in `SEARCH_CODE_VERSION 5`)** | **`adopt_allocation` treats a dense block's operator code 0 as "not allowed", so it rewrites every compressed-block operator to the arm's rule even when the reference operators would have been usable.** `allowed[i]` contains only `prune`/`svd` entries; a reference chromosome has 8 dense blocks at 0.5B, so `keep = all(op in self.allowed[i])` is always `False`. Consequence: the shared start is a shared **rung vector only**; the operator map is re-assigned by each arm's rule for everyone — including `hybrid` and `random`, whose "operators" become the deterministic `alternate` rule instead of the drawn reference operators. The screening fitness that selected the rung vector (E10 random ×3) was measured on a chromosome whose operators are then discarded. This is also a live fairness consequence: at 20 %, seed 2, the rewrite moves the shared start from cost 392,716,032 (inside band 392,699,165–395,168,972) to 392,693,760 (5,405 MACs below the lower bound), triggering a one-rung repair for `hybrid`, `prune`, `fixed_operator` and `random`. | Static: `algorithm.py:679-684` (`keep = all(int(op) in self.allowed[i] …)`), `allowed` built at `algorithm.py:125-133`, `_operator_for` at 684. Probe: real_v4 targets: `ops_equal_shared=false` for every arm in all 9 cells; `0.20/2` pre-repair costs 392,693,760 (hybrid/random), 392,663,040 (prune/fixed_operator), 392,706,432 (svd) vs band lo 392,699,165. | **Fixed in this change** (`SEARCH_CODE_VERSION 5`): `keep = all((out.rungs[i] == 0 and int(out.ops[i]) == DENSE) or (out.rungs[i] > 0 and int(out.ops[i]) in self.allowed[i]) for i in range(self.N))`; unit test `test_shared_start_keeps_reference_operators_when_dense_blocks_present` added; post-fix probe: `hybrid`/`random` keep the reference operators and all arms keep the shared rungs except `prune`/`fixed_operator` at 20 % seed 2 (one-rung repair). The seed-0 `audit_fixedop_v4_t020_s0` records were produced on the old path (`search_code_version` 4) and are not directly comparable on start operators; rerun the seed-0 pair if a like-for-like baseline is required. |
 | **F2** | **Medium** | **Shared rungs are not always identical starts after operator projection.** Independently of F1, operator projection at the same rung changes counted MACs (attention is MAC-matched across arms; MLP prune vs SVD differ). At 20 % seed 2, after the F1 fix `prune` and `fixed_operator` still fall 36,125 MACs below the band lower bound and are repaired by one rung (L1 = 1, block 3); `hybrid`, `svd` and `random` keep the shared rungs. Under the current code, the repaired set is four arms (`hybrid`, `prune`, `fixed_operator`, `random`) and `svd` keeps the shared rungs. This is the only mismatch cell of the 9 planned (target, seed) cells; the other 8 cells have all five arms at L1 = 0. | Probe: `real_v4.rung_mismatch_cells`; per-cell `cost_span_macs` (19,584–93,312 MACs typical; 1,283,328 at the 20 %/2 exception, 0.33 % of whole-model cost). | Record as an initialization exception in the grid results (per-arm `start_repair_moves` / `init_per_type`) and treat the repaired arms as starting one rung away from the shared vector. Do not remove the band repair for starts. |
 | **F3** | **Medium** | **Operator projection is a small but real cost asymmetry between arms sharing one rung vector, even without repair.** Attention actual MACs are identical across arms at every cell; differences come only from MLP prune-vs-SVD at the same rung. On the real DB the relative cost span is 5.0×10⁻⁵–2.7×10⁻⁴ (typical) and 3.3×10⁻³ at the 20 %/2 cell; attention share differs by at most ~1.2×10⁻⁵ (1.2×10⁻³ pp). The seed-0 record shows the same: identical attention MACs 26,836,992, share 10.45295 % vs 10.45226 %, total 16,896 MACs apart. | Probe per-cell `cost_span_macs` / `relative_cost_span`; records `init_per_type` | Report it as a known property of projecting a shared rung vector into arm-specific operators; do not describe the starts as bit-identical allocations. |
 | **F4** | **Medium** | **The fixed-rule-init ablation is not a fair start comparator and must stay out of the comparator set.** It is deterministic across seeds (`deterministic_across_seeds=true`), has `init="fixed"`, `shared_start=false`, and differs from the shared start in rungs on every real target (L1 107–160 across the 9 cells); its start attention share is 11.61 / 12.81 / 11.82 % at 10 / 20 / 30 % vs the shared starts' 7.71–15.45 %. The existing seed-0 record agrees (`init_repair_moves=3`, attention MACs 33,030,144 = 12.8128 % vs 26,836,992 = 10.4529 % shared at 20 %). | Static: `ABLATION_STRATEGIES`, `algorithm.py:1290-1293, 1250-1257`; probe `real_v4.targets[*].ablation`; `experiments.py:157` excludes `ABLATION` from `shared_start`. | Keep the ablation out of the fairness proof; its comparisons belong to the separate initialization-sensitivity question (§5). Do not run seeds 1–2 merely to establish fairness. |
@@ -85,12 +87,10 @@ point of the random ×3 start and is carried identically (same rungs) into every
 
 ## 4. Recommendation for the grid before it runs
 
-1. **Fix F1 in `adopt_allocation`** (one-line `keep` condition) and add a unit test in
-   `tests/test_run_fairness.py` covering dense blocks. Decide explicitly whether to bump
-   `SEARCH_CODE_VERSION`; note in the grid report that the seed-0 v4 records (`audit_fixedop_v4_t020_s0`)
-   were produced under the pre-fix path. If the fix is applied, rerun the seed-0 pair only if a
-   directly comparable seed-0 baseline is required (the fix changes the hybrid/random start
-   operators, not the rungs).
+1. **F1 is fixed in `adopt_allocation`** (dense-safe `keep` condition, test added, `SEARCH_CODE_VERSION 5`).
+   Note in the grid report that the seed-0 v4 records (`audit_fixedop_v4_t020_s0`) were produced
+   under the pre-fix path. Rerun the seed-0 pair only if a directly comparable seed-0 baseline is
+   required (the fix changes the hybrid/random start operators, not the rungs).
 2. **Keep the band repair**; record `start_repair_moves` / `init_per_type` per arm so the 20 %
    seed-2 exception is visible. Consider reporting L1-from-shared rungs at start per arm if a table
    claims "same start".
@@ -98,7 +98,7 @@ point of the random ×3 start and is carried identically (same rungs) into every
    arm or run seeds 1–2 of the ablation as fairness evidence.
 4. **Do not report the starts as identical allocations.** Say they share a rung vector per
    (target, seed), operators are arm-specific projections, and one planned cell needs a one-rung
-   repair for two arms (after the fix; four under current code).
+   repair for two arms (after the fix; four under the pre-fix code).
 
 ---
 
@@ -124,7 +124,7 @@ point of the random ×3 start and is carried identically (same rungs) into every
 
 ---
 
-## 6. Proposed code patch (not applied)
+## 6. Applied code patch (`SEARCH_CODE_VERSION 5`)
 
 ```diff
 --- a/src/evohybrid/algorithm.py
@@ -138,7 +138,8 @@ point of the random ×3 start and is carried identically (same rungs) into every
          if not keep:
 ```
 
-With this condition the synthetic fixture and the real v4 database keep the reference operators on
-`hybrid`/`random` and reproject only `prune`/`svd`/`fixed_operator` (as intended by the docstring:
-\"an operator that this arm cannot use is replaced by the arm's declared rule\"). The 20 % seed-2
-exception shrinks from four repaired arms to two (`prune`, `fixed_operator`).
+Applied with this condition (plus the dense-block unit test and `SEARCH_CODE_VERSION 5`): the
+synthetic fixture and the real v4 database keep the reference operators on `hybrid`/`random` and
+reproject only `prune`/`svd`/`fixed_operator` (as intended by the docstring: "an operator that this
+arm cannot use is replaced by the arm's declared rule"). The 20 % seed-2 exception shrinks from four
+repaired arms to two (`prune`, `fixed_operator`).

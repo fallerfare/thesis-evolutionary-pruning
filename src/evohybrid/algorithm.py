@@ -36,7 +36,11 @@ INIT_MODES = {"uniform", "fixed", "random"}
 # to say which mutation produced it (see provenance.git_state for the commit).
 # Version 4: the cost-matched cross-type exchange was removed from this line of
 # code; the mutation is the one-rung exchange of version 3 and earlier, unchanged.
-SEARCH_CODE_VERSION = 4
+# Version 5: `adopt_allocation` no longer treats a dense block (rung 0, operator
+# DENSE) as a disallowed operator, so the shared start keeps the reference's
+# operators wherever the arm allows them (hybrid/random) instead of rewriting
+# every compressed block to the arm rule.
+SEARCH_CODE_VERSION = 5
 # Operator-assignment rules for the *unsearched* arms and for any block that a
 # mutation or the band repair raises out of the dense state.  These are declared
 # rules only: no rule may read a measured error, so the search's only objective
@@ -677,7 +681,9 @@ class SearchProblem:
         the repair count is recorded.
         """
         out = reference.copy()
-        keep = all(int(op) in self.allowed[i] for i, op in enumerate(out.ops))
+        keep = all((out.rungs[i] == 0 and int(out.ops[i]) == DENSE)
+                   or (out.rungs[i] > 0 and int(out.ops[i]) in self.allowed[i])
+                   for i in range(self.N))
         if not keep:
             for i in range(self.N):
                 out.ops[i] = (DENSE if out.rungs[i] == 0

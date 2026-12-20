@@ -20,6 +20,10 @@ shared-start rule in `experiments.py`:
   5. Existing v4 experiment records (`audit_fixedop_v4_t020_s0`, ablation seed 0)
      carry the same init fields the probe expects.
 
+Current code state: the F1 dense-block fix (`SEARCH_CODE_VERSION 5`); the real-v4
+probe therefore keeps the reference operators on hybrid/random and leaves only the
+`prune`/`fixed_operator` one-rung repair at 20 %, seed 2.
+
 Output: docs/audit/probes/out/probe_init_fairness_2026-12-20.json
 """
 from __future__ import annotations
