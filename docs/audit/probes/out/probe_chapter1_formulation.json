@@ -1,0 +1,247 @@
+{
+ "Qwen/Qwen2.5-0.5B": {
+  "attention_block": 1835008,
+  "mlp_block": 13074432,
+  "layer_macs": 14909440,
+  "target_blocks": 357826560,
+  "lm_head": 136134656,
+  "whole_model": 493961216,
+  "target_block_share": 0.7244021360575806,
+  "lm_head_share": 0.2755978639424193,
+  "attention_share_of_blocks": 0.12307692307692308,
+  "target_block_reduction": {
+   "10%": 0.13804487291273182,
+   "20%": 0.27608974582546364,
+   "30%": 0.4141346159435454
+  }
+ },
+ "Qwen/Qwen2.5-1.5B": {
+  "attention_block": 5505024,
+  "mlp_block": 41287680,
+  "layer_macs": 46792704,
+  "target_blocks": 1310195712,
+  "lm_head": 233373696,
+  "whole_model": 1543569408,
+  "target_block_share": 0.8488090689084193,
+  "lm_head_share": 0.1511909310915807,
+  "attention_share_of_blocks": 0.11764705882352941,
+  "target_block_reduction": {
+   "10%": 0.11781212500258897,
+   "20%": 0.23562425000517784,
+   "30%": 0.3534363750077668
+  }
+ },
+ "ladder_qwen05_probe": {
+  "attention_rungs": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12
+  ],
+  "attention_levels": 13,
+  "mlp_rungs": [
+   0,
+   480,
+   960,
+   1440,
+   1920,
+   2400,
+   2880,
+   3360
+  ],
+  "mlp_levels": 8,
+  "attention_min_kept_heads": 2,
+  "mlp_min_kept_channels": 1504,
+  "mlp_rung_unit": 480
+ },
+ "pairing_qwen05": {
+  "attention": [
+   {
+    "rung": 0,
+    "prune_macs": 1835008,
+    "rank": 448,
+    "svd_macs": 1835008,
+    "delta_macs": 0,
+    "delta_abs": 0
+   },
+   {
+    "rung": 1,
+    "prune_macs": 1720320,
+    "rank": 416,
+    "svd_macs": 1720320,
+    "delta_macs": 0,
+    "delta_abs": 0
+   },
+   {
+    "rung": 2,
+    "prune_macs": 1605632,
+    "rank": 384,
+    "svd_macs": 1605632,
+    "delta_macs": 0,
+    "delta_abs": 0
+   },
+   {
+    "rung": 3,
+    "prune_macs": 1490944,
+    "rank": 352,
+    "svd_macs": 1490944,
+    "delta_macs": 0,
+    "delta_abs": 0
+   },
+   {
+    "rung": 4,
+    "prune_macs": 1376256,
+    "rank": 320,
+    "svd_macs": 1376256,
+    "delta_macs": 0,
+    "delta_abs": 0
+   },
+   {
+    "rung": 5,
+    "prune_macs": 1261568,
+    "rank": 288,
+    "svd_macs": 1261568,
+    "delta_macs": 0,
+    "delta_abs": 0
+   },
+   {
+    "rung": 6,
+    "prune_macs": 1146880,
+    "rank": 256,
+    "svd_macs": 1146880,
+    "delta_macs": 0,
+    "delta_abs": 0
+   },
+   {
+    "rung": 7,
+    "prune_macs": 1032192,
+    "rank": 224,
+    "svd_macs": 1032192,
+    "delta_macs": 0,
+    "delta_abs": 0
+   },
+   {
+    "rung": 8,
+    "prune_macs": 917504,
+    "rank": 192,
+    "svd_macs": 917504,
+    "delta_macs": 0,
+    "delta_abs": 0
+   },
+   {
+    "rung": 9,
+    "prune_macs": 802816,
+    "rank": 160,
+    "svd_macs": 802816,
+    "delta_macs": 0,
+    "delta_abs": 0
+   },
+   {
+    "rung": 10,
+    "prune_macs": 688128,
+    "rank": 128,
+    "svd_macs": 688128,
+    "delta_macs": 0,
+    "delta_abs": 0
+   },
+   {
+    "rung": 11,
+    "prune_macs": 573440,
+    "rank": 96,
+    "svd_macs": 573440,
+    "delta_macs": 0,
+    "delta_abs": 0
+   },
+   {
+    "rung": 12,
+    "prune_macs": 458752,
+    "rank": 64,
+    "svd_macs": 458752,
+    "delta_macs": 0,
+    "delta_abs": 0
+   }
+  ],
+  "mlp": [
+   {
+    "rung": 0,
+    "prune_macs": 13074432,
+    "rank": 756,
+    "svd_macs": 13063680,
+    "delta_macs": -10752,
+    "delta_abs": 10752
+   },
+   {
+    "rung": 480,
+    "prune_macs": 11784192,
+    "rank": 682,
+    "svd_macs": 11784960,
+    "delta_macs": 768,
+    "delta_abs": 768
+   },
+   {
+    "rung": 960,
+    "prune_macs": 10493952,
+    "rank": 607,
+    "svd_macs": 10488960,
+    "delta_macs": -4992,
+    "delta_abs": 4992
+   },
+   {
+    "rung": 1440,
+    "prune_macs": 9203712,
+    "rank": 533,
+    "svd_macs": 9210240,
+    "delta_macs": 6528,
+    "delta_abs": 6528
+   },
+   {
+    "rung": 1920,
+    "prune_macs": 7913472,
+    "rank": 458,
+    "svd_macs": 7914240,
+    "delta_macs": 768,
+    "delta_abs": 768
+   },
+   {
+    "rung": 2400,
+    "prune_macs": 6623232,
+    "rank": 383,
+    "svd_macs": 6618240,
+    "delta_macs": -4992,
+    "delta_abs": 4992
+   },
+   {
+    "rung": 2880,
+    "prune_macs": 5332992,
+    "rank": 309,
+    "svd_macs": 5339520,
+    "delta_macs": 6528,
+    "delta_abs": 6528
+   },
+   {
+    "rung": 3360,
+    "prune_macs": 4042752,
+    "rank": 234,
+    "svd_macs": 4043520,
+    "delta_macs": 768,
+    "delta_abs": 768
+   }
+  ],
+  "attention_max_abs_delta": 0,
+  "mlp_max_abs_delta": 10752
+ },
+ "probe_20_reachable_attention_share": {
+  "min": 0.04250423975047734,
+  "max": 0.17165239073788316,
+  "dense_share": 0.12307692307692308
+ }
+}

@@ -1,15 +1,15 @@
-| quantity | flat-8K | staged |
-|---|---:|---:|
-| whole-model reduction | 0.2043 | 0.2043 |
-| target-block reduction | 0.2821 | 0.2821 |
-| counted MACs / token | 393,032,832 | 393,032,832 |
-| test KL (40×512) | 1.18490 | 1.18490 |
-| test PPL (40×512) | 49.607 | 49.607 |
-| search wall-clock (s) | 110 | 110 |
-| median s/eval | 7.13 | 7.13 |
-| unique evaluations | 20 | 20 |
-| generations run | 2 | 2 |
-| gen. reaching 90 % of the drop | 2 | 2 |
+| quantity                       |     flat-8K |      staged |
+| ------------------------------ | ----------: | ----------: |
+| whole-model reduction          |      0.2043 |      0.2043 |
+| target-block reduction         |      0.2821 |      0.2821 |
+| counted MACs / token           | 393,032,832 | 393,032,832 |
+| test KL (40×512)               |     1.18490 |     1.18490 |
+| test PPL (40×512)              |      49.607 |      49.607 |
+| search wall-clock (s)          |         110 |         110 |
+| median s/eval                  |        7.13 |        7.13 |
+| unique evaluations             |          20 |          20 |
+| generations run                |           2 |           2 |
+| gen. reaching 90 % of the drop |           2 |           2 |
 
 | finalist scored on | flat-8K arm | staged arm |
 |---|---:|---:|
