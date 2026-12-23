@@ -296,6 +296,10 @@ optional), run through `lm-evaluation-harness` under one prompt template for den
 Execution is deferred to after the methodology freeze so it cannot delay the grid; the harness is not yet
 a project dependency, so the approval authorises work, not a result.
 
+**Updated 2026-12-23 (D21.1).** The grid in Chapter 3 runs the two-task subset **ARC-Easy and PIQA**
+(61 models × 2 = 122 model–task evaluations, §3.5.4). ARC-Challenge, HellaSwag and WinoGrande remain
+deferred; the five-task approval is unchanged as a scope decision.
+
 #### D.3 Compression Effectiveness
 
 **Primary evaluation dimension**
@@ -934,8 +938,8 @@ The following decisions should be finalized before the experimental methodology 
 | Population and offspring size      | To be determined experimentally                       | Determine through preliminary search experiments and computational feasibility                                    | Unresolved                  |
 | Search-fitness dataset size | Decided: staged 8,192 → 32,768 → 65,536 tokens, 16 → 4 → 1 survivors, disjoint finalist block (D05, E14) | Flat 8,192 is the screening stage only: 6.1 measured 30.5 % of final-stage decisions differing and +0.0137 held-out KL for staging, at 3.77× wall clock | Decided (2026-12-13) |
 | Covariance calibration sample size | Decided: 256 × 512 = 131,072 tokens (D02) | 6.2: the 128→256 doubling halves the residual drift on 11 of 12 spaces at +4.5 s of collection; the 1 % Frobenius rule is withdrawn (D11) and the criterion is per-space error stability with the `L23.o_proj` exception named (D12) | Decided (2026-12-13) |
-| Final test context length | Decided: 2,048 tokens, whole test stream, 146 windows (V13, D07) | The 40 × 512 prefix was 6.8 % of the stream and understated PPL by 4–8 %; KL and PPL are computed on the same 298,862 tokens | Decided (2026-12-13) |
-| Zero-shot benchmark subset | Approved: ARC-Easy, ARC-Challenge, PIQA, HellaSwag, WinoGrande (MMLU optional) | Five tasks through `lm-evaluation-harness`, one prompt template for dense and compressed; execution deferred to after the freeze | Approved (2026-12-13) |
+| Final test context length | Decided: 2,048 tokens (V13, D07). **Confirmatory stream moved to the WikiText-2 validation split on 2026-12-23 (D1.2 = B): 128 windows × 2,048 tokens, 193 unused, 262,016 scored positions, dense PPL 13.637; the old test stream (146 windows, 298,862 positions) is exploratory** | The 40 × 512 prefix was 6.8 % of the stream and understated PPL by 4–8 %; KL and PPL are computed on the same scored positions | Decided (2026-12-13); stream changed 2026-12-23 |
+| Zero-shot benchmark subset | Approved: ARC-Easy, ARC-Challenge, PIQA, HellaSwag, WinoGrande (MMLU optional); the paper grid runs ARC-Easy + PIQA (D21.1) | Five tasks approved; two-task grid subset recorded 2026-12-23, three tasks deferred; one prompt template for dense and compressed; execution deferred to after the freeze | Approved (2026-12-13); two-task subset recorded 2026-12-23 |
 | Number of random seeds             | At least three where applicable                       | Retain at least three independent seeds where computationally feasible                                            | Proposed                    |
 | Qwen2.5-1.5B inclusion | Decided: out of the thesis matrix (S02) | Registered, buildable and geometry-complete; a scaling claim only at one budget and one seed, stating that 20 % of the whole model is 27.61 % of blocks at 0.5B and 23.56 % at 1.5B | Decided (2026-12-13) |
 | SmolLM-1.7B inclusion              | Architecture generalization extension                 | Consider reduced evaluation to investigate cross-architecture applicability                                       | Adviser approval            |

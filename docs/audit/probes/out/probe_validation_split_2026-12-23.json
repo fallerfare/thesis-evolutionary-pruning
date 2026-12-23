@@ -1,0 +1,53 @@
+{
+  "source": "wikitext-2-raw-v1 validation",
+  "n_tokens": 262337,
+  "by_context": {
+    "2048": {
+      "windows": 128,
+      "tokens_used": 262144,
+      "unused": 193,
+      "scored_positions": 262016,
+      "total_nll_nats": 684592.1638183594,
+      "perplexity": 13.637012869525979,
+      "seconds": 14.8733859999993
+    },
+    "1024": {
+      "windows": 256,
+      "tokens_used": 262144,
+      "unused": 193,
+      "scored_positions": 261888,
+      "total_nll_nats": 714178.9969482422,
+      "perplexity": 15.287565592817849,
+      "seconds": 14.778130400001828
+    },
+    "512": {
+      "windows": 512,
+      "tokens_used": 262144,
+      "unused": 193,
+      "scored_positions": 261632,
+      "total_nll_nats": 755427.6641235352,
+      "perplexity": 17.945999730132623,
+      "seconds": 22.16290989999834
+    },
+    "256": {
+      "windows": 1024,
+      "tokens_used": 262144,
+      "unused": 193,
+      "scored_positions": 261120,
+      "total_nll_nats": 810225.5547790527,
+      "perplexity": 22.262103900558817,
+      "seconds": 40.05586930000209
+    }
+  },
+  "windows_2048": {
+    "windows": 128,
+    "tokens_used": 262144,
+    "unused": 193,
+    "scored_positions": 262016,
+    "total_nll_nats": 684592.1638183594,
+    "perplexity": 13.637012869525979,
+    "seconds": 14.8733859999993
+  },
+  "model": "Qwen/Qwen2.5-0.5B",
+  "dtype": "bfloat16"
+}
