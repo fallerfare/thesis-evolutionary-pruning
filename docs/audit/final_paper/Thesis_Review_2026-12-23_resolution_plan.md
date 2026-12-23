@@ -1,12 +1,12 @@
 # Resolution plan — Thesis_Review_2026-12-23
 
-| | |
-|---|---|
-| Review | `Thesis_Review_2026-12-23.md` (final-paper review, 2026-12-23) |
-| Paper under review | `FinalPaperForReview.docx` (repo copy: `docs/thesis/HaganasSerateVillanueva_Thesis.docx`) |
-| Repo state at review | `a679f51` |
-| Verdict | **70.0 / 100 — Major revisions needed** (F1 critical, F2–F8 major, F9–F17 minor; + 12 open items from the earlier audit) |
-| Plan written | 2026-12-23 |
+|                      |                                                                                                                          |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Review               | `Thesis_Review_2026-12-23.md` (final-paper review, 2026-12-23)                                                           |
+| Paper under review   | `FinalPaperForReview.docx` (repo copy: `docs/thesis/HaganasSerateVillanueva_Thesis.docx`)                                |
+| Repo state at review | `a679f51`                                                                                                                |
+| Verdict              | **70.0 / 100 — Major revisions needed** (F1 critical, F2–F8 major, F9–F17 minor; + 12 open items from the earlier audit) |
+| Plan written         | 2026-12-23                                                                                                               |
 
 **Locked decision (user, 2026-12-23):** **F3 — SVD-only is included in RQ1.** The sub-decisions for
 how it enters the decision rule are D3.1–D3.3 below.
@@ -35,50 +35,50 @@ Write `yes`, `no`, or the option letter (e.g. `B`) in the last column.
 
 | ID | Finding / item | Recommended option | Your answer |
 |---|---|---|---|
-| D1.1 | F1 — disclose the pilot test result | yes (A): add the disclosure paragraph | |
-| D1.2 | F1 — which stream is the confirmatory test | see block (A = keep test; B = validation stream) | |
-| D1.3 | F1 — rerun seed 0 under the final design | yes | |
-| D2.1 | F2 — starting-allocation design | A (shared start, matches code) | |
-| D2.2 | F2 — apply D2.1 in code, text and test | yes | |
-| D3.1 | F3 — SVD-only's statistical standing in RQ1 | A (same confirmatory rule: beat all three) | |
-| D3.2 | F3 — propagate wording and counts | yes | |
-| D3.3 | F3 — Appendix 3.G illustrative-family note | yes | |
-| D4.1 | F4 — limit superiority claim to allocations found | yes | |
-| D4.2 | F4 — seed count | A (keep 3 seeds) | |
-| D5.1 | F5 — 21 of 40 studies undiscussed | C (add paragraphs + soften claim) | |
-| D6.1 | F6 — E3 eligibility rule | yes (rewrite as quoted) | |
-| D6.2 | F6 — E2 eligibility rule | yes (rewrite as quoted) | |
-| D6.3 | F6 — second screener | B (disclose only) or A (10 % re-screen) | |
-| D7.1 | F7 — Table 3.B.1 column label | yes | |
-| D7.2 | F7 — "60 % of the median" sentence | yes | |
-| D8.1 | F8 — 1.5B scale-check methods | A (hybrid, OBS-only, SVD-only, fixed-rule) | |
-| D8.2 | F8 — 1.5B timing estimate | A (measure a timed smoke search) | |
-| D9.1 | F9 — Figure 3.1 wording | yes | |
-| D10.1 | F10 — random search promotion (paper vs code) | A (describe the code: pool of four) | |
-| D11.1 | F11 — materiality-floor clarification | yes | |
-| D12.1 | F12 — search settings table in §3.4 | yes | |
-| D13.1 | F13 — remove 3 comments, fill adviser placeholder | yes | |
-| D14.1 | F14 — two formulas (variance, Eq. 2.7) | yes | |
-| D14.2 | F14 — table column widths | yes | |
-| D15.1 | F15 — Table 3.1 objective wording = §1.3.2 | yes | |
-| D16.1 | F16 — analysis scripts in repo + Appendix paths | B | |
-| D17.1 | F17 — run hours and GPU count | yes | |
-| D18.1 | N1 — 54 searches vs 51 registered | A (update register to 54/60) | |
-| D19.1 | N9 — register C48 (bias entries with a head) | yes | |
-| D20.1 | N11 — LoRAPrune outside-review-set label | yes | |
-| D21.1 | A9 — task tests (paper: 2; contract: 5) | A (keep 2, update contract) | |
-| D22.1 | A10 — missing combined methods | yes | |
-| D23.1 | T15 — AI roadmap citation not verifiable | A (verify or replace) | |
-| D24.1 | V14 — register says percentile; paper studentized | yes | |
-| D25.1 | W5 — calibration scope sentence in §3.2.3 | yes | |
-| D26.1 | Code — matching uses hybrid operators for all arms | yes | |
-| D27.1 | LowRankArena addition | yes | |
-| D28.1 | §1.4 shorten (move stats to §3.6) | A | |
-| D29.1 | §2.3 retitle + new §2.4 combined methods | B | |
-| D30.1 | §3.6.1 decision-rule box | yes | |
-| D31.1 | Objectives ↦ RQ mapping | yes | |
-| D32.1 | §2.4 closing sentence (output-side curvature) | yes | |
-| D33.1 | Appendix numbering ("3.A inside Appendix C") | B (leave) | |
+| D1.1 | F1 — disclose the pilot test result | yes (A): add the disclosure paragraph | B |
+| D1.2 | F1 — which stream is the confirmatory test | see block (A = keep test; B = validation stream) | B |
+| D1.3 | F1 — rerun seed 0 under the final design | yes | yes |
+| D2.1 | F2 — starting-allocation design | A (shared start, matches code) | A |
+| D2.2 | F2 — apply D2.1 in code, text and test | yes | yes |
+| D3.1 | F3 — SVD-only's statistical standing in RQ1 | A (same confirmatory rule: beat all three) | A |
+| D3.2 | F3 — propagate wording and counts | yes | yes |
+| D3.3 | F3 — Appendix 3.G illustrative-family note | yes | yes |
+| D4.1 | F4 — limit superiority claim to allocations found | yes | yes |
+| D4.2 | F4 — seed count | A (keep 3 seeds) | A |
+| D5.1 | F5 — 21 of 40 studies undiscussed | C (add paragraphs + soften claim) | C |
+| D6.1 | F6 — E3 eligibility rule | yes (rewrite as quoted) | yes |
+| D6.2 | F6 — E2 eligibility rule | yes (rewrite as quoted) | yes |
+| D6.3 | F6 — second screener | B (disclose only) or A (10 % re-screen) | OPEN — check second screener |
+| D7.1 | F7 — Table 3.B.1 column label | yes | yes |
+| D7.2 | F7 — "60 % of the median" sentence | yes | yes |
+| D8.1 | F8 — 1.5B scale-check methods | A (hybrid, OBS-only, SVD-only, fixed-rule) | A |
+| D8.2 | F8 — 1.5B timing estimate | A (measure a timed smoke search) | A |
+| D9.1 | F9 — Figure 3.1 wording | yes | yes |
+| D10.1 | F10 — random search promotion (paper vs code) | A (describe the code: pool of four) | A |
+| D11.1 | F11 — materiality-floor clarification | yes | yes |
+| D12.1 | F12 — search settings table in §3.4 | yes | leave (no change) |
+| D13.1 | F13 — remove 3 comments, fill adviser placeholder | yes | leave (no change) |
+| D14.1 | F14 — two formulas (variance, Eq. 2.7) | yes | yes |
+| D14.2 | F14 — table column widths | yes | yes |
+| D15.1 | F15 — Table 3.1 objective wording = §1.3.2 | yes | yes |
+| D16.1 | F16 — analysis scripts in repo + Appendix paths | B | skipped for now |
+| D17.1 | F17 — run hours and GPU count | yes | yes |
+| D18.1 | N1 — 54 searches vs 51 registered | A (update register to 54/60) | A |
+| D19.1 | N9 — register C48 (bias entries with a head) | yes | yes |
+| D20.1 | N11 — LoRAPrune outside-review-set label | yes | yes |
+| D21.1 | A9 — task tests (paper: 2; contract: 5) | A (keep 2, update contract) | A |
+| D22.1 | A10 — missing combined methods | yes | A |
+| D23.1 | T15 — AI roadmap citation not verifiable | A (verify or replace) | A |
+| D24.1 | V14 — register says percentile; paper studentized | yes | yes |
+| D25.1 | W5 — calibration scope sentence in §3.2.3 | yes | skipped for now |
+| D26.1 | Code — matching uses hybrid operators for all arms | yes | yes |
+| D27.1 | LowRankArena addition | yes | yes |
+| D28.1 | §1.4 shorten (move stats to §3.6) | A | A |
+| D29.1 | §2.3 retitle + new §2.4 combined methods | B | B |
+| D30.1 | §3.6.1 decision-rule box | yes | yes |
+| D31.1 | Objectives ↦ RQ mapping | yes | yes |
+| D32.1 | §2.4 closing sentence (output-side curvature) | yes | yes |
+| D33.1 | Appendix numbering ("3.A inside Appendix C") | B (leave) | leave as is |
 
 **Adviser sign-off required before applying:** D1.2 (test data), D2.1 (start design), D3.1
 (confirmatory family — R05 is still Proposed), D4.2 option B (if 5 seeds), D21.1 option B (if
@@ -113,7 +113,7 @@ a shared allocation. Sources: `docs/audit/methodology/fixed_operator_vs_hybrid_v
 - **C — no:** do not disclose.
 - **Other:** ____________________________________________
 
-**Your answer:** ____________________________________________
+**Your answer:** A
 
 ### D1.2 — Which stream carries the confirmatory test (F1; adviser sign-off; data change)
 
@@ -233,20 +233,20 @@ operators and band-repaired (`experiments.py` `shared_starts`; `algorithm.py`
 
 **Recommended (yes):** make these exact replacements (quote strings from the draft):
 
-| Where | Current text | Replacement |
-|---|---|---|
-| §1.2 RQ1 | "…than both the fixed-rule and OBS-only searches at matched cost?" | "…than the fixed-rule, OBS-only and SVD-only searches at matched cost?" |
-| §1.2 framing (P174) | "…or a search restricted to pruning." | "…or a search restricted to one operator family (OBS-only or SVD-only)." |
-| §1.3.1 general objective | "…than both fixed-rule search and OBS-only search…" | "…than fixed-rule, OBS-only and SVD-only searches…" |
-| §1.4 (P195) | "…compares standard EvoHybrid-SLM with fixed-rule search and OBS-only search to answer RQ1. SVD-only search, random search and two allocations built from a shared compression fraction provide supporting comparisons." | "…compares standard EvoHybrid-SLM with fixed-rule, OBS-only and SVD-only search to answer RQ1. Random search and the two allocations built from a shared compression fraction provide supporting comparisons." |
-| §1.4 (P197) | "lower test KL than both confirmatory rivals" | "lower test KL than all three confirmatory rivals" |
-| §3.5.1 (P487) | "RQ1 compares standard EvoHybrid-SLM with fixed-rule search and OBS-only search." | "RQ1 compares standard EvoHybrid-SLM with fixed-rule, OBS-only and SVD-only search." |
-| §3.6.1 (P530) | "…with fixed-rule search and OBS-only search. The conclusion names both rivals…" | "…with fixed-rule, OBS-only and SVD-only search. The conclusion names all three rivals…" |
-| §3.6.1 (P542) | "six confirmatory pairs, one for each combination of two rivals and three seeds. Across all budgets, 18 pairs address RQ1. Each standard EvoHybrid-SLM run also pairs with SVD-only search, random search and both shared-level allocations. These 36 pairs and the 18 initialization comparisons in Section 3.5.5 give 54 supporting pairs." | "nine confirmatory pairs, one for each combination of three rivals and three seeds. Across all budgets, 27 pairs address RQ1. Each standard EvoHybrid-SLM run also pairs with random search and both shared-level allocations. These 27 pairs and the 18 initialization comparisons in Section 3.5.5 give 45 supporting pairs." |
-| §3.6.1 (P548) | "beat both confirmatory comparators … largest of the six component p-values" | "beat all three confirmatory comparators … largest of the nine component p-values" |
-| §3.6.1 (P552) | "win against both confirmatory comparators" | "win against all three confirmatory comparators" |
-| Appendix 3.G (P711) | "agreement across three seeds and two rivals. … largest of the six component p-values" | "agreement across three seeds and three rivals. … largest of the nine component p-values" |
-| Appendix 3.G (P715) | "requires agreement against both rivals" | "requires agreement against all three rivals" |
+| Where                    | Current text                                                                                                                                                                                                                                                                                                                                  | Replacement                                                                                                                                                                                                                                                                                                                     |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| §1.2 RQ1                 | "…than both the fixed-rule and OBS-only searches at matched cost?"                                                                                                                                                                                                                                                                            | "…than the fixed-rule, OBS-only and SVD-only searches at matched cost?"                                                                                                                                                                                                                                                         |
+| §1.2 framing (P174)      | "…or a search restricted to pruning."                                                                                                                                                                                                                                                                                                         | "…or a search restricted to one operator family (OBS-only or SVD-only)."                                                                                                                                                                                                                                                        |
+| §1.3.1 general objective | "…than both fixed-rule search and OBS-only search…"                                                                                                                                                                                                                                                                                           | "…than fixed-rule, OBS-only and SVD-only searches…"                                                                                                                                                                                                                                                                             |
+| §1.4 (P195)              | "…compares standard EvoHybrid-SLM with fixed-rule search and OBS-only search to answer RQ1. SVD-only search, random search and two allocations built from a shared compression fraction provide supporting comparisons."                                                                                                                      | "…compares standard EvoHybrid-SLM with fixed-rule, OBS-only and SVD-only search to answer RQ1. Random search and the two allocations built from a shared compression fraction provide supporting comparisons."                                                                                                                  |
+| §1.4 (P197)              | "lower test KL than both confirmatory rivals"                                                                                                                                                                                                                                                                                                 | "lower test KL than all three confirmatory rivals"                                                                                                                                                                                                                                                                              |
+| §3.5.1 (P487)            | "RQ1 compares standard EvoHybrid-SLM with fixed-rule search and OBS-only search."                                                                                                                                                                                                                                                             | "RQ1 compares standard EvoHybrid-SLM with fixed-rule, OBS-only and SVD-only search."                                                                                                                                                                                                                                            |
+| §3.6.1 (P530)            | "…with fixed-rule search and OBS-only search. The conclusion names both rivals…"                                                                                                                                                                                                                                                              | "…with fixed-rule, OBS-only and SVD-only search. The conclusion names all three rivals…"                                                                                                                                                                                                                                        |
+| §3.6.1 (P542)            | "six confirmatory pairs, one for each combination of two rivals and three seeds. Across all budgets, 18 pairs address RQ1. Each standard EvoHybrid-SLM run also pairs with SVD-only search, random search and both shared-level allocations. These 36 pairs and the 18 initialization comparisons in Section 3.5.5 give 54 supporting pairs." | "nine confirmatory pairs, one for each combination of three rivals and three seeds. Across all budgets, 27 pairs address RQ1. Each standard EvoHybrid-SLM run also pairs with random search and both shared-level allocations. These 27 pairs and the 18 initialization comparisons in Section 3.5.5 give 45 supporting pairs." |
+| §3.6.1 (P548)            | "beat both confirmatory comparators … largest of the six component p-values"                                                                                                                                                                                                                                                                  | "beat all three confirmatory comparators … largest of the nine component p-values"                                                                                                                                                                                                                                              |
+| §3.6.1 (P552)            | "win against both confirmatory comparators"                                                                                                                                                                                                                                                                                                   | "win against all three confirmatory comparators"                                                                                                                                                                                                                                                                                |
+| Appendix 3.G (P711)      | "agreement across three seeds and two rivals. … largest of the six component p-values"                                                                                                                                                                                                                                                        | "agreement across three seeds and three rivals. … largest of the nine component p-values"                                                                                                                                                                                                                                       |
+| Appendix 3.G (P715)      | "requires agreement against both rivals"                                                                                                                                                                                                                                                                                                      | "requires agreement against all three rivals"                                                                                                                                                                                                                                                                                   |
 
 After editing, grep the text for "both confirmatory", "two rivals", "six confirmatory", "18 pairs",
 "both rivals" to catch leftovers. (P547 "for each confirmatory comparator" needs no change.)
@@ -778,5 +778,48 @@ the scope."
 | Date | Decision | Answer |
 |---|---|---|
 | 2026-12-23 | F3 standing | LOCKED: SVD-only is in RQ1 (user) |
+| 2026-12-23 | D1.1 | B — one disclosure sentence in §3.2.1; numbers + record paths in Appendix 3.G |
+| 2026-12-23 | D1.2 | B — confirmatory test moves to WikiText-2 validation split; old test stream becomes exploratory; redo windows, dense PPL, Appendix 3.G simulations and dependent numbers |
+| 2026-12-23 | D1.3 | Yes — seed 0 and all runs fresh under the final design; pilot scores only in the Appendix 3.G disclosure |
+| 2026-12-23 | D2.1 | A — shared start: one screened parent (best of 3 draws by screening KL) per (budget, seed) for all searching arms; rewrite §3.4.4/§3.5.1/§3.5.5/§3.6.1; state operator-substitution caveat |
+| 2026-12-23 | D2.2 | Yes — apply the rewrite in the paper + add shared-parent test; hybrid_fixed_init stays the deterministic fixed-rule allocation |
+| 2026-12-23 | D3.1 | A — SVD-only enters the same confirmatory rule: beat all three rivals; budget p = max of nine component p-values; 27 confirmatory / 45 supporting / 72 total |
+| 2026-12-23 | D3.2 | Yes — apply all 12 replacement edits and the 27 / 45 pair counts |
+| 2026-12-23 | D3.3 | Yes — update the repo appendix note (Appendices-EG.md) to the three-rival confirmatory family |
+| 2026-12-23 | D4.1 | Yes — add the scope sentence to §3.6.1 after P552 |
+| 2026-12-23 | D4.2 | A — keep 3 seeds; counts 54 searches / 60 configs / 72 pairs / 122 task evals |
+| 2026-12-23 | D5.1 | C — soften P229 and draft 1–2 §2.3 paragraphs (verify undiscussed list, read titles/abstracts, show draft first) |
+| 2026-12-23 | D6.1 | Yes — E3 rewritten as Track-B-only wording |
+| 2026-12-23 | D6.2 | Yes — E2 rewritten with 'except under Track D (… including unstructured second-order pruning such as SparseGPT)' |
+| 2026-12-23 | D6.3 | OPEN — user to check whether a second team member is available for a re-screen sample |
+| 2026-12-23 | D7.1 | Yes — rename Table 3.B.1 column to 'Probability that at least one truly worse child scores better than the parent' |
+| 2026-12-23 | D7.2 | Yes — replace with 58 % of the mean (0.00145) / larger than the median (0.00057) sentence |
+| 2026-12-23 | D8.1 | A — 1.5B scale check runs hybrid, OBS-only, SVD-only, fixed-rule at 20 %, seed 0 (4 configs; 64 across both models) |
+| 2026-12-23 | D8.2 | A — run a timed 1.5B smoke search; quote measured wall time/peak memory and extrapolate the 4 configs |
+| 2026-12-23 | D9.1 | Yes — fix both Figure 3.1 phrases (nearly unchanged within 0.1 % of the block; test split read by preliminary checks and reported metrics) |
+| 2026-12-23 | D10.1 | A — describe the code's four-candidate finalist pool in §3.5.1 and Table 3.11 |
+| 2026-12-23 | D11.1 | Yes — add floor clarification (§3.6.1 + App. 3.G.5) with the Equation 3.7 log-perplexity difference reported alongside KL |
+| 2026-12-23 | D12.1 | Leave F12 unaddressed — settings stay only in Appendix 3.F |
+| 2026-12-23 | D13.1 | C — leave comments and adviser placeholder as is (F13 unaddressed for now) |
+| 2026-12-23 | D14.1 | Yes — retype variance formula and correct Eq. 2.7 left side to ‖(W − Ŵ) S‖²_F |
+| 2026-12-23 | D14.2 | Yes — widen Tables 2.3, 3.1, 4.1 columns |
+| 2026-12-23 | D15.1 | Yes — copy §1.3.2 wording into Table 3.1 |
+| 2026-12-23 | D16.1 | SKIPPED for now (revisit before defence) |
+| 2026-12-23 | D17.1 | Yes — add 3 h pilot / ~163 GPU-h for 54 searches sentence, GPU count, and Chapter 4 weeks mapping |
+| 2026-12-23 | D18.1 | A — update the register (B10) to 54 searches / 60 configs (64 across both models) |
+| 2026-12-23 | D19.1 | Yes — update C48 to match the paper (removed query-row biases deleted with the rows) |
+| 2026-12-23 | D20.1 | Yes — mark LoRAPrune as outside the 40-paper review set in §2.3 |
+| 2026-12-23 | D21.1 | A — keep ARC-Easy + PIQA; update contract/register to record the two-task subset and deferred three tasks |
+| 2026-12-23 | D22.1 | A — add OATS, ARMOR, OPTISHEAR to Chapter 2 with references; add LS-PRISM to Table 2.3 |
+| 2026-12-23 | D23.1 | A — reword §1.1 sentence: Crismundo cites only the CAIR launch; Roadmap 2.0 clause sourced separately or dropped |
+| 2026-12-23 | D24.1 | Yes — update register V14 to the studentized interval |
+| 2026-12-23 | D25.1 | SKIPPED for now |
+| 2026-12-23 | D26.1 | Yes — fix `matching.py` to per-arm allowed operators + unit test |
+| 2026-12-23 | D27.1 | Yes — add LowRankArena sentence in Chapter 2 + reference |
+| 2026-12-23 | D28.1 | A — move P196 (bootstrap/interval) and P197 (decision rule) from §1.4 to §3.6 |
+| 2026-12-23 | D29.1 | B — retitle §2.3 'Search-Based Allocation'; insert new §2.4 combined methods; renumber §2.4–2.6 → §2.5–2.7 + refs |
+| 2026-12-23 | D30.1 | Yes — add the five-line decision-rule box at the start of §3.6.1; move simulation detail after it |
+| 2026-12-23 | D31.1 | Yes — add RQ tags to the five objectives (1→RQ1; 2→RQ1; 3→RQ3; 4→RQ1,RQ2; 5→RQ1,RQ2,RQ3) |
+| 2026-12-23 | D32.1 | Yes — add the closing §2.4 sentence on G = I local objective (new §2.6 under D29.1) |
 | | | |
 | | | |
