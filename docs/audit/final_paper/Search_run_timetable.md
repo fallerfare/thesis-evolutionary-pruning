@@ -6,13 +6,13 @@ Base counts follow the 2026-12-23 resolution plan: D2.1 = A (shared start), D3.1
 
 ## What is actually a search run
 
-| Item | Count | GPU? |
-|---|---:|---|
-| 0.5B searches: 6 arms (standard EvoHybrid-SLM, hybrid_fixed_init, fixed_rule, OBS-only, SVD-only, random) × 3 seeds × 3 budgets | **54** | yes |
-| 1.5B scale check: hybrid, OBS-only, SVD-only, fixed_rule at 20 %, seed 0 | **4** | yes |
-| Shared-level constructed baselines (all-OBS, all-SVD at 10/20/30 %) | 6 | no — deterministic, minutes, CPU |
-| Compressed configurations at 0.5B (54 runs + 6 constructed) | **60** | — |
-| Compressed configurations across both models (60 + 4) | **64** | — |
+| Item                                                                                                                            |  Count | GPU?                             |
+| ------------------------------------------------------------------------------------------------------------------------------- | -----: | -------------------------------- |
+| 0.5B searches: 6 arms (standard EvoHybrid-SLM, hybrid_fixed_init, fixed_rule, OBS-only, SVD-only, random) × 3 seeds × 3 budgets | **54** | yes                              |
+| 1.5B scale check: hybrid, OBS-only, SVD-only, fixed_rule at 20 %, seed 0                                                        |  **4** | yes                              |
+| Shared-level constructed baselines (all-OBS, all-SVD at 10/20/30 %)                                                             |      6 | no — deterministic, minutes, CPU |
+| Compressed configurations at 0.5B (54 runs + 6 constructed)                                                                     | **60** | —                                |
+| Compressed configurations across both models (60 + 4)                                                                           | **64** | —                                |
 
 So the "60 searches" in the question is really 60 compressed configurations: **58 search runs**
 to schedule (54 at 0.5B, 4 at 1.5B).
@@ -45,6 +45,36 @@ Capacity check against the calendar (Weeks 5–9 = 5 weeks, 35 days = 840 GPU-h 
 The Chapter 4 plan (Weeks 5–9 for the 54) has capacity at about 5–6 h/day with the last week as
 float. The schedule below is the 8 h/day baseline: it finishes the 54 in three weeks (Weeks 5–7),
 leaving Week 8 as the contingency/evaluation week and Weeks 9–10 for the 1.5B scale check.
+
+## Parallelism: what changes with more than one device
+
+Yes — the baseline above assumes **one RTX 4060 (8 GB), one search at a time**. That is forced by
+the hardware, not the design: peak search VRAM is 5.73 GB (the 10-generation profile) on an 8 GB
+card, so two 0.5B searches cannot share it; the paper's rule is "each search runs on one GPU;
+independent searches may run concurrently on separate devices" (§3.5.2). The 54 searches are
+independent (each keyed by its own arm/budget/seed, with the shared parent fixed by its own RNG
+stream), so they can be spread over k devices without changing any number.
+
+Starting Monday of Week 5 (Feb 15), at 3.0 h per search:
+
+| Devices | 5 h/day each | 6 h/day each | 8 h/day each |
+|---:|---|---|---|
+| 1 (current plan) | 32.4 d — ~Mar 19 | 27.0 d — ~Mar 14 | 20.2 d — ~Mar 7 |
+| 2 | 16.2 d — ~Mar 3 | 13.5 d — ~Mar 1 | 10.1 d — ~Feb 25 |
+| 3 | 10.8 d — ~Feb 26 | 9.0 d — ~Feb 24 | 6.8 d — ~Feb 22 |
+| 4 | 8.4 d — ~Feb 23 | 7.0 d — ~Feb 22 | 5.2 d — ~Feb 20 |
+
+With 2 GPUs the whole 54 finishes inside Week 6 (end of Feb), which frees Weeks 7–8 for reruns,
+matching and test passes, and lets the four 1.5B scale-check runs start in Week 9 unchanged.
+With 4 GPUs the grid finishes in ~5 days, a week earlier than the 1-GPU plan.
+
+Caveats if more devices are used: (1) run one search per device — do not pack two onto the 8 GB
+card; (2) a different GPU model has a different per-eval speed, so re-time one search on each
+device type and do not mix the 3.0 h figure across them (record `timings.search_s` per run);
+(3) a second device does not help the 1.5B check if that needs more than 8 GB — the 1.5B timed
+smoke (D8.2, Week 9) is the gate; run that device in parallel with the tail of the 0.5B grid if it
+turns out larger; (4) CPU-side work (cost matching, result tables, analysis) already overlaps with
+GPU runs across weeks in this schedule and is not serialised behind them.
 
 ## Recommended schedule (8 h/day baseline)
 
