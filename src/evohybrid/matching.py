@@ -89,14 +89,21 @@ class Move:
                 "rung_to": self.rung_to, "cost": self.cost}
 
 
-def enumerate_moves(problem, ch) -> List[Move]:
-    """Every legal ±1 rung move on one block that keeps the arm feasible."""
+def enumerate_moves(problem, ch, allowed=None) -> List[Move]:
+    """Every legal ±1 rung move on one block that keeps the arm feasible.
+
+    ``allowed`` is the per-block operator list of the arm being matched (its own
+    ``SearchProblem.allowed``); passing it keeps the adjustment inside that
+    arm's operator scope.  Without it the list falls back to ``problem.allowed``,
+    which is the hybrid scope.
+    """
     out: List[Move] = []
     for i in range(problem.N):
         cur = int(ch.ops[i])
         # A dense block has no operator yet; raising it takes any operator the arm
         # allows.  Every other block keeps its operator, as F7 step 5 requires.
-        ops = list(problem.allowed[i]) if cur == 0 else [cur]
+        ops = list((allowed[i] if allowed is not None else problem.allowed[i])) \
+            if cur == 0 else [cur]
         for step in (-1, 1):
             rung = int(ch.rungs[i]) + step
             if rung < 0 or rung > problem._max_rung[i]:
@@ -140,19 +147,22 @@ def apply_move(ch, move: Move):
     return cand
 
 
-def equalise(problem, ch, anchor: int, max_moves: int = MAX_ADJUSTMENT_MOVES):
+def equalise(problem, ch, anchor: int, max_moves: int = MAX_ADJUSTMENT_MOVES,
+             allowed=None):
     """Apply up to ``max_moves`` deterministic legal moves toward the anchor.
 
     Returns the final chromosome and the ordered list of moves.  The loop stops
     at the first state inside the margin, when no legal unvisited move exists, or
     at the cap.  Every intermediate state is inside the feasibility band because
     ``enumerate_moves`` filters on it; no fitness value is read anywhere.
+    ``allowed`` is the matched arm's own per-block operator list.
     """
     moves: List[Move] = []
     cur = ch
     seen = {cur.key()}
     while not holds(problem.cost(cur), anchor, problem.dims) and len(moves) < max_moves:
-        fresh = [m for m in enumerate_moves(problem, cur) if apply_move(cur, m).key() not in seen]
+        fresh = [m for m in enumerate_moves(problem, cur, allowed)
+                 if apply_move(cur, m).key() not in seen]
         move = choose_move(fresh, anchor)
         if move is None:
             break
@@ -162,8 +172,13 @@ def equalise(problem, ch, anchor: int, max_moves: int = MAX_ADJUSTMENT_MOVES):
     return cur, moves
 
 
-def plan(problem, ch, target: float) -> dict:
-    """Decide whether one arm is matched, and if not, the adjustment sequence to try."""
+def plan(problem, ch, target: float, allowed=None) -> dict:
+    """Decide whether one arm is matched, and if not, the adjustment sequence to try.
+
+    ``allowed`` is the matched arm's own per-block operator list (its
+    ``SearchProblem.allowed``), so an adjustment cannot hand a single-operator
+    or fixed-rule arm an operator it does not permit.
+    """
     dims = problem.dims
     anchor = anchor_macs(target, dims)
     cost = problem.cost(ch)
@@ -186,7 +201,7 @@ def plan(problem, ch, target: float) -> dict:
     }
     if rec["margin_holds"]:
         return rec
-    cand, moves = equalise(problem, ch, anchor)
+    cand, moves = equalise(problem, ch, anchor, allowed=allowed)
     rec["adjustments"] = [m.as_dict() for m in moves]
     rec["n_moves"] = len(moves)
     if not moves:
@@ -240,11 +255,15 @@ def pair_record(target: float, dims: contract.ModelDims,
     }
 
 
-def plan_from_result(problem, payload: dict, target: float) -> dict:
-    """Plan for one run record (``best.per_block`` as written by the runner)."""
+def plan_from_result(problem, payload: dict, target: float, allowed=None) -> dict:
+    """Plan for one run record (``best.per_block`` as written by the runner).
+
+    Pass the arm's own ``allowed`` list (from the SearchProblem built for the
+    record's strategy) so the adjustment keeps that arm's operator restriction.
+    """
     entries = algorithm.entries_from_result(payload, problem.db)
     ch = problem.chromosome_from_entries(entries)
-    return plan(problem, ch, target)
+    return plan(problem, ch, target, allowed=allowed)
 
 
 # --------------------------------------------------------------------------
@@ -281,7 +300,6 @@ def main(argv=None) -> int:
     db = HybridDatabase(args.db)
     if db.build_hash != cfg.build_hash:
         raise SystemExit("config build_hash does not match the database")
-    problem = algorithm.build_problem(cfg, db, args.target or 0.20, "hybrid")
 
     files: List[Path] = []
     for r in args.results:
@@ -291,17 +309,18 @@ def main(argv=None) -> int:
 
     plans = []
     for payload in records:
-        target = float(payload.get("target", problem.target))
+        target = float(payload.get("target", args.target or 0.20))
         if args.target is not None and abs(target - args.target) > 1e-9:
             continue
         arm = payload.get("strategy") or payload.get("arm") or "unknown"
         seed = payload.get("seed")
-        problem.target = target
-        problem.budget_hi = contract.budget_whole(target, db.dims)
-        problem.budget_lo = contract.budget_band(target, float(cfg.search["budget_band_delta"]),
-                                                 db.dims)[0]
         try:
-            rec = plan_from_result(problem, payload, target)
+            # The matching step must see the record's OWN SearchProblem: its
+            # per-block ``allowed`` operators (F7 step 5 / D26.1), not the hybrid
+            # scope that every arm was previously validated against.
+            arm_problem = algorithm.build_problem(cfg, db, target, arm)
+            rec = plan_from_result(arm_problem, payload, target,
+                                   allowed=arm_problem.allowed)
         except Exception as exc:  # a record that cannot be rebuilt is reported, not skipped
             rec = {"target": target, "unmatched": True, "reason": f"cannot rebuild: {exc}"}
         rec.update({"arm": arm, "seed": seed, "file": payload["_file"]})
