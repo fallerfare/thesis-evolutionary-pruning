@@ -15,6 +15,7 @@ Plan: `docs/audit/final_paper/Thesis_Review_2026-12-23_resolution_plan.md`
 | `b2f2f53` | Paper Chapters 1–2 (D3.2, D4.1, D5.1, D6.1/D6.2, D14.1, D15.1, D20.1, D22.1, D23.1, D27.1, D28.1, D29.1, D31.1, D32.1) |
 | `636bda8` | Paper Chapters 3–4 and Appendix 3.G (D1.1/D1.2, D2.1, D3.2, D4.1, D7.1/D7.2, D8.1/D8.2, D9.1, D10.1, D11.1, D14.2, D15.1, D17.1, D30.1) |
 | `9ac1a9c` | Paper: reconcile the 1.5B timing sentence with the 10-generation profile (5.5–6.4 h; 22–25 GPU-h) |
+| (next) | Paper: 1.4 says the 1.5B scale check is evaluated on the same held-out stream |
 
 Scripts (tracked, reproducible): `apply_review_2026_12_23_registers.py`,
 `docx_edit_lib.py`, `apply_review_2026_12_23_paper_p1.py` … `_p4.py`, and
