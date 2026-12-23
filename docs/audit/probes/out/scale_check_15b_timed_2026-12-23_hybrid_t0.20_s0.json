@@ -1,0 +1,1686 @@
+{
+  "status": "done",
+  "db": "outputs\\databases\\qwen15_probe_v4",
+  "db_hash": "a7e8ad76999211f883419105a9bcd5d337bbf4f59782af3953178bf810e60b1e",
+  "build_hash": "a7e8ad76999211f883419105a9bcd5d337bbf4f59782af3953178bf810e60b1e",
+  "search_hash": "622f035dd747cc0c8c4cdd54caab8b932b5285957b7dcfabbc048e1a0fae1a87",
+  "eval_hash": "6c0d33a97cc8a0b66ba9720e9a56cd17a541d12fc9acd4fc9dd52ef582debfad",
+  "search_code_version": 5,
+  "mutation_version": "one_rung",
+  "effective_search": {
+    "cross_type": "one_rung",
+    "p_cross_type": 0.3,
+    "p_op_switch": 0.3,
+    "lambda": 16,
+    "generations": 2,
+    "patience": 40,
+    "band_delta": 0.005,
+    "repair": true,
+    "init_mode": "random",
+    "init_restarts": 3
+  },
+  "shared_start_requested": true,
+  "target": 0.2,
+  "band": {
+    "lo": 1227137678,
+    "hi": 1234855526,
+    "delta": 0.005
+  },
+  "strategy": "hybrid",
+  "requested_strategy": "hybrid",
+  "seed": 0,
+  "lambda": 16,
+  "generations": 2,
+  "p_op_switch": 0.3,
+  "p_cross_type": 0.3,
+  "cross_type": "one_rung",
+  "allocation_repair": true,
+  "uniform_operator_rule": "alternate",
+  "dense_roundoff": 3.2662809701378137e-06,
+  "staged": true,
+  "shared_start": true,
+  "fitness_fidelity": "final",
+  "provenance": {
+    "commit": "bd6b98c458153e06b9cccb4e4505a7e15b1feddc",
+    "branch": "main",
+    "dirty": true,
+    "worktree_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "repo": "C:\\Users\\joshua\\vsjycode\\thesis-evolutionary-pruning"
+  },
+  "versions": {
+    "python": "3.14.6",
+    "torch": "2.15.0+cu132",
+    "transformers": "5.23.0",
+    "numpy": "2.5.5",
+    "safetensors": "0.8.0"
+  },
+  "init": "shared",
+  "init_restarts": 1,
+  "init_fitness": null,
+  "start_repair_moves": 0,
+  "init_per_type": {
+    "target_block_macs": 993881088,
+    "attention": {
+      "macs": 97910784,
+      "dense_macs": 154140672,
+      "share": 0.09851357992637445,
+      "share_dense": 0.11764705882352941,
+      "reduction": 0.3647959183673469
+    },
+    "mlp": {
+      "macs": 895970304,
+      "dense_macs": 1156055040,
+      "share": 0.9014864200736256,
+      "share_dense": 0.8823529411764706,
+      "reduction": 0.22497608418367343
+    }
+  },
+  "init_repair_moves": 0,
+  "survivors": [
+    4,
+    1
+  ],
+  "n_evals_per_stage": [
+    33,
+    8,
+    3
+  ],
+  "stage_records": [
+    {
+      "generation": 1,
+      "fitness": 0.6465972294099629,
+      "accepted": true,
+      "stale": 0,
+      "cost": 1227668736,
+      "remaining_macs": 1227668736,
+      "budget_headroom": 7186790,
+      "band_lo": 1227137678,
+      "band_hi": 1234855526,
+      "band_position": 0.06880907734902268,
+      "per_type": {
+        "target_block_macs": 994295040,
+        "attention": {
+          "macs": 98304000,
+          "dense_macs": 154140672,
+          "share": 0.09886803820322788,
+          "share_dense": 0.11764705882352941,
+          "reduction": 0.3622448979591837
+        },
+        "mlp": {
+          "macs": 895991040,
+          "dense_macs": 1156055040,
+          "share": 0.9011319617967721,
+          "share_dense": 0.8823529411764706,
+          "reduction": 0.2249581473214286
+        }
+      },
+      "cross_type": {
+        "direction": "attention",
+        "k": 1,
+        "residual": 420864,
+        "adjusted": 0,
+        "repaired": true,
+        "repair_moves": 1,
+        "rung_steps": 3,
+        "genes_changed": 3,
+        "feasible": true,
+        "reason": null
+      },
+      "cross_type_attempted": true,
+      "cross_type_batch": {
+        "attempted": 4,
+        "returned": 4,
+        "by_direction": {
+          "attention": 4
+        },
+        "rejected": {},
+        "rejected_by_direction": {}
+      },
+      "mutation_counts": {
+        "level": 28,
+        "operator": 7,
+        "cross_type": 4
+      },
+      "stages": [
+        {
+          "stage": 1,
+          "n_candidates": 16,
+          "best": 0.6703280434012413,
+          "kept": [
+            4,
+            1,
+            12,
+            14
+          ]
+        },
+        {
+          "stage": 2,
+          "n_candidates": 4,
+          "best": 0.6205799826420844,
+          "kept": [
+            4
+          ]
+        },
+        {
+          "stage": 3,
+          "n_candidates": 1,
+          "best": 0.6465972294099629,
+          "kept": [
+            4
+          ]
+        }
+      ],
+      "finalist": 4,
+      "finalist_fitness": 0.6465972294099629,
+      "parent_fitness": 0.7093293711077422,
+      "improved": true,
+      "finalist_fitness_screen": 0.6703280434012413,
+      "parent_fitness_screen": 0.6965051759034395,
+      "screen_would_accept": true
+    },
+    {
+      "generation": 2,
+      "fitness": 0.6183921943884343,
+      "accepted": true,
+      "stale": 0,
+      "cost": 1231396608,
+      "remaining_macs": 1231396608,
+      "budget_headroom": 3458918,
+      "band_lo": 1227137678,
+      "band_hi": 1234855526,
+      "band_position": 0.551828696289432,
+      "per_type": {
+        "target_block_macs": 998022912,
+        "attention": {
+          "macs": 97910784,
+          "dense_macs": 154140672,
+          "share": 0.09810474571549715,
+          "share_dense": 0.11764705882352941,
+          "reduction": 0.3647959183673469
+        },
+        "mlp": {
+          "macs": 900112128,
+          "dense_macs": 1156055040,
+          "share": 0.9018952542845028,
+          "share_dense": 0.8823529411764706,
+          "reduction": 0.22139336203231297
+        }
+      },
+      "cross_type": {
+        "direction": "mlp",
+        "k": 1,
+        "residual": 3731712,
+        "adjusted": 0,
+        "repaired": false,
+        "repair_moves": 0,
+        "rung_steps": 2,
+        "genes_changed": 2,
+        "feasible": true,
+        "reason": null
+      },
+      "cross_type_attempted": true,
+      "cross_type_batch": {
+        "attempted": 5,
+        "returned": 5,
+        "by_direction": {
+          "attention": 2,
+          "mlp": 3
+        },
+        "rejected": {},
+        "rejected_by_direction": {}
+      },
+      "mutation_counts": {
+        "level": 59,
+        "operator": 16,
+        "cross_type": 9
+      },
+      "stages": [
+        {
+          "stage": 1,
+          "n_candidates": 16,
+          "best": 0.6399496085941792,
+          "kept": [
+            6,
+            7,
+            2,
+            4
+          ]
+        },
+        {
+          "stage": 2,
+          "n_candidates": 4,
+          "best": 0.592274721711874,
+          "kept": [
+            6
+          ]
+        },
+        {
+          "stage": 3,
+          "n_candidates": 1,
+          "best": 0.6183921943884343,
+          "kept": [
+            6
+          ]
+        }
+      ],
+      "finalist": 6,
+      "finalist_fitness": 0.6183921943884343,
+      "parent_fitness": 0.6465972294099629,
+      "improved": true,
+      "finalist_fitness_screen": 0.6399496085941792,
+      "parent_fitness_screen": 0.6703280434012413,
+      "screen_would_accept": true
+    }
+  ],
+  "stages": {
+    "stage_names": [
+      "screen",
+      "mid",
+      "finalist"
+    ],
+    "stage_tokens": [
+      8192,
+      32768,
+      65536
+    ],
+    "stage_windows": [
+      32,
+      64,
+      128
+    ],
+    "stage_context_len": [
+      256,
+      512,
+      512
+    ],
+    "survivors": [
+      4,
+      1
+    ],
+    "finalist_disjoint": true,
+    "block_a_windows": [
+      3960,
+      4738,
+      282,
+      1317,
+      4867,
+      1644,
+      203,
+      3062,
+      61,
+      3402,
+      3116,
+      3791,
+      1494,
+      714,
+      1257,
+      1842,
+      1130,
+      1155,
+      72,
+      2708,
+      1590,
+      4453,
+      1643,
+      3657,
+      3940,
+      1570,
+      3036,
+      3086,
+      4167,
+      4731,
+      1376,
+      1537,
+      1686,
+      1503,
+      3515,
+      841,
+      2394,
+      3229,
+      2675,
+      859,
+      2920,
+      2021,
+      2345,
+      1583,
+      3336,
+      389,
+      4678,
+      320,
+      3965,
+      3616,
+      1366,
+      1067,
+      3820,
+      4176,
+      1735,
+      2400,
+      3549,
+      4173,
+      246,
+      2629,
+      395,
+      2408,
+      866,
+      3632
+    ],
+    "block_b_windows": [
+      4694,
+      4000,
+      919,
+      3455,
+      301,
+      2520,
+      4771,
+      474,
+      433,
+      4734,
+      498,
+      3248,
+      3188,
+      4016,
+      888,
+      28,
+      3610,
+      853,
+      141,
+      727,
+      2444,
+      2180,
+      4708,
+      349,
+      1637,
+      4319,
+      897,
+      3502,
+      3003,
+      3337,
+      4109,
+      999,
+      3172,
+      2645,
+      579,
+      2382,
+      1863,
+      1739,
+      2292,
+      2912,
+      654,
+      1032,
+      4198,
+      4186,
+      2367,
+      4592,
+      1542,
+      3961,
+      1815,
+      4220,
+      2688,
+      3315,
+      1040,
+      1073,
+      974,
+      4535,
+      2099,
+      3025,
+      3259,
+      3589,
+      3284,
+      1026,
+      3258,
+      3320,
+      3551,
+      4378,
+      2968,
+      966,
+      1587,
+      4316,
+      2613,
+      182,
+      3242,
+      672,
+      2873,
+      536,
+      1293,
+      2555,
+      2582,
+      4665,
+      4111,
+      2519,
+      1056,
+      3558,
+      572,
+      2356,
+      220,
+      947,
+      3808,
+      4004,
+      3696,
+      4852,
+      4030,
+      551,
+      2443,
+      1751,
+      2327,
+      2840,
+      2080,
+      976,
+      1962,
+      4488,
+      325,
+      4273,
+      1753,
+      3525,
+      2737,
+      3149,
+      4097,
+      4357,
+      207,
+      2818,
+      1418,
+      2975,
+      3338,
+      1907,
+      4415,
+      4840,
+      1410,
+      4292,
+      3784,
+      347,
+      1973,
+      523,
+      2053,
+      1188,
+      1286,
+      3967
+    ],
+    "calibration_checksums": {
+      "cov": "49fdd5f7f297fb5f",
+      "fitness": "1eecd30392c46509",
+      "test": "e507cb947ac61aa3"
+    }
+  },
+  "timings": {
+    "search_s": 243.4151463508606,
+    "eval_median_s": 1.8465315000012197
+  },
+  "whole_model_target": 0.2,
+  "target_block_budget": 1001481830,
+  "whole_model_realized": 0.20224085705642592,
+  "target_block_realized": 0.23826425101290516,
+  "allocation_repairs": 0,
+  "uniform_rho": null,
+  "uniform_initial": null,
+  "generations_run": 2,
+  "n_unique_evals": 44,
+  "mutation_counts": {
+    "level": 59,
+    "operator": 16,
+    "cross_type": 9
+  },
+  "cross_type_stats": {
+    "version": "one_rung",
+    "adjust": null,
+    "attempts": 9,
+    "returned": 9,
+    "accepted": 2,
+    "rejected": {},
+    "rejected_by_direction": {},
+    "by_direction": {
+      "attention": 6,
+      "mlp": 3
+    },
+    "attempts_by_direction": {
+      "attention": 6,
+      "mlp": 3
+    },
+    "accepted_by_direction": {
+      "attention": 1,
+      "mlp": 1
+    },
+    "adjusted": 0,
+    "residual_abs_max": 3735552,
+    "residual_sum": 13638912,
+    "rung_steps_sum": 24,
+    "genes_sum": 24,
+    "residual_abs_mean": 1515434.6666666667,
+    "rung_steps_mean": 2.6666666666666665,
+    "genes_mean": 2.6666666666666665
+  },
+  "per_type": {
+    "target_block_macs": 998022912,
+    "attention": {
+      "macs": 97910784,
+      "dense_macs": 154140672,
+      "share": 0.09810474571549715,
+      "share_dense": 0.11764705882352941,
+      "reduction": 0.3647959183673469
+    },
+    "mlp": {
+      "macs": 900112128,
+      "dense_macs": 1156055040,
+      "share": 0.9018952542845028,
+      "share_dense": 0.8823529411764706,
+      "reduction": 0.22139336203231297
+    }
+  },
+  "attention_share_shift": -0.00040883421087729854,
+  "per_type_changed": true,
+  "best": {
+    "fitness": 0.6183921943884343,
+    "whole_model_realized": 0.20224085705642592,
+    "target_block_realized": 0.23826425101290516,
+    "whole_model_cost": 1231396608,
+    "operator_mix": {
+      "dense": 8,
+      "prune": 29,
+      "svd": 19
+    },
+    "per_type": {
+      "target_block_macs": 998022912,
+      "attention": {
+        "macs": 97910784,
+        "dense_macs": 154140672,
+        "share": 0.09810474571549715,
+        "share_dense": 0.11764705882352941,
+        "reduction": 0.3647959183673469
+      },
+      "mlp": {
+        "macs": 900112128,
+        "dense_macs": 1156055040,
+        "share": 0.9018952542845028,
+        "share_dense": 0.8823529411764706,
+        "reduction": 0.22139336203231297
+      }
+    },
+    "per_block": [
+      {
+        "block": "L00.attention",
+        "block_type": "attention",
+        "operator": "prune",
+        "rung": 3,
+        "actual_macs": 4325376,
+        "params": {
+          "heads_removed": 3,
+          "heads_kept": 9,
+          "query_to_kv": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        "block_error": 0.07781456995287984,
+        "block_reduction": 0.2142857142857143
+      },
+      {
+        "block": "L00.mlp",
+        "block_type": "mlp",
+        "operator": "dense",
+        "rung": 0,
+        "actual_macs": 41287680,
+        "params": {},
+        "block_error": null,
+        "block_reduction": 0.0
+      },
+      {
+        "block": "L01.attention",
+        "block_type": "attention",
+        "operator": "prune",
+        "rung": 1,
+        "actual_macs": 5111808,
+        "params": {
+          "heads_removed": 1,
+          "heads_kept": 11,
+          "query_to_kv": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        "block_error": 0.0362114018399432,
+        "block_reduction": 0.0714285714285714
+      },
+      {
+        "block": "L01.mlp",
+        "block_type": "mlp",
+        "operator": "svd",
+        "rung": 3,
+        "actual_macs": 28905984,
+        "params": {
+          "rank": 918
+        },
+        "block_error": 0.05106761069114326,
+        "block_reduction": 0.29988839285714286
+      },
+      {
+        "block": "L02.attention",
+        "block_type": "attention",
+        "operator": "prune",
+        "rung": 1,
+        "actual_macs": 5111808,
+        "params": {
+          "heads_removed": 1,
+          "heads_kept": 11,
+          "query_to_kv": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        "block_error": 0.1184537781111801,
+        "block_reduction": 0.0714285714285714
+      },
+      {
+        "block": "L02.mlp",
+        "block_type": "mlp",
+        "operator": "svd",
+        "rung": 3,
+        "actual_macs": 28905984,
+        "params": {
+          "rank": 918
+        },
+        "block_error": 0.026529086503323675,
+        "block_reduction": 0.29988839285714286
+      },
+      {
+        "block": "L03.attention",
+        "block_type": "attention",
+        "operator": "svd",
+        "rung": 6,
+        "actual_macs": 3145728,
+        "params": {
+          "rank": 384
+        },
+        "block_error": 0.28367621978507734,
+        "block_reduction": 0.4285714285714286
+      },
+      {
+        "block": "L03.mlp",
+        "block_type": "mlp",
+        "operator": "dense",
+        "rung": 0,
+        "actual_macs": 41287680,
+        "params": {},
+        "block_error": null,
+        "block_reduction": 0.0
+      },
+      {
+        "block": "L04.attention",
+        "block_type": "attention",
+        "operator": "svd",
+        "rung": 4,
+        "actual_macs": 3932160,
+        "params": {
+          "rank": 512
+        },
+        "block_error": 0.2375273305505327,
+        "block_reduction": 0.2857142857142857
+      },
+      {
+        "block": "L04.mlp",
+        "block_type": "mlp",
+        "operator": "svd",
+        "rung": 4,
+        "actual_macs": 24781056,
+        "params": {
+          "rank": 787
+        },
+        "block_error": 0.5217034662530877,
+        "block_reduction": 0.3997953869047619
+      },
+      {
+        "block": "L05.attention",
+        "block_type": "attention",
+        "operator": "svd",
+        "rung": 8,
+        "actual_macs": 2359296,
+        "params": {
+          "rank": 256
+        },
+        "block_error": 0.35050109145139124,
+        "block_reduction": 0.5714285714285714
+      },
+      {
+        "block": "L05.mlp",
+        "block_type": "mlp",
+        "operator": "dense",
+        "rung": 0,
+        "actual_macs": 41287680,
+        "params": {},
+        "block_error": null,
+        "block_reduction": 0.0
+      },
+      {
+        "block": "L06.attention",
+        "block_type": "attention",
+        "operator": "prune",
+        "rung": 6,
+        "actual_macs": 3145728,
+        "params": {
+          "heads_removed": 6,
+          "heads_kept": 6,
+          "query_to_kv": [
+            0,
+            0,
+            0,
+            1,
+            1,
+            1
+          ]
+        },
+        "block_error": 0.31618916139111114,
+        "block_reduction": 0.4285714285714286
+      },
+      {
+        "block": "L06.mlp",
+        "block_type": "mlp",
+        "operator": "svd",
+        "rung": 5,
+        "actual_macs": 20656128,
+        "params": {
+          "rank": 656
+        },
+        "block_error": 0.6115016844761422,
+        "block_reduction": 0.49970238095238095
+      },
+      {
+        "block": "L07.attention",
+        "block_type": "attention",
+        "operator": "prune",
+        "rung": 3,
+        "actual_macs": 4325376,
+        "params": {
+          "heads_removed": 3,
+          "heads_kept": 9,
+          "query_to_kv": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1
+          ]
+        },
+        "block_error": 0.15235308888366722,
+        "block_reduction": 0.2142857142857143
+      },
+      {
+        "block": "L07.mlp",
+        "block_type": "mlp",
+        "operator": "prune",
+        "rung": 1,
+        "actual_macs": 37158912,
+        "params": {
+          "channels_removed": 896,
+          "channels_kept": 8064
+        },
+        "block_error": 0.1690617074718676,
+        "block_reduction": 0.09999999999999998
+      },
+      {
+        "block": "L08.attention",
+        "block_type": "attention",
+        "operator": "prune",
+        "rung": 8,
+        "actual_macs": 2359296,
+        "params": {
+          "heads_removed": 8,
+          "heads_kept": 4,
+          "query_to_kv": [
+            0,
+            0,
+            1,
+            1
+          ]
+        },
+        "block_error": 0.4948405535057893,
+        "block_reduction": 0.5714285714285714
+      },
+      {
+        "block": "L08.mlp",
+        "block_type": "mlp",
+        "operator": "prune",
+        "rung": 1,
+        "actual_macs": 37158912,
+        "params": {
+          "channels_removed": 896,
+          "channels_kept": 8064
+        },
+        "block_error": 0.16445507852854857,
+        "block_reduction": 0.09999999999999998
+      },
+      {
+        "block": "L09.attention",
+        "block_type": "attention",
+        "operator": "svd",
+        "rung": 4,
+        "actual_macs": 3932160,
+        "params": {
+          "rank": 512
+        },
+        "block_error": 0.23604864031629708,
+        "block_reduction": 0.2857142857142857
+      },
+      {
+        "block": "L09.mlp",
+        "block_type": "mlp",
+        "operator": "prune",
+        "rung": 5,
+        "actual_macs": 20643840,
+        "params": {
+          "channels_removed": 4480,
+          "channels_kept": 4480
+        },
+        "block_error": 0.46596305642086966,
+        "block_reduction": 0.5
+      },
+      {
+        "block": "L10.attention",
+        "block_type": "attention",
+        "operator": "prune",
+        "rung": 6,
+        "actual_macs": 3145728,
+        "params": {
+          "heads_removed": 6,
+          "heads_kept": 6,
+          "query_to_kv": [
+            0,
+            0,
+            0,
+            1,
+            1,
+            1
+          ]
+        },
+        "block_error": 0.37086425980624854,
+        "block_reduction": 0.4285714285714286
+      },
+      {
+        "block": "L10.mlp",
+        "block_type": "mlp",
+        "operator": "dense",
+        "rung": 0,
+        "actual_macs": 41287680,
+        "params": {},
+        "block_error": null,
+        "block_reduction": 0.0
+      },
+      {
+        "block": "L11.attention",
+        "block_type": "attention",
+        "operator": "prune",
+        "rung": 6,
+        "actual_macs": 3145728,
+        "params": {
+          "heads_removed": 6,
+          "heads_kept": 6,
+          "query_to_kv": [
+            0,
+            0,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        "block_error": 0.26578816063882543,
+        "block_reduction": 0.4285714285714286
+      },
+      {
+        "block": "L11.mlp",
+        "block_type": "mlp",
+        "operator": "prune",
+        "rung": 3,
+        "actual_macs": 28901376,
+        "params": {
+          "channels_removed": 2688,
+          "channels_kept": 6272
+        },
+        "block_error": 0.296384059416026,
+        "block_reduction": 0.30000000000000004
+      },
+      {
+        "block": "L12.attention",
+        "block_type": "attention",
+        "operator": "prune",
+        "rung": 1,
+        "actual_macs": 5111808,
+        "params": {
+          "heads_removed": 1,
+          "heads_kept": 11,
+          "query_to_kv": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        "block_error": 0.1176429361360969,
+        "block_reduction": 0.0714285714285714
+      },
+      {
+        "block": "L12.mlp",
+        "block_type": "mlp",
+        "operator": "prune",
+        "rung": 2,
+        "actual_macs": 33030144,
+        "params": {
+          "channels_removed": 1792,
+          "channels_kept": 7168
+        },
+        "block_error": 0.24157766995128035,
+        "block_reduction": 0.19999999999999996
+      },
+      {
+        "block": "L13.attention",
+        "block_type": "attention",
+        "operator": "svd",
+        "rung": 4,
+        "actual_macs": 3932160,
+        "params": {
+          "rank": 512
+        },
+        "block_error": 0.18314834431904917,
+        "block_reduction": 0.2857142857142857
+      },
+      {
+        "block": "L13.mlp",
+        "block_type": "mlp",
+        "operator": "svd",
+        "rung": 5,
+        "actual_macs": 20656128,
+        "params": {
+          "rank": 656
+        },
+        "block_error": 0.5680554843453813,
+        "block_reduction": 0.49970238095238095
+      },
+      {
+        "block": "L14.attention",
+        "block_type": "attention",
+        "operator": "prune",
+        "rung": 9,
+        "actual_macs": 1966080,
+        "params": {
+          "heads_removed": 9,
+          "heads_kept": 3,
+          "query_to_kv": [
+            0,
+            1,
+            1
+          ]
+        },
+        "block_error": 0.5047303052456557,
+        "block_reduction": 0.6428571428571428
+      },
+      {
+        "block": "L14.mlp",
+        "block_type": "mlp",
+        "operator": "prune",
+        "rung": 3,
+        "actual_macs": 28901376,
+        "params": {
+          "channels_removed": 2688,
+          "channels_kept": 6272
+        },
+        "block_error": 0.3249874637906231,
+        "block_reduction": 0.30000000000000004
+      },
+      {
+        "block": "L15.attention",
+        "block_type": "attention",
+        "operator": "prune",
+        "rung": 2,
+        "actual_macs": 4718592,
+        "params": {
+          "heads_removed": 2,
+          "heads_kept": 10,
+          "query_to_kv": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        "block_error": 0.15814946238489969,
+        "block_reduction": 0.1428571428571429
+      },
+      {
+        "block": "L15.mlp",
+        "block_type": "mlp",
+        "operator": "dense",
+        "rung": 0,
+        "actual_macs": 41287680,
+        "params": {},
+        "block_error": null,
+        "block_reduction": 0.0
+      },
+      {
+        "block": "L16.attention",
+        "block_type": "attention",
+        "operator": "prune",
+        "rung": 9,
+        "actual_macs": 1966080,
+        "params": {
+          "heads_removed": 9,
+          "heads_kept": 3,
+          "query_to_kv": [
+            0,
+            1,
+            1
+          ]
+        },
+        "block_error": 0.5345182078856935,
+        "block_reduction": 0.6428571428571428
+      },
+      {
+        "block": "L16.mlp",
+        "block_type": "mlp",
+        "operator": "prune",
+        "rung": 7,
+        "actual_macs": 12386304,
+        "params": {
+          "channels_removed": 6272,
+          "channels_kept": 2688
+        },
+        "block_error": 0.590262001073853,
+        "block_reduction": 0.7
+      },
+      {
+        "block": "L17.attention",
+        "block_type": "attention",
+        "operator": "svd",
+        "rung": 7,
+        "actual_macs": 2752512,
+        "params": {
+          "rank": 320
+        },
+        "block_error": 0.3034226390980495,
+        "block_reduction": 0.5
+      },
+      {
+        "block": "L17.mlp",
+        "block_type": "mlp",
+        "operator": "prune",
+        "rung": 4,
+        "actual_macs": 24772608,
+        "params": {
+          "channels_removed": 3584,
+          "channels_kept": 5376
+        },
+        "block_error": 0.37381587604505184,
+        "block_reduction": 0.4
+      },
+      {
+        "block": "L18.attention",
+        "block_type": "attention",
+        "operator": "prune",
+        "rung": 9,
+        "actual_macs": 1966080,
+        "params": {
+          "heads_removed": 9,
+          "heads_kept": 3,
+          "query_to_kv": [
+            0,
+            1,
+            1
+          ]
+        },
+        "block_error": 0.4444541805661128,
+        "block_reduction": 0.6428571428571428
+      },
+      {
+        "block": "L18.mlp",
+        "block_type": "mlp",
+        "operator": "svd",
+        "rung": 1,
+        "actual_macs": 37155840,
+        "params": {
+          "rank": 1180
+        },
+        "block_error": 0.2711382219529811,
+        "block_reduction": 0.10007440476190477
+      },
+      {
+        "block": "L19.attention",
+        "block_type": "attention",
+        "operator": "svd",
+        "rung": 6,
+        "actual_macs": 3145728,
+        "params": {
+          "rank": 384
+        },
+        "block_error": 0.23533764740433097,
+        "block_reduction": 0.4285714285714286
+      },
+      {
+        "block": "L19.mlp",
+        "block_type": "mlp",
+        "operator": "prune",
+        "rung": 3,
+        "actual_macs": 28901376,
+        "params": {
+          "channels_removed": 2688,
+          "channels_kept": 6272
+        },
+        "block_error": 0.2902120210029428,
+        "block_reduction": 0.30000000000000004
+      },
+      {
+        "block": "L20.attention",
+        "block_type": "attention",
+        "operator": "prune",
+        "rung": 3,
+        "actual_macs": 4325376,
+        "params": {
+          "heads_removed": 3,
+          "heads_kept": 9,
+          "query_to_kv": [
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        "block_error": 0.18979077186573354,
+        "block_reduction": 0.2142857142857143
+      },
+      {
+        "block": "L20.mlp",
+        "block_type": "mlp",
+        "operator": "dense",
+        "rung": 0,
+        "actual_macs": 41287680,
+        "params": {},
+        "block_error": null,
+        "block_reduction": 0.0
+      },
+      {
+        "block": "L21.attention",
+        "block_type": "attention",
+        "operator": "prune",
+        "rung": 3,
+        "actual_macs": 4325376,
+        "params": {
+          "heads_removed": 3,
+          "heads_kept": 9,
+          "query_to_kv": [
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        "block_error": 0.14745602429855653,
+        "block_reduction": 0.2142857142857143
+      },
+      {
+        "block": "L21.mlp",
+        "block_type": "mlp",
+        "operator": "prune",
+        "rung": 1,
+        "actual_macs": 37158912,
+        "params": {
+          "channels_removed": 896,
+          "channels_kept": 8064
+        },
+        "block_error": 0.15662877404334696,
+        "block_reduction": 0.09999999999999998
+      },
+      {
+        "block": "L22.attention",
+        "block_type": "attention",
+        "operator": "svd",
+        "rung": 4,
+        "actual_macs": 3932160,
+        "params": {
+          "rank": 512
+        },
+        "block_error": 0.2045222546661062,
+        "block_reduction": 0.2857142857142857
+      },
+      {
+        "block": "L22.mlp",
+        "block_type": "mlp",
+        "operator": "svd",
+        "rung": 2,
+        "actual_macs": 33030912,
+        "params": {
+          "rank": 1049
+        },
+        "block_error": 0.31596984937595995,
+        "block_reduction": 0.1999813988095238
+      },
+      {
+        "block": "L23.attention",
+        "block_type": "attention",
+        "operator": "prune",
+        "rung": 6,
+        "actual_macs": 3145728,
+        "params": {
+          "heads_removed": 6,
+          "heads_kept": 6,
+          "query_to_kv": [
+            0,
+            0,
+            0,
+            1,
+            1,
+            1
+          ]
+        },
+        "block_error": 0.28263994182574304,
+        "block_reduction": 0.4285714285714286
+      },
+      {
+        "block": "L23.mlp",
+        "block_type": "mlp",
+        "operator": "dense",
+        "rung": 0,
+        "actual_macs": 41287680,
+        "params": {},
+        "block_error": null,
+        "block_reduction": 0.0
+      },
+      {
+        "block": "L24.attention",
+        "block_type": "attention",
+        "operator": "svd",
+        "rung": 2,
+        "actual_macs": 4718592,
+        "params": {
+          "rank": 640
+        },
+        "block_error": 0.1311823674206194,
+        "block_reduction": 0.1428571428571429
+      },
+      {
+        "block": "L24.mlp",
+        "block_type": "mlp",
+        "operator": "svd",
+        "rung": 2,
+        "actual_macs": 33030912,
+        "params": {
+          "rank": 1049
+        },
+        "block_error": 0.31867910400886684,
+        "block_reduction": 0.1999813988095238
+      },
+      {
+        "block": "L25.attention",
+        "block_type": "attention",
+        "operator": "svd",
+        "rung": 10,
+        "actual_macs": 1572864,
+        "params": {
+          "rank": 128
+        },
+        "block_error": 0.27024279619595504,
+        "block_reduction": 0.7142857142857143
+      },
+      {
+        "block": "L25.mlp",
+        "block_type": "mlp",
+        "operator": "prune",
+        "rung": 2,
+        "actual_macs": 33030144,
+        "params": {
+          "channels_removed": 1792,
+          "channels_kept": 7168
+        },
+        "block_error": 0.24386745562285078,
+        "block_reduction": 0.19999999999999996
+      },
+      {
+        "block": "L26.attention",
+        "block_type": "attention",
+        "operator": "prune",
+        "rung": 6,
+        "actual_macs": 3145728,
+        "params": {
+          "heads_removed": 6,
+          "heads_kept": 6,
+          "query_to_kv": [
+            0,
+            0,
+            0,
+            1,
+            1,
+            1
+          ]
+        },
+        "block_error": 0.20336196549567415,
+        "block_reduction": 0.4285714285714286
+      },
+      {
+        "block": "L26.mlp",
+        "block_type": "mlp",
+        "operator": "dense",
+        "rung": 0,
+        "actual_macs": 41287680,
+        "params": {},
+        "block_error": null,
+        "block_reduction": 0.0
+      },
+      {
+        "block": "L27.attention",
+        "block_type": "attention",
+        "operator": "svd",
+        "rung": 6,
+        "actual_macs": 3145728,
+        "params": {
+          "rank": 384
+        },
+        "block_error": 0.12401567483456313,
+        "block_reduction": 0.4285714285714286
+      },
+      {
+        "block": "L27.mlp",
+        "block_type": "mlp",
+        "operator": "prune",
+        "rung": 5,
+        "actual_macs": 20643840,
+        "params": {
+          "channels_removed": 4480,
+          "channels_kept": 4480
+        },
+        "block_error": 0.1479021006218245,
+        "block_reduction": 0.5
+      }
+    ]
+  },
+  "history": [
+    0.7093293711077422,
+    0.6465972294099629,
+    0.6183921943884343
+  ],
+  "generation_records": [
+    {
+      "generation": 1,
+      "fitness": 0.6465972294099629,
+      "accepted": true,
+      "stale": 0,
+      "cost": 1227668736,
+      "remaining_macs": 1227668736,
+      "budget_headroom": 7186790,
+      "band_lo": 1227137678,
+      "band_hi": 1234855526,
+      "band_position": 0.06880907734902268,
+      "per_type": {
+        "target_block_macs": 994295040,
+        "attention": {
+          "macs": 98304000,
+          "dense_macs": 154140672,
+          "share": 0.09886803820322788,
+          "share_dense": 0.11764705882352941,
+          "reduction": 0.3622448979591837
+        },
+        "mlp": {
+          "macs": 895991040,
+          "dense_macs": 1156055040,
+          "share": 0.9011319617967721,
+          "share_dense": 0.8823529411764706,
+          "reduction": 0.2249581473214286
+        }
+      },
+      "cross_type": {
+        "direction": "attention",
+        "k": 1,
+        "residual": 420864,
+        "adjusted": 0,
+        "repaired": true,
+        "repair_moves": 1,
+        "rung_steps": 3,
+        "genes_changed": 3,
+        "feasible": true,
+        "reason": null
+      },
+      "cross_type_attempted": true,
+      "cross_type_batch": {
+        "attempted": 4,
+        "returned": 4,
+        "by_direction": {
+          "attention": 4
+        },
+        "rejected": {},
+        "rejected_by_direction": {}
+      },
+      "mutation_counts": {
+        "level": 28,
+        "operator": 7,
+        "cross_type": 4
+      },
+      "stages": [
+        {
+          "stage": 1,
+          "n_candidates": 16,
+          "best": 0.6703280434012413,
+          "kept": [
+            4,
+            1,
+            12,
+            14
+          ]
+        },
+        {
+          "stage": 2,
+          "n_candidates": 4,
+          "best": 0.6205799826420844,
+          "kept": [
+            4
+          ]
+        },
+        {
+          "stage": 3,
+          "n_candidates": 1,
+          "best": 0.6465972294099629,
+          "kept": [
+            4
+          ]
+        }
+      ],
+      "finalist": 4,
+      "finalist_fitness": 0.6465972294099629,
+      "parent_fitness": 0.7093293711077422,
+      "improved": true,
+      "finalist_fitness_screen": 0.6703280434012413,
+      "parent_fitness_screen": 0.6965051759034395,
+      "screen_would_accept": true
+    },
+    {
+      "generation": 2,
+      "fitness": 0.6183921943884343,
+      "accepted": true,
+      "stale": 0,
+      "cost": 1231396608,
+      "remaining_macs": 1231396608,
+      "budget_headroom": 3458918,
+      "band_lo": 1227137678,
+      "band_hi": 1234855526,
+      "band_position": 0.551828696289432,
+      "per_type": {
+        "target_block_macs": 998022912,
+        "attention": {
+          "macs": 97910784,
+          "dense_macs": 154140672,
+          "share": 0.09810474571549715,
+          "share_dense": 0.11764705882352941,
+          "reduction": 0.3647959183673469
+        },
+        "mlp": {
+          "macs": 900112128,
+          "dense_macs": 1156055040,
+          "share": 0.9018952542845028,
+          "share_dense": 0.8823529411764706,
+          "reduction": 0.22139336203231297
+        }
+      },
+      "cross_type": {
+        "direction": "mlp",
+        "k": 1,
+        "residual": 3731712,
+        "adjusted": 0,
+        "repaired": false,
+        "repair_moves": 0,
+        "rung_steps": 2,
+        "genes_changed": 2,
+        "feasible": true,
+        "reason": null
+      },
+      "cross_type_attempted": true,
+      "cross_type_batch": {
+        "attempted": 5,
+        "returned": 5,
+        "by_direction": {
+          "attention": 2,
+          "mlp": 3
+        },
+        "rejected": {},
+        "rejected_by_direction": {}
+      },
+      "mutation_counts": {
+        "level": 59,
+        "operator": 16,
+        "cross_type": 9
+      },
+      "stages": [
+        {
+          "stage": 1,
+          "n_candidates": 16,
+          "best": 0.6399496085941792,
+          "kept": [
+            6,
+            7,
+            2,
+            4
+          ]
+        },
+        {
+          "stage": 2,
+          "n_candidates": 4,
+          "best": 0.592274721711874,
+          "kept": [
+            6
+          ]
+        },
+        {
+          "stage": 3,
+          "n_candidates": 1,
+          "best": 0.6183921943884343,
+          "kept": [
+            6
+          ]
+        }
+      ],
+      "finalist": 6,
+      "finalist_fitness": 0.6183921943884343,
+      "parent_fitness": 0.6465972294099629,
+      "improved": true,
+      "finalist_fitness_screen": 0.6399496085941792,
+      "parent_fitness_screen": 0.6703280434012413,
+      "screen_would_accept": true
+    }
+  ],
+  "eval_seconds": [
+    25.059143899998162,
+    1.506574000002729,
+    1.6341457999988052,
+    1.7781519000018307,
+    1.6730739999984507,
+    2.227346800002124,
+    2.140412600001582,
+    1.8936694000003627,
+    1.8812297999975272,
+    1.8523448000014469,
+    1.824373800001922,
+    1.8174446000011812,
+    1.9300767999993695,
+    1.96298719999686,
+    1.8258868000011717,
+    2.020355799999379,
+    1.971565499999997,
+    1.8757317000017792,
+    14.246346100000665,
+    13.002167499998905,
+    12.129646100001992,
+    12.353480399997352,
+    24.684159099997487,
+    1.8753610999992816,
+    1.5311156999996456,
+    1.630801999999676,
+    1.5563069999989239,
+    1.5622306000004755,
+    1.7428798000000825,
+    1.8407182000009925,
+    1.595477499999106,
+    1.6601128000002063,
+    1.658531299999595,
+    1.6254607000009855,
+    1.6292620999993233,
+    1.524935400000686,
+    1.6568788000004133,
+    1.5511361999997462,
+    1.529140800001187,
+    13.008889600001567,
+    12.480871699997806,
+    12.323082599999907,
+    12.251311600000918,
+    24.6180826000018
+  ],
+  "seeds": [
+    0
+  ],
+  "peak_memory": {
+    "peak_working_set_gb": 12.842060089111328,
+    "peak_vram_alloc_gb": 5.561118125915527,
+    "peak_vram_reserved_gb": 6.173828125
+  }
+}
