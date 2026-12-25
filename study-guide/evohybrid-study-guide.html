@@ -205,7 +205,8 @@ button.gene { cursor:pointer; }
 .gene.op-svd { background:var(--accent-soft); border-color:var(--accent); }
 .gene.is-changed,button.gene:hover { outline:2px solid var(--ink); outline-offset:0; }
 .gene.is-next { outline:3px dashed var(--ink); }
-.gene.is-current { background:var(--ink); color:var(--card); }
+.gene.is-repair { position:relative; outline:3px double var(--bad); }
+.gene.is-repair::after { content:'R'; position:absolute; right:-3px; top:-5px; font:700 10px/13px var(--f-mono); width:13px; text-align:center; border-radius:50%; color:var(--card); background:var(--bad); }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 12px; font: 600 12px var(--f-ui); color: var(--ink-3); margin: 6px 0 0; }
 .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; border: 1.5px solid var(--line); }
 /* bars for generic bar chart */
@@ -2921,7 +2922,7 @@ dialog::backdrop { background: rgb(18 14 9 / .55); }
             <div class="legend">
               <span><i style="background:var(--warm-soft);border-color:var(--warm)"></i>OBS</span>
               <span><i style="background:var(--accent-soft);border-color:var(--accent)"></i>SVD</span>
-              <span>Each layer: attention ↓ MLP · numbers = rungs · solid outline = changed</span>
+              <span>Attention ↓ MLP · numbers = rungs · dashed = pending · solid = changed · R = budget repair</span>
             </div>
             <div class="genes" data-genes role="group" aria-label="Child chromosome, 48 genes"></div>
             <div class="widget__row">
@@ -4863,7 +4864,7 @@ dialog::backdrop { background: rgb(18 14 9 / .55); }
     const trace = el('div','trace');
     trace.setAttribute('aria-live','polite');
     host.nextElementSibling.after(trace);
-    let before, proposal;
+    let before, proposal, repairs = [];
     function describe(g) { return g.rung ? g.op.toUpperCase()+' · r'+g.rung : 'dense'; }
     let timer;
     const moves = $$('[data-act]',elw);
@@ -4874,13 +4875,18 @@ dialog::backdrop { background: rgb(18 14 9 / .55); }
     function paint() {
       clearTimeout(timer);
       const steps = [];
-      let frame = before;
+      const frame = before && before.slice();
+      function record(target,phase) {
+        target.forEach((g,i) => {
+          if (describe(frame[i]) !== describe(g)) steps.push({i,g,phase});
+          frame[i] = g;
+        });
+      }
       if (before) {
-        for (const target of proposal ? [proposal,child] : [child]) {
-          target.forEach((g,i) => {
-            if (describe(frame[i]) !== describe(g)) steps.push({i,g,phase:target===proposal?'Proposal':proposal?'Resolution':'Mutation'});
-          });
-          frame = target;
+        record(proposal || child, proposal ? 'Proposal' : 'Mutation');
+        if (proposal) {
+          repairs.forEach(edit => { steps.push(edit); frame[edit.i]=edit.g; });
+          record(child,'Rollback');
         }
       }
       const play = steps.length && !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -4892,15 +4898,20 @@ dialog::backdrop { background: rgb(18 14 9 / .55); }
       kvHost.style.display = 'none';
       readout.textContent = 'Preview only · budget checked after the last edit.';
       function step(n) {
-        const {i,g,phase} = steps[n];
-        const label = `${phase} ${n+1}/${steps.length} · Layer ${i>>1} ${i%2?'MLP':'Attention'}`;
+        const {i,g,phase,reason} = steps[n];
+        const label = `${phase}${reason ? " · "+reason : ""} ${n+1}/${steps.length} · Layer ${i>>1} ${i%2?'MLP':'Attention'}`;
         const old = describe(view[i]);
         renderGenes(host,view);
-        $$('.gene',host)[i].classList.add('is-next','is-current');
+        const cells = $$('.gene',host);
+        steps.slice(n,reason?n+1:steps.length).filter(e=>e.phase===phase).forEach(e=>cells[e.i].classList.add('is-next'));
+        if (reason) cells[i].classList.add('is-repair');
         trace.textContent = `${label} · Before: ${old}`;
         timer = setTimeout(() => {
           view[i] = g;
           renderGenes(host,view,{changed:{[i]:true}});
+          const updated = $$('.gene',host);
+          if (reason) updated[i].classList.add('is-repair');
+          if (!reason && steps[n+1]?.phase===phase) updated[steps[n+1].i].classList.add('is-next');
           trace.textContent = `${label} · ${old} → ${describe(g)}`;
           timer = setTimeout(() => n+1 < steps.length ? step(n+1) : finish(), 900);
         }, 1300);
@@ -4922,6 +4933,11 @@ dialog::backdrop { background: rgb(18 14 9 / .55); }
           trace.append(el('div','',`Layer ${i>>1} · ${i%2?'MLP':'Attention'} (#${i})  |  ${a} → ${mid && mid!==b ? mid+' → ':''}${b}  |  ${delta>0?'+':''}${commas(delta)} MACs`));
         });
         trace.prepend(el('b','', (proposal?'Before → proposal → final (repeated states omitted)':'Before → after')+' · net '+commas(totalOf(child)-totalOf(before))+' MACs'));
+        if (proposal) {
+          if (!repairs.length) trace.append(el('div','','Proposal in band · no repair needed.'));
+          repairs.forEach(({i,g,reason},n) => trace.append(el('div','',
+            `Repair ${n+1} · ${reason} · Layer ${i>>1} ${i%2?'MLP':'Attention'} → ${describe(g)}`)));
+        }
       } else trace.textContent='Choose a move to compare the affected genes.';
       var bd = bandFor(budget), tot = totalOf(child), tt = typeTotals(child);
       var inBand = tot <= bd.ceil && tot >= bd.floor;
@@ -4935,7 +4951,7 @@ dialog::backdrop { background: rgb(18 14 9 / .55); }
       ]);
       readout.textContent = log;
     }
-    function resetChanged() { changed = {}; before = child.map(g=>({...g})); proposal=null; }
+    function resetChanged() { changed = {}; before = child.map(g=>({...g})); proposal=null; repairs=[]; }
     function acceptOrReject(prevCost, prevGenes, label) {
       var bd = bandFor(budget), tot = totalOf(child);
       if (tot <= bd.ceil && tot >= bd.floor) { log = label + ' → accepted; child MACs ' + commas(tot) + ' (band OK).'; paint(); return true; }
@@ -5000,6 +5016,8 @@ dialog::backdrop { background: rgb(18 14 9 / .55); }
         }
         if (!bestMove) break;
         child[bestMove.k].rung = bestMove.r; changed[bestMove.k] = true;
+        repairs.push({i:bestMove.k, g:{...child[bestMove.k]}, phase:'Repair',
+          reason:tot > bd.ceil ? 'above ceiling' : 'below floor'});
       }
       var afterTypeTot = typeTotals(child);
       var changedType = raiseType === 0 ? (afterTypeTot.att !== beforeTypeTot.att) : (afterTypeTot.mlp !== beforeTypeTot.mlp);
@@ -5009,7 +5027,7 @@ dialog::backdrop { background: rgb(18 14 9 / .55); }
         paint(); return;
       }
       var pc = totalOf(prev);
-      acceptOrReject(pc, prev, 'Cross-type (' + (raiseType === 0 ? 'raised attention' : 'raised MLP') + '): block ' + up + ' up, block ' + down + ' down' + (Object.keys(changed).length > 2 ? ' + repair' : ''));
+      acceptOrReject(pc, prev, 'Cross-type (' + (raiseType === 0 ? 'raised attention' : 'raised MLP') + '): block ' + up + ' up, block ' + down + ' down' + (repairs.length ? ' + repair' : ''));
     });
     $('[data-act="op"]', elw).addEventListener('click', function () {
       var prev = child.map(function (g) { return { rung: g.rung, op: g.op }; });
