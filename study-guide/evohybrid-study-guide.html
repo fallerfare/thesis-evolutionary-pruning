@@ -1728,9 +1728,7 @@ dialog::backdrop { background: rgb(18 14 9 / .55); }
               </div>
             </div>
             <p class="widget__readout" data-readout role="status"></p>
-            <p class="widget__hint">Bars show the output error each candidate channel would cause on this 2×4 weight matrix. With
-              compensation on, the lowest OBS bar names the greedy choice. Push ρ to 0.9: channels become redundant, and compensation
-              matters more. Ask: what would a per-channel magnitude ranking pick, and is it the same bar?</p>
+            <p class="widget__hint">Each bar tests deleting one channel. Shorter means less output error. Move ρ from 0 to 0.9 with OBS on: correlated channels can cover more of the missing signal. Without compensation the surviving weights never change, so the bars stay fixed.</p>
             <p class="widget__note">Illustrative matrix and Toeplitz H with damping λ = 0.01 (mean diag = 1); computed live from Eq. 2.5 and the uncompensated error wᵀH<sub>jj</sub>w.</p>
           </figure>
 
@@ -4553,32 +4551,29 @@ dialog::backdrop { background: rgb(18 14 9 / .55); }
      OBS toy: 2×4 matrix, four channel candidates
      ================================================================= */
   function invertMatrix(M) {
-    var n = M.length, A = M.map(function (r) { return r.slice(); });
+    var n = M.length, A = M.map(function (r,i) { return r.concat(M.map((_,j) => Number(i===j))); });
     for (var i = 0; i < n; i++) {
       var piv = i;
       for (var r = i + 1; r < n; r++) if (Math.abs(A[r][i]) > Math.abs(A[piv][i])) piv = r;
       var tmp = A[i]; A[i] = A[piv]; A[piv] = tmp;
       var d = A[i][i]; if (Math.abs(d) < 1e-12) d = 1e-12;
-      for (var j = 0; j < n; j++) A[i][j] /= d;
+      for (var j = 0; j < 2*n; j++) A[i][j] /= d;
       for (var r2 = 0; r2 < n; r2++) {
         if (r2 === i) continue;
         var f = A[r2][i];
         if (!f) continue;
-        for (var j2 = 0; j2 < n; j2++) A[r2][j2] -= f * A[i][j2];
+        for (var j2 = 0; j2 < 2*n; j2++) A[r2][j2] -= f * A[i][j2];
       }
     }
-    return A;
+    return A.map(row => row.slice(n));
   }
   function initObsplay(elw, cfg) {
     var W = cfg.W || [[1, 1], [1, 1]], rho = cfg.rho || 0.6, comp = cfg.comp !== false;
     var barsHost = $('[data-bars]', elw), rIn = $('[data-rho]', elw), rOut = $('[data-rho-out]', elw), readout = $('[data-readout]', elw);
     function paint() {
       var n = W[0].length;
-      var H = [];
-      for (var i = 0; i < n; i++) { H.push([]); for (var j = 0; j < n; j++) H[i].push(i === j ? 1.01 : Math.pow(rho, Math.abs(i - j)) * 0.01 + 0); }
-      // Toeplitz correlation with damped diag: diag 1.01, offdiag rho^|i-j| * (1-0.01?) — illustrative
-      for (var i2 = 0; i2 < n; i2++) for (var j2 = 0; j2 < n; j2++) if (i2 !== j2) H[i2][j2] = Math.pow(rho, Math.abs(i2 - j2));
-      for (var d = 0; d < n; d++) H[d][d] = 1.01;
+      var H = Array.from({length:n}, (_,row) => Array.from({length:n},
+        (_,col) => row===col ? 1.01 : Math.pow(rho,Math.abs(row-col))));
       var Hi = invertMatrix(H);
       var costs = [], raw = [];
       for (var j = 0; j < n; j++) {
@@ -4587,13 +4582,13 @@ dialog::backdrop { background: rgb(18 14 9 / .55); }
         costs.push(norm2 / Math.max(Hi[j][j], 1e-9));
       }
       var vals = comp ? costs : raw;
-      var mx = Math.max.apply(null, vals);
-      var bestIdx = costs.indexOf(Math.min.apply(null, costs));
+      var mx = Math.max.apply(null, raw);
+      var bestIdx = vals.indexOf(Math.min.apply(null, vals));
       renderBars(barsHost, vals.map(function (v, i) {
         return { label: 'remove ch ' + i, frac: v / mx, text: v.toFixed(3), hot: i === bestIdx };
       }));
       readout.textContent = (comp ? 'OBS compensated error (Eq. 2.5 for one column)' : 'No-compensation error tr(ΔHΔᵀ)') +
-        ' · greedy pick: ch ' + bestIdx + ' (lowest OBS bar, ' + costs[bestIdx].toFixed(3) + ')';
+        ' · lowest error: ch ' + bestIdx + ' (' + vals[bestIdx].toFixed(3) + ')';
     }
     rIn.value = rho; rOut.textContent = fmt(rho, 2);
     rIn.addEventListener('input', function () { rho = +rIn.value; rOut.textContent = fmt(rho, 2); paint(); });
