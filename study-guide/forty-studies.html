@@ -1,0 +1,1467 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>40 studies in 40 lines — the EvoHybrid-SLM literature map</title>
+<meta name="description" content="The 40 studies included in the EvoHybrid-SLM systematic review: one line each, the role in the thesis, the one difference that matters, and a likely panel question.">
+<script>
+(function () {
+  try {
+    var t = localStorage.getItem('study-guide-theme');
+    if (!t) t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.dataset.theme = t;
+  } catch (e) { document.documentElement.dataset.theme = 'light'; }
+})();
+</script>
+<style>
+
+:root {
+  --bg: #f7f2e8; --bg-2: #eee6d5; --card: #fdfaf2; --card-2: #f1eadc;
+  --ink: #221e18; --ink-2: #565044; --ink-3: #8b8270;
+  --line: #e2d8c4; --line-2: #ccbea6;
+  --accent: #3f6b46; --accent-2: #7fa06a; --accent-soft: #e4ecd8;
+  --warm: #b95f38; --warm-soft: #f7e2d3; --bad: #b2414d; --bad-soft: #f5dde1;
+  --on-accent: #fffdf6; --code-bg: #efe7d6;
+  --shadow: 0 1px 2px rgb(60 45 20 / .06), 0 10px 28px -14px rgb(60 45 20 / .22);
+  --shadow-lg: 0 2px 6px rgb(60 45 20 / .06), 0 26px 50px -24px rgb(60 45 20 / .38);
+  --r: 18px; --r-sm: 11px;
+  --f-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --f-text: "Charter", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --f-ui: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --f-mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+  --col: 680px; --wide: 900px; --top-h: 56px; color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: #1b1814; --bg-2: #231f19; --card: #26221b; --card-2: #2e2921;
+  --ink: #f0e7d5; --ink-2: #c5bba8; --ink-3: #918875;
+  --line: #3a3329; --line-2: #4c4437;
+  --accent: #8fbe7e; --accent-2: #6f9e62; --accent-soft: #2b3525;
+  --warm: #e08a62; --warm-soft: #3c2c22; --bad: #e48a99; --bad-soft: #3b262a;
+  --on-accent: #1b1814; --code-bg: #221e18;
+  --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 10px 28px -14px rgb(0 0 0 / .65);
+  --shadow-lg: 0 2px 6px rgb(0 0 0 / .3), 0 26px 50px -24px rgb(0 0 0 / .75);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; font-family: var(--f-text); font-size: 18px; line-height: 1.62; color: var(--ink);
+  background:
+    radial-gradient(1100px 560px at 88% -8%, color-mix(in srgb, var(--accent-2) 16%, transparent), transparent 70%),
+    radial-gradient(820px 480px at -12% 22%, color-mix(in srgb, var(--warm) 9%, transparent), transparent 70%),
+    var(--bg);
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+}
+h1, h2, h3 { margin: 0; line-height: 1.14; letter-spacing: -.015em; }
+p { margin: 0 0 1.05em; }
+a { color: inherit; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+::selection { background: color-mix(in srgb, var(--accent) 26%, transparent); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.eyebrow { font: 700 12.5px/1.3 var(--f-ui); letter-spacing: .085em; text-transform: uppercase; color: var(--accent); margin: 0 0 10px; }
+.skip { position: absolute; left: 12px; top: -60px; z-index: 200; background: var(--card); color: var(--ink); padding: 10px 16px; border-radius: 999px; border: 1.5px solid var(--accent); font: 700 14px var(--f-ui); text-decoration: none; }
+.skip:focus { top: 10px; }
+.topbar { position: sticky; top: 0; z-index: 60; display: flex; align-items: center; gap: 16px; height: var(--top-h); padding: 0 clamp(14px, 3vw, 28px); background: var(--bg); border-bottom: 1px solid var(--line); }
+.brand { display: inline-flex; align-items: center; gap: 9px; text-decoration: none; font: 700 15.5px var(--f-ui); letter-spacing: -.01em; white-space: nowrap; }
+.brand svg { width: 22px; height: 22px; color: var(--accent); flex: none; }
+.where { font: 600 13px var(--f-ui); color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.topbar__nav { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.pill { font: 700 13.5px var(--f-ui); min-height: 34px; padding: 6px 13px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink-2); cursor: pointer; white-space: nowrap; transition: border-color .15s, color .15s, background .15s; }
+.pill:hover { border-color: var(--accent); color: var(--ink); }
+.iconbtn { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); cursor: pointer; flex: none; }
+.iconbtn:hover { border-color: var(--accent); }
+.iconbtn svg { width: 18px; height: 18px; }
+:root[data-theme="dark"] .ico-sun { display: none; }
+:root[data-theme="light"] .ico-moon { display: none; }
+.ring { width: 38px; height: 38px; flex: none; }
+.ring circle { fill: none; stroke-width: 3.4; }
+.ring__track { stroke: var(--line); }
+.ring__fill { stroke: var(--accent); stroke-linecap: round; stroke-dasharray: 94.25; stroke-dashoffset: 94.25; transform: rotate(-90deg); transform-origin: center; transition: stroke-dashoffset .35s ease; }
+.ring text { font: 700 9.5px var(--f-mono); fill: var(--ink-2); }
+.readbar { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; pointer-events: none; }
+.readbar i { display: block; height: 100%; width: 0%; background: var(--accent); transition: width .1s linear; }
+.cover { max-width: var(--wide); margin: 0 auto; padding: clamp(36px, 7vw, 72px) 24px 8px; }
+.cover h1 { font-family: var(--f-display); font-weight: 650; font-size: clamp(38px, 6.8vw, 64px); line-height: 1.02; letter-spacing: -.028em; max-width: 16ch; margin-bottom: 18px; text-wrap: balance; }
+.cover__lead { font-size: clamp(18px, 2.2vw, 21px); color: var(--ink-2); max-width: 58ch; margin-bottom: 22px; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 26px; padding: 0; list-style: none; }
+.facts li { display: flex; align-items: baseline; gap: 7px; font: 600 13.5px var(--f-ui); color: var(--ink-2); background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; }
+.facts b { font: 800 15px var(--f-mono); color: var(--ink); }
+.cover__cta { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 8px; }
+.path { margin-top: 44px; }
+.path__title { font: 700 12.5px var(--f-ui); letter-spacing: .085em; text-transform: uppercase; color: var(--ink-3); margin: 0 0 12px; }
+.path__part { margin: 22px 0 0; font: 800 12px var(--f-ui); letter-spacing: .085em; text-transform: uppercase; color: var(--accent); }
+.path__list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.path__item a { display: grid; grid-template-columns: 34px 1fr; gap: 2px 12px; align-items: baseline; padding: 12px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); text-decoration: none; transition: border-color .15s, transform .15s, box-shadow .15s; }
+.path__item a:hover { border-color: var(--accent); transform: translateY(-1px); box-shadow: var(--shadow); }
+.path__n { grid-row: span 2; align-self: start; font: 700 13px var(--f-mono); color: var(--accent); padding-top: 3px; }
+.path__t { font: 700 16px var(--f-ui); letter-spacing: -.01em; }
+.path__p { font-size: 15px; color: var(--ink-3); line-height: 1.45; }
+.path__ok { margin-left: 6px; color: var(--accent); opacity: 0; font-weight: 700; }
+.path__item.is-done .path__ok { opacity: 1; }
+.growth { max-width: var(--wide); margin: 0 auto; padding: 44px 24px 8px; }
+.growth h2 { font-family: var(--f-display); font-weight: 650; font-size: clamp(28px, 4vw, 38px); letter-spacing: -.02em; margin: 0 0 10px; }
+.growth > p { color: var(--ink-2); max-width: 62ch; font-size: 17.5px; }
+.layout { max-width: 1080px; margin: 0 auto; display: grid; grid-template-columns: 218px minmax(0, 720px); gap: 56px; justify-content: center; padding: 24px 24px 72px; }
+.rail { position: sticky; top: calc(var(--top-h) + 22px); align-self: start; max-height: calc(100vh - var(--top-h) - 44px); overflow: auto; padding-right: 4px; }
+.rail .toc-part { margin: 14px 0 4px; }
+.rail .toc-part:first-child { margin-top: 0; }
+.toc-part { font: 800 11px var(--f-ui); letter-spacing: .085em; text-transform: uppercase; color: var(--ink-3); }
+.toc-link { display: flex; align-items: baseline; gap: 8px; padding: 7px 9px; border-radius: 10px; text-decoration: none; font: 600 14.5px/1.35 var(--f-ui); color: var(--ink-2); transition: background .15s, color .15s; }
+.toc-link:hover { background: var(--card); color: var(--ink); }
+.toc-link.is-current { background: var(--card); color: var(--ink); box-shadow: var(--shadow); }
+.toc-num { font: 600 11px var(--f-mono); color: var(--ink-3); flex: none; min-width: 1.7em; }
+.toc-t { min-width: 0; }
+.toc-ok { margin-left: auto; color: var(--accent); opacity: .22; font-weight: 800; flex: none; }
+.toc-link.is-done .toc-ok { opacity: 1; }
+.column { min-width: 0; }
+.chapter { padding-top: 12px; scroll-margin-top: calc(var(--top-h) + 18px); }
+.chapter + .chapter { margin-top: 64px; padding-top: 56px; border-top: 1px solid var(--line); }
+.chapter h1 { font-family: var(--f-display); font-weight: 650; font-size: clamp(30px, 4.4vw, 40px); letter-spacing: -.022em; margin-bottom: 12px; text-wrap: balance; }
+.chapter__lead { font-size: 19px; color: var(--ink-2); max-width: 60ch; margin-bottom: 22px; }
+.inch { background: var(--accent-soft); border-radius: 14px; padding: 14px 18px 12px; font-family: var(--f-ui); font-size: 14.5px; color: var(--ink-2); margin: 0 0 30px; }
+.inch strong { display: block; font: 800 11px var(--f-ui); letter-spacing: .085em; text-transform: uppercase; color: var(--accent); margin-bottom: 5px; }
+.inch ul { margin: 0; padding-left: 1.15em; display: grid; gap: 3px; }
+.prose { max-width: var(--col); }
+.prose h2 { font-family: var(--f-display); font-weight: 650; font-size: clamp(23px, 3.2vw, 28px); letter-spacing: -.018em; margin: 1.7em 0 .5em; scroll-margin-top: calc(var(--top-h) + 20px); }
+.prose h2:first-child { margin-top: 0; }
+.prose ul, .prose ol { padding-left: 1.25em; margin: 0 0 1.05em; }
+.prose li { margin-bottom: .35em; }
+.prose strong { font-weight: 700; }
+.prose code { font-family: var(--f-mono); font-size: .84em; background: var(--code-bg); color: var(--ink); padding: 1px 5px; border-radius: 6px; overflow-wrap: anywhere; }
+.eq { display: block; text-align: center; margin: 1.25em auto; padding: 0 8px; font-family: var(--f-display); font-size: 1.1em; line-height: 1.5; color: var(--ink); overflow-wrap: anywhere; }
+.eq i { font-style: italic; }
+.eq small { display: block; font: 500 12.5px var(--f-ui); letter-spacing: .02em; color: var(--ink-3); margin-top: 6px; font-style: normal; }
+.term { display: inline; background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; cursor: help; text-decoration: underline dotted color-mix(in srgb, var(--accent) 75%, transparent); text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+.term:hover { color: var(--accent); }
+.ref { font: 600 12px var(--f-ui); letter-spacing: .02em; color: var(--ink-3); white-space: nowrap; }
+.anchor { display: block; font: 600 12.5px var(--f-ui); color: var(--ink-3); letter-spacing: .01em; margin: -2px 0 14px; }
+.anchor b { color: var(--accent); font-weight: 800; }
+.widget { margin: 1.8em 0; padding: 20px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); font-family: var(--f-ui); font-size: 15px; line-height: 1.5; }
+.widget__title { font: 800 12px var(--f-ui); letter-spacing: .085em; text-transform: uppercase; color: var(--accent); margin: 0 0 12px; }
+.widget__head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
+.widget__head .widget__title { margin: 0; }
+.badge { font: 700 10.5px var(--f-ui); letter-spacing: .07em; text-transform: uppercase; color: var(--ink-2); background: var(--card-2); border: 1px solid var(--line); padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+.badge--real { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+.badge--beyond { color: var(--warm); border-color: color-mix(in srgb, var(--warm) 40%, var(--line)); }
+.widget__row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 12px; }
+.widget__hint { font-size: 13.5px; line-height: 1.55; color: var(--ink-3); margin: 12px 0 0; max-width: 66ch; }
+.widget__note { font-size: 12.5px; color: var(--ink-3); margin: 10px 0 0; }
+.widget canvas { display: block; max-width: 100%; }
+.widget__readout { font: 600 13px var(--f-mono); color: var(--ink-2); margin: 10px 0 0; min-height: 1.4em; }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 999px; background: var(--card-2); border: 1px solid var(--line); }
+.seg button { font: 700 13px var(--f-ui); min-height: 32px; padding: 6px 13px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-2); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: var(--shadow); }
+.seg button:hover { color: var(--ink); }
+.range { display: grid; grid-template-columns: auto minmax(90px, 1fr) auto; align-items: center; gap: 10px; font: 600 14px var(--f-ui); color: var(--ink-2); flex: 1 1 220px; min-width: 0; }
+.range input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 30px; }
+.range output { font: 600 13.5px var(--f-mono); color: var(--ink); min-width: 3.4em; text-align: right; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 9px 18px; border-radius: 999px; border: 1.5px solid var(--line-2); background: var(--card); color: var(--ink); font: 700 15px var(--f-ui); text-decoration: none; cursor: pointer; transition: transform .15s, border-color .15s, background .15s; }
+.btn:hover { border-color: var(--accent); }
+.btn:active { transform: scale(.97); }
+.btn--primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); box-shadow: var(--shadow); }
+.btn--primary:hover { background: color-mix(in srgb, var(--accent) 88%, black); }
+.btn--ghost { background: transparent; }
+.btn--small { min-height: 36px; padding: 6px 14px; font-size: 13.5px; }
+.btn[disabled] { opacity: .45; cursor: default; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.chip { font: 700 12.5px var(--f-ui); min-height: 34px; padding: 6px 11px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink-2); cursor: pointer; text-align: left; }
+.chip:hover { border-color: var(--accent); color: var(--ink); }
+.chip.is-on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.wbody { font-size: 14.6px; line-height: 1.6; color: var(--ink-2); }
+.wbody b { color: var(--ink); }
+.wbody p { margin: 0 0 .7em; }
+.wbody p:last-child { margin-bottom: 0; }
+.wbody ul { margin: 0 0 .7em; padding-left: 1.15em; }
+.wbody li { margin-bottom: .25em; }
+.kvgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 10px 0; }
+.kv { background: var(--card-2); border-radius: 12px; padding: 9px 11px; min-width: 0; }
+.kv b { display: block; font: 700 15px var(--f-mono); color: var(--ink); overflow-wrap: anywhere; }
+.kv span { font: 600 11.5px var(--f-ui); color: var(--ink-3); display: block; margin-top: 2px; }
+.kv.is-hot b { color: var(--warm); }
+.kv.is-good b { color: var(--accent); }
+.tablewrap { overflow-x: auto; margin: 0 0 1em; }
+table.tbl { border-collapse: collapse; width: 100%; font-family: var(--f-ui); font-size: 13.5px; }
+table.tbl th, table.tbl td { text-align: left; padding: 6px 9px 6px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.tbl th { font: 800 11px var(--f-ui); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+table.tbl td.num, table.tbl th.num { font-family: var(--f-mono); white-space: nowrap; }
+.beyond { border-left: 3px solid var(--warm); background: color-mix(in srgb, var(--warm-soft) 55%, transparent); padding: 12px 16px; border-radius: 0 12px 12px 0; margin: 1.5em 0; font-size: 16.5px; }
+.beyond b.bt { display: block; font: 800 11px var(--f-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--warm); margin-bottom: 4px; }
+.callout { background: var(--card-2); border-radius: 12px; padding: 12px 16px; margin: 1.3em 0; font-size: 16.5px; }
+.callout b { font-family: var(--f-ui); }
+/* gene strip */
+.genes { container-type:inline-size; margin:12px 0; }
+.gene-grid { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:10px 5px; padding-left:46px; }
+.decoder { position:relative; display:grid; gap:4px; text-align:center; background:var(--card-2); border-radius:7px; padding:2px; font:600 11px/16px var(--f-mono); }
+.decoder::before { white-space:pre; position:absolute; left:-46px; top:-4px; line-height:30px; text-align:right; color:var(--ink-2); }
+.decoder:nth-child(12n+1)::before { content:"Layer\A Attn ↓\A MLP"; }
+@container (max-width:530px) {
+  .gene-grid { grid-template-columns:repeat(6,minmax(0,1fr)); }
+  .decoder:nth-child(6n+1)::before { content:"Layer\A Attn ↓\A MLP"; }
+}
+.gene { display:grid; place-items:center; height:26px; border-radius:5px; padding:0; border:1px solid var(--line-2); background:var(--card); color:var(--ink); font:700 14px var(--f-mono); }
+button.gene { cursor:pointer; }
+.gene.op-obs { background:var(--warm-soft); border-color:var(--warm); }
+.gene.op-svd { background:var(--accent-soft); border-color:var(--accent); }
+.gene.is-changed,button.gene:hover { outline:2px solid var(--ink); outline-offset:0; }
+.gene.is-next { outline:3px dashed var(--ink); }
+.gene.is-repair { position:relative; outline:3px double var(--bad); }
+.gene.is-repair::after { content:'R'; position:absolute; right:-3px; top:-5px; font:700 10px/13px var(--f-mono); width:13px; text-align:center; border-radius:50%; color:var(--card); background:var(--bad); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 12px; font: 600 12px var(--f-ui); color: var(--ink-3); margin: 6px 0 0; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; border: 1.5px solid var(--line); }
+/* bars for generic bar chart */
+.bars { display: grid; gap: 6px; margin: 8px 0; }
+.bar { display: grid; grid-template-columns: minmax(64px, 8.5em) minmax(0, 1fr) auto; gap: 8px; align-items: center; font: 600 13px var(--f-ui); color: var(--ink-2); }
+.bar__lab { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar__track { height: 14px; border-radius: 999px; background: var(--card-2); border: 1px solid var(--line); overflow: hidden; }
+.bar__fill { display: block; height: 100%; width: 0%; background: var(--accent); border-radius: 999px; transition: width .2s; }
+.bar.is-hot .bar__fill { background: var(--warm); }
+.bar__v { font: 700 12.5px var(--f-mono); color: var(--ink); text-align: right; min-width: 4.5em; }
+/* decision / q-deck */
+.qcard { background: var(--card-2); border-radius: 12px; padding: 14px 16px; margin: 8px 0; }
+.qcard__q { font: 700 16px/1.45 var(--f-text); margin: 0 0 8px; }
+.qcard__a { font-size: 14.6px; line-height: 1.6; color: var(--ink-2); margin: 0; }
+.qcard__a[hidden] { display: none; }
+.qcard__a b { color: var(--ink); }
+.qmeta { font: 700 11px var(--f-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); display: block; margin-bottom: 5px; }
+.qdeck__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.qdeck__status { font: 600 13px var(--f-mono); color: var(--ink-3); }
+/* quiz */
+.quiz { margin: 1.8em 0; padding: 18px 20px; border: 1.5px solid var(--line); border-radius: var(--r); background: var(--card); font-family: var(--f-ui); }
+.quiz__q { font-family: var(--f-text); font-size: 17px; font-weight: 600; margin: 0 0 12px; line-height: 1.45; }
+.quiz__tag { display: block; font: 800 11px var(--f-ui); letter-spacing: .085em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+.quiz__opts { display: grid; gap: 8px; }
+.quiz__opt { text-align: left; font: 600 15px/1.4 var(--f-ui); padding: 11px 14px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; transition: border-color .15s, background .15s; }
+.quiz__opt:hover { border-color: var(--accent); }
+.quiz__opt[disabled] { cursor: default; }
+.quiz__opt.is-right { border-color: var(--accent); background: var(--accent-soft); }
+.quiz__opt.is-wrong { border-color: var(--bad); background: var(--bad-soft); color: var(--ink-2); }
+.quiz__why { margin: 12px 0 0; padding-top: 10px; border-top: 1px dashed var(--line-2); font-size: 15px; color: var(--ink-2); line-height: 1.55; }
+.quiz__why b { color: var(--ink); }
+.chapter__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-top: 30px; padding-top: 18px; border-top: 1px solid var(--line); font-family: var(--f-ui); }
+.done-btn.is-done { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); }
+.pager { display: flex; gap: 10px; flex-wrap: wrap; margin-left: auto; }
+.pager a { display: grid; gap: 1px; padding: 8px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); text-decoration: none; font: 600 13px var(--f-ui); color: var(--ink-2); transition: border-color .15s, transform .15s; }
+.pager a:hover { border-color: var(--accent); transform: translateY(-1px); }
+.pager small { font: 700 10.5px var(--f-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+.pager strong { font: 700 14px var(--f-ui); color: var(--ink); }
+.pager a.is-next { text-align: right; }
+.foot { max-width: var(--wide); margin: 0 auto; padding: 26px 24px 60px; border-top: 1px solid var(--line); font-family: var(--f-ui); font-size: 13.5px; color: var(--ink-3); }
+.foot p { margin: 0 0 .6em; max-width: 70ch; }
+.foot a { color: var(--ink-2); text-decoration: underline dotted; text-underline-offset: 3px; }
+dialog { width: min(92vw, 560px); max-height: min(84vh, 740px); overflow: auto; padding: 0; border: 1px solid var(--line); border-radius: 20px; background: var(--card); color: var(--ink); box-shadow: var(--shadow-lg); }
+dialog::backdrop { background: rgb(18 14 9 / .55); }
+.dlg__head { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; background: var(--card); border-bottom: 1px solid var(--line); }
+.dlg__head h2 { font-family: var(--f-display); font-weight: 650; font-size: 22px; letter-spacing: -.015em; }
+.dlg__close { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: var(--bg); cursor: pointer; font: 700 17px/1 var(--f-ui); color: var(--ink-2); }
+.dlg__close:hover { border-color: var(--accent); color: var(--ink); }
+.dlg__body { padding: 16px 20px 22px; font-family: var(--f-ui); font-size: 14.5px; }
+.dlg__body .toc-part { margin: 16px 0 6px; }
+.dlg__body .toc-part:first-child { margin-top: 0; }
+.dlg__body .toc-link { padding: 9px 8px; min-height: 44px; align-items: center; }
+.gloss { display: grid; gap: 4px; margin: 0; }
+.gloss__item { padding: 10px 12px; border-radius: 12px; }
+.gloss__item.is-target { background: var(--accent-soft); }
+.gloss dt { font: 800 14px var(--f-ui); letter-spacing: -.005em; color: var(--ink); }
+.gloss dd { margin: 3px 0 0; color: var(--ink-2); font-size: 14.5px; line-height: 1.5; }
+@media (max-width: 1079px) {
+  .layout { grid-template-columns: minmax(0, 720px); gap: 0; padding-left: 22px; padding-right: 22px; }
+  .rail { display: none; }
+}
+@media (max-width: 640px) {
+  body { font-size: 17.5px; }
+  .where { display: none; }
+  .topbar { gap: 8px; padding: 0 12px; }
+  .pill { padding: 6px 11px; font-size: 12.5px; }
+  .cover, .growth { padding-left: 17px; padding-right: 17px; }
+  .layout { padding-left: 17px; padding-right: 17px; }
+  .widget, .quiz { padding: 16px 14px; border-radius: 15px; }
+  .foot { padding-left: 17px; padding-right: 17px; }
+  .bar { grid-template-columns: minmax(56px, 6.5em) minmax(0, 1fr) auto; gap: 6px; }
+  .kvgrid { grid-template-columns: repeat(auto-fit, minmax(108px, 1fr)); }
+}
+@media (max-width: 420px) {
+  .brand span { display: none; }
+  .topbar__nav { gap: 5px; }
+  .pill { padding: 6px 9px; font-size: 12px; }
+
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition-duration: .001ms !important; animation-duration: .001ms !important; }
+}
+@media print {
+  :root { --bg: #fff; --card: #fff; --card-2: #f4f4f4; --ink: #111; --ink-2: #333; --line: #bbb; --shadow: none; --shadow-lg: none; }
+  body { background: #fff; font-size: 11.5pt; }
+  .topbar, .rail, .skip, .chapter__foot, .readbar, dialog, .qdeck__bar, .widget__row { display: none !important; }
+  .layout { display: block; max-width: none; padding: 0; }
+  .prose { max-width: none; }
+  .widget, .quiz { break-inside: avoid; box-shadow: none; }
+  .chapter { break-before: page; }
+  .cover { break-after: page; }
+  a { text-decoration: none; }
+  .qcard__a[hidden] { display: block !important; }
+}
+.lens{font:14px/1.55 system-ui;text-align:center;overflow-wrap:anywhere;margin:12px 0}
+.trace{border:1px solid var(--line-2);border-radius:12px;padding:10px;margin:6px 0;background:var(--bg)}
+.scope{container-type:inline-size;font:14px/1.45 var(--f-ui);text-align:center;margin-top:12px}
+.scope button,.scope select{background:var(--card);color:var(--ink);border:1px solid var(--line-2);border-radius:7px;padding:6px;cursor:pointer;font:inherit}
+.scope button:hover,.scope button[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft);color:var(--ink)}
+.scope .route,.scope .tools,.scope .axes{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap}
+.scope .route{padding:8px 0;color:var(--ink-2);font-size:13px}
+.scope .route button{flex:1;font-weight:650}
+.scope .tools{padding:9px;background:var(--card-2);border-radius:10px}
+.scope .tools input{flex:1;min-width:80px;max-width:200px;width:100%;accent-color:var(--accent)}
+.scope .axes{font:600 13px var(--f-mono);margin:12px 0}
+.scope .axes b{border:1px solid var(--line-2);padding:5px;border-radius:6px}
+.scope .axes span{color:var(--accent)}
+.scope .plates{display:grid;gap:6px;grid-template-columns:repeat(var(--count),minmax(0,1fr))}
+.scope .plates button{display:grid;justify-items:center;gap:4px;padding:7px 2px;font-size:13px;line-height:1.35}
+.scope .plates small{font:12px var(--f-mono);white-space:nowrap}
+.scope svg{display:block;width:100%;height:75px}
+.scope .strip{display:flex;gap:2px;height:24px;margin:8px 0;font:11px/24px var(--f-mono)}
+.strip i{flex:1;background:var(--accent-soft);font-style:normal;border-radius:3px}
+.strip i.cut{background:var(--bad-soft);text-decoration:line-through;color:var(--bad)}
+.scope .strip svg{height:24px}
+.scope .explain{margin:10px 0;color:var(--ink-2)}
+.scope .meter{height:6px;border-radius:5px;background:var(--line);margin:6px 0;overflow:hidden}
+.scope .meter div{background:var(--accent);height:100%}
+@container(max-width:465px){.scope .tools input{min-width:60%}.scope .plates small{font-size:11px}.scope .route{gap:3px}.scope .route button{padding:5px 2px}.scope .axes{font-size:12px}}
+.lens button,.lens select{font:inherit;padding:5px 8px;border-radius:7px;border:1px solid var(--line-2);color:var(--ink);background:var(--card);cursor:pointer;margin:2px}
+.lens button:hover,.lens button.is-on{background:var(--accent);color:var(--card)}
+.lens .pair{display:grid;grid-template-columns:1fr 1fr}
+.pair i{display:block;height:5px;background:var(--warm);margin-top:6px;border-radius:4px}
+.pair button+button i{background:var(--accent-2)}
+.trace{font:14px/1.6 system-ui;font-variant-numeric:tabular-nums;border-left:4px solid var(--warm)}
+.trace div{border-top:1px solid var(--line);padding:5px 0}
+.tower{font:13px/1.5 var(--f-ui);text-align:center;margin:12px auto;max-width:520px}
+.tower-map{display:grid;grid-template-columns:40px minmax(0,1fr);gap:8px;margin:8px 0}
+.tower-list{display:grid;gap:2px}
+.tower-list button{padding:0;border:1px solid var(--line-2);border-radius:4px;background:var(--card-2);color:var(--ink);font:12px var(--f-mono);cursor:pointer}
+.tower-list button.edited{border-left:5px solid var(--warm)}
+.tower-list button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+.tower-path{position:relative;background:var(--bg);border:1px solid var(--line);border-radius:12px;margin:5px 13px 5px 0;padding:7px}
+.tower-path:after{content:'';position:absolute;inset:-6px -12px -6px 94%;border:2px solid var(--accent);border-left:none;border-radius:0 8px 8px 0}
+.tower label{display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:center;margin:4px 0}
+.tower input{min-width:70px;width:35%;accent-color:var(--warm)}
+.tower-row{display:flex;gap:3px;margin:5px auto;justify-content:center}
+.tower-row span{flex:1;background:var(--card);border:1px solid var(--line-2);border-radius:6px;font-weight:bold;padding:3px 0;max-width:180px}
+.tower small{display:block;font:11px var(--f-mono)}
+.tower strong{display:block;background:linear-gradient(to right,var(--warm-soft) var(--size),transparent var(--size)),var(--card);border-bottom:2px solid var(--warm);font:600 13px/22px var(--f-mono)}
+.tower .btn{margin-top:8px}
+
+/* ---------- forty-studies page additions ---------- */
+.topbar a.pill { text-decoration: none; }
+.cover .creed { font-size: 16.5px; color: var(--ink-2); max-width: 68ch; }
+.mapctl { position: sticky; top: var(--top-h); z-index: 40; margin: 0 -8px 10px; padding: 10px 8px; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); font-family: var(--f-ui); }
+.mapctl__row { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; margin-bottom: 8px; }
+.mapctl input[type="search"] { flex: 1 1 220px; min-height: 36px; padding: 7px 12px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); font: 500 14px var(--f-ui); }
+.mapctl input[type="search"]:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; }
+.mapctl .count { margin-left: auto; font: 600 12.5px var(--f-mono); color: var(--ink-3); }
+.cat-block { margin: 34px 0 0; }
+.cat-block > h2 { font: 800 12px var(--f-ui); letter-spacing: .085em; text-transform: uppercase; color: var(--accent); margin: 0 0 4px; }
+.cat-block > .catdesc { font: 500 14.5px/1.5 var(--f-ui); color: var(--ink-2); margin: 0 0 14px; max-width: 72ch; }
+.study-list { display: grid; gap: 14px; }
+.study-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 15px 18px 12px; box-shadow: var(--shadow); font-family: var(--f-ui); scroll-margin-top: calc(var(--top-h) + 80px); }
+.study-card .chead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
+.study-card .num { font: 800 12px var(--f-mono); color: var(--accent); min-width: 2em; }
+.study-card .cite { font: 800 15.5px var(--f-text); color: var(--ink); }
+.study-card .catpill { font: 700 10.5px var(--f-ui); letter-spacing: .04em; text-transform: uppercase; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 2px 8px; }
+.study-card .arx { margin-left: auto; font: 600 12px var(--f-mono); color: var(--ink-3); text-decoration: none; border-bottom: 1px dotted var(--line-2); }
+.study-card .arx:hover { color: var(--accent); border-color: var(--accent); }
+.study-card .stitle { margin: 3px 0 8px; font: italic 400 13.5px/1.45 var(--f-text); color: var(--ink-3); }
+.study-card .line { margin: 0 0 8px; font: 400 18.5px/1.5 var(--f-text); color: var(--ink); max-width: 66ch; }
+.study-card .lbl { display: block; font: 800 10.5px var(--f-ui); letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 2px; }
+.study-card .handle { display: inline-block; font: 700 12.5px var(--f-ui); color: var(--ink-2); background: var(--card-2); border-radius: 999px; padding: 4px 11px; margin-bottom: 4px; }
+.study-card details.smore { margin-top: 8px; font-size: 14.3px; color: var(--ink-2); }
+.study-card details.smore > summary { cursor: pointer; font: 700 12.5px var(--f-ui); color: var(--accent); }
+.study-card details.smore p { margin: 8px 0 4px; max-width: 68ch; }
+.study-card details.smore b { color: var(--ink); }
+.study-card .sq { margin-top: 9px; background: var(--card-2); border-radius: 11px; padding: 8px 12px; }
+.study-card .sq_q { margin: 0; font: 700 14.5px/1.45 var(--f-text); color: var(--ink); }
+.study-card .sq details { margin-top: 4px; }
+.study-card .sq summary { cursor: pointer; font: 700 12px var(--f-ui); color: var(--accent); }
+.study-card .sq p { margin: 4px 0 0; font-size: 14.2px; }
+.study-card.is-blind:not(.is-open) .line,
+.study-card.is-blind:not(.is-open) .handle { filter: blur(7px); opacity: .5; cursor: pointer; user-select: none; }
+.study-card.is-blind:not(.is-open) .smore { display: none; }
+.study-card.is-blind:not(.is-open) { cursor: pointer; }
+.study-card.is-blind:not(.is-open):hover { border-color: var(--accent); }
+.study-card.is-open .line, .study-card.is-open .handle { filter: none; opacity: 1; }
+.map-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin: 18px 0 8px; }
+.map-summary button { text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 11px 13px; cursor: pointer; color: var(--ink); }
+.map-summary button:hover { border-color: var(--accent); }
+.map-summary .cnt { display: block; font: 800 22px var(--f-mono); color: var(--accent); line-height: 1.1; }
+.map-summary .nm { display: block; font: 700 13px var(--f-ui); margin: 3px 0 2px; }
+.map-summary .ds { display: block; font: 400 12px/1.4 var(--f-ui); color: var(--ink-3); }
+.gapbox { margin: 20px 0 0; }
+.gapbox p { margin: 0 0 8px; }
+.smallnote { font: 500 12.5px var(--f-ui); color: var(--ink-3); }
+@media (max-width: 1079px) { .mapctl { top: var(--top-h); } }
+@media print { .mapctl { display: none; } body.is-blind .study-card .line { filter: none !important; } body.is-blind .study-card:not(.is-open) .smore { display: block; } body.is-blind .study-card:not(.is-open) .line, body.is-blind .study-card:not(.is-open) .handle { filter: none; opacity: 1; } }
+
+</style>
+</head>
+<body data-id="evohybrid-forty-studies">
+<a class="skip" href="#map">Skip to the map</a>
+<header class="topbar">
+  <a class="brand" href="#top" aria-label="Back to the cover">
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 19V10M12 19V5M19 19v-6"/></svg>
+    <span>EvoHybrid &middot; 40 studies</span>
+  </a>
+  <span class="where" data-where>Cover</span>
+  <nav class="topbar__nav" aria-label="Guide links">
+    <a class="pill" href="evohybrid-study-guide.html">Main guide</a>
+    <a class="pill" href="math-lab-operators.html">Math lab</a>
+    <button type="button" class="iconbtn" id="themeBtn" aria-label="Switch theme">
+      <svg class="ico-sun" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      <svg class="ico-moon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 14.5A8 8 0 0 1 9.5 4 8.2 8.2 0 1 0 20 14.5Z"/></svg>
+    </button>
+  </nav>
+  <div class="readbar" aria-hidden="true"><i data-readbar></i></div>
+</header>
+
+<main id="main">
+<span id="top" aria-hidden="true"></span>
+<section class="cover" aria-labelledby="cover-title">
+  <p class="eyebrow">Companion guide &middot; EvoHybrid-SLM study guide</p>
+  <h1 id="cover-title">40 studies in 40 lines</h1>
+  <p class="cover__lead">Every study in the systematic review, in one sentence, with the job it does in this thesis and the one difference that matters when a panel member names it.</p>
+  <ul class="facts">
+    <li><b>40</b> studies</li>
+    <li><b>5</b> categories from Table 2.2</li>
+    <li><b>1</b> line + role + difference + question each</li>
+    <li>arXiv abstracts read <b>2026-12-25</b></li>
+  </ul>
+  <p class="creed">The manuscript is the authority: category assignments and citation labels follow Table 2.2 and &sect;2.1&ndash;2.5 of the proposal. Each line below is written from the paper's own arXiv abstract; the arXiv link is on every card. The review corpus is what it is &mdash; 40 studies retrieved on 11 December 2026 &mdash; and the gap claim is bounded to it.</p>
+  <div class="cover__cta">
+    <a class="btn btn--primary" href="#map">Open the map &rarr;</a>
+    <a class="btn btn--ghost" href="evohybrid-study-guide.html#ch-15">Table 2.2 &amp; the gap &rarr;</a>
+    <a class="btn btn--ghost" href="math-lab-operators.html">Math lab &rarr;</a>
+  </div>
+  <div class="path">
+    <p class="path__title">Three passes over the same 40 studies</p>
+    <p class="path__part">Pass 1 &middot; read the map</p>
+    <p class="creed">Go category by category. For each study read only <b>the line</b> first, then glance at the role and the difference. The point is not to memorise titles; it is to know which of the five bins a name belongs to and what restriction keeps it outside the thesis's contribution.</p>
+    <p class="path__part">Pass 2 &middot; recall with the lines covered</p>
+    <p class="creed">Turn on <b>Cover the lines</b> below. Read a citation and title, say what it does and which category it is in, then click the card to reveal the line. This is the retrieval step that reading alone will not give you.</p>
+    <p class="path__part">Pass 3 &middot; answer as the panel</p>
+    <p class="creed">For any study a panel names, produce four things in order: <b>what it does</b> (line), <b>why it is in the review</b> (role), <b>the one difference</b> (the gap statement in miniature), and <b>the answer to its natural question</b> (open the question card). Twenty seconds per study is the target.</p>
+  </div>
+</section>
+
+<div class="layout">
+  <aside class="rail" aria-label="Contents">
+    <nav data-rail>
+      <p class="toc-part">Map</p>
+      <a class="toc-link" href="#map"><span class="toc-num">01</span><span class="toc-t">All 40 studies</span></a>
+      <p class="toc-part">Categories</p>
+      <a class="toc-link" href="#cat-evo"><span class="toc-num">02</span><span class="toc-t">Evolutionary allocation search (10)</span></a>
+      <a class="toc-link" href="#cat-other"><span class="toc-num">03</span><span class="toc-t">Other search-based allocation (9)</span></a>
+      <a class="toc-link" href="#cat-hybrid"><span class="toc-num">04</span><span class="toc-t">Hybrid pruning + low-rank (10)</span></a>
+      <a class="toc-link" href="#cat-obs"><span class="toc-num">05</span><span class="toc-t">Second-order (OBS-family) pruning (6)</span></a>
+      <a class="toc-link" href="#cat-svd"><span class="toc-num">06</span><span class="toc-t">Activation-aware / whitened SVD (5)</span></a>
+      <p class="toc-part">Close the loop</p>
+      <a class="toc-link" href="#gap"><span class="toc-num">07</span><span class="toc-t">The five bins in one paragraph</span></a>
+    </nav>
+  </aside>
+
+  <div class="column">
+    <section class="chapter" id="map">
+      <h1>The map</h1>
+      <p class="chapter__lead">Forty studies, grouped exactly as Table 2.2 groups them. Filter by category, search a name or a term, or cover the lines and recall.</p>
+      <div class="map-summary">
+        <button type="button" data-goto="evo" data-sum="evo"><span class="cnt">10</span><span class="nm">Evolutionary allocation search</span><span class="ds">Genetic / evolutionary search over levels, layers or architectures.</span></button>
+        <button type="button" data-goto="other" data-sum="other"><span class="cnt">9</span><span class="nm">Other search-based allocation</span><span class="ds">NAS, Bayesian, knapsack, ILP, greedy or exhaustive search.</span></button>
+        <button type="button" data-goto="hybrid" data-sum="hybrid"><span class="cnt">10</span><span class="nm">Hybrid pruning + low-rank</span><span class="ds">Composite or fixed assignment of pruning and low-rank.</span></button>
+        <button type="button" data-goto="obs" data-sum="obs"><span class="cnt">6</span><span class="nm">Second-order (OBS-family) pruning</span><span class="ds">Curvature-based removal and weight updates.</span></button>
+        <button type="button" data-goto="svd" data-sum="svd"><span class="cnt">5</span><span class="nm">Activation-aware / whitened SVD</span><span class="ds">Activation-weighted, truncation-aware or second-order SVD.</span></button>
+      </div>
+      <div class="mapctl" role="group" aria-label="Filter the studies">
+        <div class="chips" data-chips>
+          <button type="button" class="chip is-on" data-cat="all">All &middot; 40</button>
+          <button type="button" class="chip" data-cat="evo">Evolutionary &middot; 10</button>
+          <button type="button" class="chip" data-cat="other">Other search &middot; 9</button>
+          <button type="button" class="chip" data-cat="hybrid">Hybrid &middot; 10</button>
+          <button type="button" class="chip" data-cat="obs">OBS-family &middot; 6</button>
+          <button type="button" class="chip" data-cat="svd">Whitened SVD &middot; 5</button>
+        </div>
+        <div class="mapctl__row">
+          <input type="search" data-search placeholder="Search a name, a method, a term (e.g. knapsack, whitening, head)" aria-label="Search studies">
+          <button type="button" class="btn btn--small btn--ghost" data-blind aria-pressed="false">Cover the lines</button>
+          <span class="count" data-count>40 of 40 shown</span>
+        </div>
+      </div>
+      <div data-list>
+
+<section class="cat-block" data-cat="evo" id="cat-evo">
+  <h2>Evolutionary allocation search &middot; 10</h2>
+  <p class="catdesc">Evolutionary or genetic search over per-layer/per-block compression levels, layer removal, or sub-network architectures under a global target &mdash; mostly within a single operator family. The direct ancestors and comparators for RQ1.</p>
+  <div class="study-list">
+    
+<article class="study-card" id="s1" data-cat="evo" data-n="1" data-text="sarah et al. (2024) llama-nas: efficient neural architecture search for large language models genetic search after one-shot fine-tuning fine-tunes llama2-7b once, then applies genetic-algorithm search to find smaller, less computationally complex architectures. shows evolutionary search can pick smaller llm architectures; informs the thesis&#x27;s (1+lambda) search over per-block operators. requires one-shot fine-tuning of llama2-7b and searches whole architectures without a matched counted-mac budget or obs/svd operator choice. how does its one-shot fine-tuning differ from the thesis&#x27;s training-free search? llama-nas fine-tunes once before genetic search, whereas evohybrid-slm searches per-block obs-prune or svd choices with no fine-tuning under a counted-mac budget. evolutionary allocation search">
+  <div class="chead">
+    <span class="num">01</span>
+    <span class="cite">Sarah et al. (2024)</span>
+    <span class="catpill">Evolutionary allocation search</span>
+    <a class="arx" href="https://arxiv.org/abs/2405.18377" target="_blank" rel="noopener noreferrer">arXiv:2405.18377 &nearr;</a>
+  </div>
+  <p class="stitle">LLaMA-NAS: Efficient Neural Architecture Search for Large Language Models</p>
+  <p class="line"><span class="lbl">In one line</span>Fine-tunes LLaMA2-7B once, then applies genetic-algorithm search to find smaller, less computationally complex architectures.</p>
+  <div class="handle">Genetic search after one-shot fine-tuning</div>
+  <details class="smore">
+    <summary>Role &middot; the one difference &middot; a panel question</summary>
+    <p><b>Why it is in the review.</b> Shows evolutionary search can pick smaller LLM architectures; informs the thesis&#x27;s (1+lambda) search over per-block operators.</p>
+    <p><b>The one difference that matters.</b> Requires one-shot fine-tuning of LLaMA2-7B and searches whole architectures without a matched counted-MAC budget or OBS/SVD operator choice.</p>
+    <div class="sq">
+      <p class="sq_q">Q &middot; How does its one-shot fine-tuning differ from the thesis&#x27;s training-free search?</p>
+      <details><summary>Show the answer</summary><p>LLaMA-NAS fine-tunes once before genetic search, whereas EvoHybrid-SLM searches per-block OBS-prune or SVD choices with no fine-tuning under a counted-MAC budget.</p></details>
+    </div>
+  </details>
+</article>
+<article class="study-card" id="s2" data-cat="evo" data-n="2" data-text="shen et al. (2024) search for efficient large language models training-free subnet search with reformation proposes a training-free architecture search framework finding optimal subnets, then rectifies inherited weights using omitted weights and calibration data. training-free architecture search; its reformation step (rectifying inherited weights with calibration data) separates it from the thesis&#x27;s no-training loop. searches subnets of full layers and adds a weight-rectification step from calibration data; no hybrid obs/svd per-block choice or matched counted-mac budget. does its reformation step violate the thesis&#x27;s no-fine-tuning rule? yes—its reformation algorithm uses omitted weights and calibration data to rectify inherited weights, whereas the thesis forbids gradient fine-tuning in the loop. evolutionary allocation search">
+  <div class="chead">
+    <span class="num">02</span>
+    <span class="cite">Shen et al. (2024)</span>
+    <span class="catpill">Evolutionary allocation search</span>
+    <a class="arx" href="https://arxiv.org/abs/2409.17372" target="_blank" rel="noopener noreferrer">arXiv:2409.17372 &nearr;</a>
+  </div>
+  <p class="stitle">Search for Efficient Large Language Models</p>
+  <p class="line"><span class="lbl">In one line</span>Proposes a training-free architecture search framework finding optimal subnets, then rectifies inherited weights using omitted weights and calibration data.</p>
+  <div class="handle">Training-free subnet search with reformation</div>
+  <details class="smore">
+    <summary>Role &middot; the one difference &middot; a panel question</summary>
+    <p><b>Why it is in the review.</b> Training-free architecture search; its reformation step (rectifying inherited weights with calibration data) separates it from the thesis&#x27;s no-training loop.</p>
+    <p><b>The one difference that matters.</b> Searches subnets of full layers and adds a weight-rectification step from calibration data; no hybrid OBS/SVD per-block choice or matched counted-MAC budget.</p>
+    <div class="sq">
+      <p class="sq_q">Q &middot; Does its reformation step violate the thesis&#x27;s no-fine-tuning rule?</p>
+      <details><summary>Show the answer</summary><p>Yes—its reformation algorithm uses omitted weights and calibration data to rectify inherited weights, whereas the thesis forbids gradient fine-tuning in the loop.</p></details>
+    </div>
+  </details>
+</article>
+<article class="study-card" id="s3" data-cat="evo" data-n="3" data-text="sieberling et al. (2024) evopress: accurate dynamic model compression via evolutionary search evolutionary dynamic per-block compression profiles proposes evopress, an evolutionary framework for dynamic llm compression that finds per-block or per-layer compression profiles, generalizing across techniques. closest prior: evolutionary per-block compression levels under a global threshold, the direct ancestor of the thesis&#x27;s search. searches levels within one compression technique, whereas the thesis searches operator type and level jointly across obs pruning and whitened svd. what does evopress assume that the thesis rejects? it relies on per-layer importance estimates that assume layers contribute independently, an assumption evopress itself shows fails for llm compression. evolutionary allocation search">
+  <div class="chead">
+    <span class="num">03</span>
+    <span class="cite">Sieberling et al. (2024)</span>
+    <span class="catpill">Evolutionary allocation search</span>
+    <a class="arx" href="https://arxiv.org/abs/2410.14649" target="_blank" rel="noopener noreferrer">arXiv:2410.14649 &nearr;</a>
+  </div>
+  <p class="stitle">EvoPress: Accurate Dynamic Model Compression via Evolutionary Search</p>
+  <p class="line"><span class="lbl">In one line</span>Proposes EvoPress, an evolutionary framework for dynamic LLM compression that finds per-block or per-layer compression profiles, generalizing across techniques.</p>
+  <div class="handle">Evolutionary dynamic per-block compression profiles</div>
+  <details class="smore">
+    <summary>Role &middot; the one difference &middot; a panel question</summary>
+    <p><b>Why it is in the review.</b> Closest prior: evolutionary per-block compression levels under a global threshold, the direct ancestor of the thesis&#x27;s search.</p>
+    <p><b>The one difference that matters.</b> Searches levels within one compression technique, whereas the thesis searches operator type and level jointly across OBS pruning and whitened SVD.</p>
+    <div class="sq">
+      <p class="sq_q">Q &middot; What does EvoPress assume that the thesis rejects?</p>
+      <details><summary>Show the answer</summary><p>It relies on per-layer importance estimates that assume layers contribute independently, an assumption EvoPress itself shows fails for LLM compression.</p></details>
+    </div>
+  </details>
+</article>
+<article class="study-card" id="s4" data-cat="evo" data-n="4" data-text="huang et al. (2025) towards efficient automatic self-pruning of large language models llm-driven evolutionary layer-wise pruning rates introduces self-pruner, where llms themselves generate populations, select parents, and crossover and mutate to search layer-wise pruning rates. shows layer-wise pruning rates can be searched autonomously; informs the thesis&#x27;s per-block rate allocation and search-space design. uses llms to drive the evolutionary search and searches layer-wise rates only, with no operator choice or matched counted-mac budget. why use llm-driven evolution instead of a simple (1+lambda) loop? self-pruner delegates population generation, parent selection, crossover and mutation to the llm; the thesis uses a fixed (1+lambda) operator with a counted-mac budget. evolutionary allocation search">
+  <div class="chead">
+    <span class="num">04</span>
+    <span class="cite">Huang et al. (2025)</span>
+    <span class="catpill">Evolutionary allocation search</span>
+    <a class="arx" href="https://arxiv.org/abs/2502.14413" target="_blank" rel="noopener noreferrer">arXiv:2502.14413 &nearr;</a>
+  </div>
+  <p class="stitle">Towards Efficient Automatic Self-Pruning of Large Language Models</p>
+  <p class="line"><span class="lbl">In one line</span>Introduces Self-Pruner, where LLMs themselves generate populations, select parents, and crossover and mutate to search layer-wise pruning rates.</p>
+  <div class="handle">LLM-driven evolutionary layer-wise pruning rates</div>
+  <details class="smore">
+    <summary>Role &middot; the one difference &middot; a panel question</summary>
+    <p><b>Why it is in the review.</b> Shows layer-wise pruning rates can be searched autonomously; informs the thesis&#x27;s per-block rate allocation and search-space design.</p>
+    <p><b>The one difference that matters.</b> Uses LLMs to drive the evolutionary search and searches layer-wise rates only, with no operator choice or matched counted-MAC budget.</p>
+    <div class="sq">
+      <p class="sq_q">Q &middot; Why use LLM-driven evolution instead of a simple (1+lambda) loop?</p>
+      <details><summary>Show the answer</summary><p>Self-Pruner delegates population generation, parent selection, crossover and mutation to the LLM; the thesis uses a fixed (1+lambda) operator with a counted-MAC budget.</p></details>
+    </div>
+  </details>
+</article>
+<article class="study-card" id="s5" data-cat="evo" data-n="5" data-text="li et al. (2025) týr-the-pruner: structural pruning llms via global sparsity distribution optimization supernet sparsity-distribution global structural pruning builds a supernet by applying local pruning across sparsity ratios to each layer, then searches globally for the sparsity distribution. informs the thesis&#x27;s global allocation across blocks under a target; comparable prune-only baseline family in the review. searches a global sparsity distribution over structural pruning only, with no svd option, no operator switch, and an overall sparsity ratio instead of a counted-mac budget. how does týr&#x27;s target differ from the thesis&#x27;s budget? týr targets an overall sparsity ratio over structural pruning, while the thesis enforces a hard whole-model counted-mac budget and allows svd. evolutionary allocation search">
+  <div class="chead">
+    <span class="num">05</span>
+    <span class="cite">Li et al. (2025)</span>
+    <span class="catpill">Evolutionary allocation search</span>
+    <a class="arx" href="https://arxiv.org/abs/2503.09657" target="_blank" rel="noopener noreferrer">arXiv:2503.09657 &nearr;</a>
+  </div>
+  <p class="stitle">Týr-the-Pruner: Structural Pruning LLMs via Global Sparsity Distribution Optimization</p>
+  <p class="line"><span class="lbl">In one line</span>Builds a supernet by applying local pruning across sparsity ratios to each layer, then searches globally for the sparsity distribution.</p>
+  <div class="handle">Supernet sparsity-distribution global structural pruning</div>
+  <details class="smore">
+    <summary>Role &middot; the one difference &middot; a panel question</summary>
+    <p><b>Why it is in the review.</b> Informs the thesis&#x27;s global allocation across blocks under a target; comparable prune-only baseline family in the review.</p>
+    <p><b>The one difference that matters.</b> Searches a global sparsity distribution over structural pruning only, with no SVD option, no operator switch, and an overall sparsity ratio instead of a counted-MAC budget.</p>
+    <div class="sq">
+      <p class="sq_q">Q &middot; How does Týr&#x27;s target differ from the thesis&#x27;s budget?</p>
+      <details><summary>Show the answer</summary><p>Týr targets an overall sparsity ratio over structural pruning, while the thesis enforces a hard whole-model counted-MAC budget and allows SVD.</p></details>
+    </div>
+  </details>
+</article>
+<article class="study-card" id="s6" data-cat="evo" data-n="6" data-text="ponce et al. (2025) gelaco: an evolutionary approach to layer compression evolutionary layer collapse via weight merging introduces gelaco, an evolutionary layer-collapse framework using population search over parametrized weight merging, with fitness from residual-update similarity and language-modeling kl. informs kl-to-dense fitness and evolutionary layer compression; its layer collapse is not per-block operator choice. compresses by collapsing layers via weight merging, not per-block obs pruning or svd, and has no matched counted-mac budget. does gelaco&#x27;s kl fitness match the thesis&#x27;s search objective? partly: gelaco scores candidates by language-modeling kl divergence plus residual-update similarity, while the thesis uses kl to the dense model only. evolutionary allocation search">
+  <div class="chead">
+    <span class="num">06</span>
+    <span class="cite">Ponce et al. (2025)</span>
+    <span class="catpill">Evolutionary allocation search</span>
+    <a class="arx" href="https://arxiv.org/abs/2507.10059" target="_blank" rel="noopener noreferrer">arXiv:2507.10059 &nearr;</a>
+  </div>
+  <p class="stitle">GeLaCo: An Evolutionary Approach to Layer Compression</p>
+  <p class="line"><span class="lbl">In one line</span>Introduces GeLaCo, an evolutionary layer-collapse framework using population search over parametrized weight merging, with fitness from residual-update similarity and language-modeling KL.</p>
+  <div class="handle">Evolutionary layer collapse via weight merging</div>
+  <details class="smore">
+    <summary>Role &middot; the one difference &middot; a panel question</summary>
+    <p><b>Why it is in the review.</b> Informs KL-to-dense fitness and evolutionary layer compression; its layer collapse is not per-block operator choice.</p>
+    <p><b>The one difference that matters.</b> Compresses by collapsing layers via weight merging, not per-block OBS pruning or SVD, and has no matched counted-MAC budget.</p>
+    <div class="sq">
+      <p class="sq_q">Q &middot; Does GeLaCo&#x27;s KL fitness match the thesis&#x27;s search objective?</p>
+      <details><summary>Show the answer</summary><p>Partly: GeLaCo scores candidates by language-modeling KL divergence plus residual-update similarity, while the thesis uses KL to the dense model only.</p></details>
+    </div>
+  </details>
+</article>
+<article class="study-card" id="s7" data-cat="evo" data-n="7" data-text="reda et al. (2025) how many parameters does your task really need? task specific pruning with llm-sieve task-specific genetic pruning of low-rank projections prunes llms via output-aligned non-orthogonal projections and a genetic algorithm that discovers matrix-specific pruning levels for each task. informs the thesis&#x27;s per-matrix allocation idea; its genetic search covers matrix-specific levels but within low-rank approximation. task-specific low-rank projection pruning for a single task; no obs head/channel pruning and no counted-mac budget. what is output-aligned projection, and is it the thesis&#x27;s svd operator? no—llm-sieve uses non-orthogonal projections aligned with layer outputs, whereas the thesis&#x27;s svd is truncation-aware whitened svd on q/o and gate/up/down. evolutionary allocation search">
+  <div class="chead">
+    <span class="num">07</span>
+    <span class="cite">Reda et al. (2025)</span>
+    <span class="catpill">Evolutionary allocation search</span>
+    <a class="arx" href="https://arxiv.org/abs/2505.18350" target="_blank" rel="noopener noreferrer">arXiv:2505.18350 &nearr;</a>
+  </div>
+  <p class="stitle">How Many Parameters Does Your Task Really Need? Task Specific Pruning with LLM-Sieve</p>
+  <p class="line"><span class="lbl">In one line</span>Prunes LLMs via output-aligned non-orthogonal projections and a Genetic Algorithm that discovers matrix-specific pruning levels for each task.</p>
+  <div class="handle">Task-specific genetic pruning of low-rank projections</div>
+  <details class="smore">
+    <summary>Role &middot; the one difference &middot; a panel question</summary>
+    <p><b>Why it is in the review.</b> Informs the thesis&#x27;s per-matrix allocation idea; its genetic search covers matrix-specific levels but within low-rank approximation.</p>
+    <p><b>The one difference that matters.</b> Task-specific low-rank projection pruning for a single task; no OBS head/channel pruning and no counted-MAC budget.</p>
+    <div class="sq">
+      <p class="sq_q">Q &middot; What is output-aligned projection, and is it the thesis&#x27;s SVD operator?</p>
+      <details><summary>Show the answer</summary><p>No—LLM-Sieve uses non-orthogonal projections aligned with layer outputs, whereas the thesis&#x27;s SVD is truncation-aware whitened SVD on q/o and gate/up/down.</p></details>
+    </div>
+  </details>
+</article>
+<article class="study-card" id="s8" data-cat="evo" data-n="8" data-text="tang et al. (2025) darwinlm: evolutionary structured pruning of large language models training-aware evolutionary structured pruning proposes training-aware structured pruning via evolutionary search with mutation, incorporating lightweight multistep training in the offspring population to assess post-compression training. primary comparator for evolutionary structured pruning; differs because it uses training-aware selection that the thesis excludes. trains offspring on progressive tokens during selection and searches structured pruning only, with no training-free per-block obs/svd operator choice. why is darwinlm excluded from the thesis&#x27;s search loop? because its selection evaluates each offspring after lightweight multistep training, while the thesis forbids backprop and fine-tuning inside the search loop. evolutionary allocation search">
+  <div class="chead">
+    <span class="num">08</span>
+    <span class="cite">Tang et al. (2025)</span>
+    <span class="catpill">Evolutionary allocation search</span>
+    <a class="arx" href="https://arxiv.org/abs/2502.07780" target="_blank" rel="noopener noreferrer">arXiv:2502.07780 &nearr;</a>
+  </div>
+  <p class="stitle">DarwinLM: Evolutionary Structured Pruning of Large Language Models</p>
+  <p class="line"><span class="lbl">In one line</span>Proposes training-aware structured pruning via evolutionary search with mutation, incorporating lightweight multistep training in the offspring population to assess post-compression training.</p>
+  <div class="handle">Training-aware evolutionary structured pruning</div>
+  <details class="smore">
+    <summary>Role &middot; the one difference &middot; a panel question</summary>
+    <p><b>Why it is in the review.</b> Primary comparator for evolutionary structured pruning; differs because it uses training-aware selection that the thesis excludes.</p>
+    <p><b>The one difference that matters.</b> Trains offspring on progressive tokens during selection and searches structured pruning only, with no training-free per-block OBS/SVD operator choice.</p>
+    <div class="sq">
+      <p class="sq_q">Q &middot; Why is DarwinLM excluded from the thesis&#x27;s search loop?</p>
+      <details><summary>Show the answer</summary><p>Because its selection evaluates each offspring after lightweight multistep training, while the thesis forbids backprop and fine-tuning inside the search loop.</p></details>
+    </div>
+  </details>
+</article>
+<article class="study-card" id="s9" data-cat="evo" data-n="9" data-text="wu et al. (2025) evop: robust llm inference via evolutionary pruning cluster-sampled calibration plus evolutionary pruning patterns proposes evop, with cluster-based calibration dataset sampling and an evolutionary pruning-pattern search to find optimal pruning patterns per model. informs calibration-set construction and evolutionary pattern search; its calibration sampling is not the thesis&#x27;s fixed three-split design. focuses on diverse calibration sampling and pruning-pattern search for robust inference, not on per-block choice between obs pruning and whitened svd. does evop&#x27;s calibration sampling matter for the thesis&#x27;s splits? evop builds a more diverse calibration dataset, whereas the thesis fixes three disjoint splits (cov, fitness, test) and uses cov for obs covariances. evolutionary allocation search">
+  <div class="chead">
+    <span class="num">09</span>
+    <span class="cite">Wu et al. (2025)</span>
+    <span class="catpill">Evolutionary allocation search</span>
+    <a class="arx" href="https://arxiv.org/abs/2502.14910" target="_blank" rel="noopener noreferrer">arXiv:2502.14910 &nearr;</a>
+  </div>
+  <p class="stitle">EvoP: Robust LLM Inference via Evolutionary Pruning</p>
+  <p class="line"><span class="lbl">In one line</span>Proposes EvoP, with cluster-based calibration dataset sampling and an evolutionary pruning-pattern search to find optimal pruning patterns per model.</p>
+  <div class="handle">Cluster-sampled calibration plus evolutionary pruning patterns</div>
+  <details class="smore">
+    <summary>Role &middot; the one difference &middot; a panel question</summary>
+    <p><b>Why it is in the review.</b> Informs calibration-set construction and evolutionary pattern search; its calibration sampling is not the thesis&#x27;s fixed three-split design.</p>
+    <p><b>The one difference that matters.</b> Focuses on diverse calibration sampling and pruning-pattern search for robust inference, not on per-block choice between OBS pruning and whitened SVD.</p>
+    <div class="sq">
+      <p class="sq_q">Q &middot; Does EvoP&#x27;s calibration sampling matter for the thesis&#x27;s splits?</p>
+      <details><summary>Show the answer</summary><p>EvoP builds a more diverse calibration dataset, whereas the thesis fixes three disjoint splits (cov, fitness, test) and uses cov for OBS covariances.</p></details>
+    </div>
+  </details>
+</article>
+<article class="study-card" id="s10" data-cat="evo" data-n="10" data-text="li et al. (2026b) slimoo: interpretable multi-objective evolutionary search for llm depth pruning interpretable multi-objective depth-pruning search uses single-layer removal probing to build a task-layer importance map, then pareto-aware evolutionary search with nsga-ii selection for llm depth pruning. shows multi-objective evolutionary search for depth pruning; contrasts with the thesis&#x27;s single kl objective and per-block operator choice. depth-pruning only, using a task-layer prior and nsga-ii multi-objective selection over task deviation, without per-block obs/svd choice or counted-mac budget. does the thesis adopt slimoo&#x27;s multi-objective task scoring? no—slimoo optimizes multi-task trade-offs, whereas the thesis uses a single kl-to-dense fitness for its search; multi-objective work is deferred. evolutionary allocation search">
+  <div class="chead">
+    <span class="num">10</span>
+    <span class="cite">Li et al. (2026b)</span>
+    <span class="catpill">Evolutionary allocation search</span>
+    <a class="arx" href="https://arxiv.org/abs/2610.27812" target="_blank" rel="noopener noreferrer">arXiv:2610.27812 &nearr;</a>
+  </div>
+  <p class="stitle">SliMOO: Interpretable Multi-Objective Evolutionary Search for LLM Depth Pruning</p>
+  <p class="line"><span class="lbl">In one line</span>Uses single-layer removal probing to build a task-layer importance map, then Pareto-aware evolutionary search with NSGA-II selection for LLM depth pruning.</p>
+  <div class="handle">Interpretable multi-objective depth-pruning search</div>
+  <details class="smore">
+    <summary>Role &middot; the one difference &middot; a panel question</summary>
+    <p><b>Why it is in the review.</b> Shows multi-objective evolutionary search for depth pruning; contrasts with the thesis&#x27;s single KL objective and per-block operator choice.</p>
+    <p><b>The one difference that matters.</b> Depth-pruning only, using a task-layer prior and NSGA-II multi-objective selection over task deviation, without per-block OBS/SVD choice or counted-MAC budget.</p>
+    <div class="sq">
+      <p class="sq_q">Q &middot; Does the thesis adopt SliMOO&#x27;s multi-objective task scoring?</p>
+      <details><summary>Show the answer</summary><p>No—SliMOO optimizes multi-task trade-offs, whereas the thesis uses a single KL-to-dense fitness for its search; multi-objective work is deferred.</p></details>
+    </div>
+  </details>
+</article>
+  </div>
+</section>
+<section class="cat-block" data-cat="other" id="cat-other">
+  <h2>Other search-based allocation &middot; 9</h2>
+  <p class="catdesc">Non-evolutionary budgeted allocation: NAS, Bayesian optimisation, knapsack/integer programming, zero-order search, or exhaustive/greedy search, some under latency or hardware objectives. They search allocation, not operator identity.</p>
+  <div class="study-list">
+    
+<article class="study-card" id="s11" data-cat="other" data-n="11" data-text="ji et al. (2024) adaptive feature-based low-rank compression of large language models via bayesian optimization bo for low-rank ranks estimates feature distributions with pooled covariance and uses bayesian optimization to allocate per-matrix low-rank dimensions for llm compression. informs rank allocation and feature covariance estimation for the thesis&#x27;s whitened svd operator. single low-rank operator; allocates ranks but does not search operators or compare against pruning under one counted-mac budget. does it allocate ranks across matrices? yes; it uses pooled covariance estimates of feature distributions and bayesian optimization to allocate low-rank dimensions, evaluated on llama-2 at equal compression. other search-based allocation">
+  <div class="chead">
+    <span class="num">11</span>
+    <span class="cite">Ji et al. (2024)</span>
+    <span class="catpill">Other search-based allocation</span>
+    <a class="arx" href="https://arxiv.org/abs/2405.10616" target="_blank" rel="noopener noreferrer">arXiv:2405.10616 &nearr;</a>
+  </div>
+  <p class="stitle">Adaptive Feature-based Low-Rank Compression of Large Language Models via Bayesian Optimization</p>
+  <p class="line"><span class="lbl">In one line</span>Estimates feature distributions with pooled covariance and uses Bayesian optimization to allocate per-matrix low-rank dimensions for LLM compression.</p>
+  <div class="handle">BO for low-rank ranks</div>
+  <details class="smore">
+    <summary>Role &middot; the one difference &middot; a panel question</summary>
+    <p><b>Why it is in the review.</b> Informs rank allocation and feature covariance estimation for the thesis&#x27;s whitened SVD operator.</p>
+    <p><b>The one difference that matters.</b> Single low-rank operator; allocates ranks but does not search operators or compare against pruning under one counted-MAC budget.</p>
+    <div class="sq">
+      <p class="sq_q">Q &middot; Does it allocate ranks across matrices?</p>
+      <details><summary>Show the answer</summary><p>Yes; it uses pooled covariance estimates of feature distributions and Bayesian optimization to allocate low-rank dimensions, evaluated on LLaMA-2 at equal compression.</p></details>
+    </div>
+  </details>
+</article>
+<article class="study-card" id="s12" data-cat="other" data-n="12" data-text="sukthanker et al. (2024) compressing large language models with automated sub-network search nas for latency-pareto sub-networks casts llm compression as neural architecture search, pruning attention heads, neurons and layers to find pareto-optimal sub-networks balancing performance and on-device latency. example of search-based allocation over structural components, motivating the thesis&#x27;s search over whole-block pruning and low-rank choices. finds sub-networks with latency objectives and hardware pareto trade-offs; no hybrid operator choice, no counted-mac budget, and no search-time kl-to-dense fitness. does it target latency rather than macs? yes; it searches pruned attention-head, neuron and layer sub-networks for pareto-optimal performance and on-device latency, reporting up to 22% latency improvement. other search-based allocation">
+  <div class="chead">
+    <span class="num">12</span>
+    <span class="cite">Sukthanker et al. (2024)</span>
+    <span class="catpill">Other search-based allocation</span>
+    <a class="arx" href="https://arxiv.org/abs/2410.06479" target="_blank" rel="noopener noreferrer">arXiv:2410.06479 &nearr;</a>
+  </div>
+  <p class="stitle">Compressing Large Language Models with Automated Sub-Network Search</p>
+  <p class="line"><span class="lbl">In one line</span>Casts LLM compression as neural architecture search, pruning attention heads, neurons and layers to find Pareto-optimal sub-networks balancing performance and on-device latency.</p>
+  <div class="handle">NAS for latency-Pareto sub-networks</div>
+  <details class="smore">
+    <summary>Role &middot; the one difference &middot; a panel question</summary>
+    <p><b>Why it is in the review.</b> Example of search-based allocation over structural components, motivating the thesis&#x27;s search over whole-block pruning and low-rank choices.</p>
+    <p><b>The one difference that matters.</b> Finds sub-networks with latency objectives and hardware Pareto trade-offs; no hybrid operator choice, no counted-MAC budget, and no search-time KL-to-dense fitness.</p>
+    <div class="sq">
+      <p class="sq_q">Q &middot; Does it target latency rather than MACs?</p>
+      <details><summary>Show the answer</summary><p>Yes; it searches pruned attention-head, neuron and layer sub-networks for Pareto-optimal performance and on-device latency, reporting up to 22% latency improvement.</p></details>
+    </div>
+  </details>
+</article>
+<article class="study-card" id="s13" data-cat="other" data-n="13" data-text="su et al. (2025) gptailor: large language model pruning through layer cutting and stitching layer cutting and stitching compresses models by combining or merging layers from finetuned variants, formulating layer removal, selection and merging as a zero-order optimization search. illustrates zero-order layer-level search over candidate models, a depth-only alternative to the thesis&#x27;s per-block operator and rung search. requires finetuned model variants and merges layers; it is depth-only and offers no hybrid pruning/svd operator choice under a counted-mac budget. does it need finetuned models? yes; it searches layer removal, selection and merging across finetuned variants, keeping about 97.3% of llama2-13b performance while removing ~25% of parameters. other search-based allocation">
+  <div class="chead">
+    <span class="num">13</span>
+    <span class="cite">Su et al. (2025)</span>
+    <span class="catpill">Other search-based allocation</span>
+    <a class="arx" href="https://arxiv.org/abs/2506.20480" target="_blank" rel="noopener noreferrer">arXiv:2506.20480 &nearr;</a>
+  </div>
+  <p class="stitle">GPTailor: Large Language Model Pruning Through Layer Cutting and Stitching</p>
+  <p class="line"><span class="lbl">In one line</span>Compresses models by combining or merging layers from finetuned variants, formulating layer removal, selection and merging as a zero-order optimization search.</p>
+  <div class="handle">Layer cutting and stitching</div>
+  <details class="smore">
+    <summary>Role &middot; the one difference &middot; a panel question</summary>
+    <p><b>Why it is in the review.</b> Illustrates zero-order layer-level search over candidate models, a depth-only alternative to the thesis&#x27;s per-block operator and rung search.</p>
+    <p><b>The one difference that matters.</b> Requires finetuned model variants and merges layers; it is depth-only and offers no hybrid pruning/SVD operator choice under a counted-MAC budget.</p>
+    <div class="sq">
+      <p class="sq_q">Q &middot; Does it need finetuned models?</p>
+      <details><summary>Show the answer</summary><p>Yes; it searches layer removal, selection and merging across finetuned variants, keeping about 97.3% of Llama2-13B performance while removing ~25% of parameters.</p></details>
+    </div>
+  </details>
+</article>
+<article class="study-card" id="s14" data-cat="other" data-n="14" data-text="ali et al. (2026) multi-objective structured pruning of llms for latency and model size optimization two-stage latency-aware pruning proposes a hardware-aware two-stage pruning framework: multi-objective depth pruning removes attention and mlp blocks, then parallel bayesian optimization searches layer-wise pruning ratios. represents latency-constrained multi-objective allocation across layers, heads and mlp dimensions, contrasting with the thesis&#x27;s single counted-mac budget. optimizes latency and model size for edge hardware and prunes within layers; no low-rank operator alternative and no matched counted-mac comparison. is the objective latency or macs? latency and model size; it uses multi-objective depth pruning followed by parallel bayesian optimization for layer-wise ratios under latency constraints. other search-based allocation">
+  <div class="chead">
+    <span class="num">14</span>
+    <span class="cite">Ali et al. (2026)</span>
+    <span class="catpill">Other search-based allocation</span>
+    <a class="arx" href="https://arxiv.org/abs/2607.22583" target="_blank" rel="noopener noreferrer">arXiv:2607.22583 &nearr;</a>
+  </div>
+  <p class="stitle">Multi-Objective Structured Pruning of LLMs for Latency and Model Size Optimization</p>
+  <p class="line"><span class="lbl">In one line</span>Proposes a hardware-aware two-stage pruning framework: multi-objective depth pruning removes attention and MLP blocks, then parallel Bayesian optimization searches layer-wise pruning ratios.</p>
+  <div class="handle">Two-stage latency-aware pruning</div>
+  <details class="smore">
+    <summary>Role &middot; the one difference &middot; a panel question</summary>
+    <p><b>Why it is in the review.</b> Represents latency-constrained multi-objective allocation across layers, heads and MLP dimensions, contrasting with the thesis&#x27;s single counted-MAC budget.</p>
+    <p><b>The one difference that matters.</b> Optimizes latency and model size for edge hardware and prunes within layers; no low-rank operator alternative and no matched counted-MAC comparison.</p>
+    <div class="sq">
+      <p class="sq_q">Q &middot; Is the objective latency or MACs?</p>
+      <details><summary>Show the answer</summary><p>Latency and model size; it uses multi-objective depth pruning followed by parallel Bayesian optimization for layer-wise ratios under latency constraints.</p></details>
+    </div>
+  </details>
+</article>
+<article class="study-card" id="s15" data-cat="other" data-n="15" data-text="goel et al. (2026) unifying depth and width pruning for llms via binary knapsack optimization knapsack depth-width pruning (sniper) presents sniper, a two-stage structured pruning framework that solves a binary knapsack over coarse components, then applies fine-grained pruning to meet strict budget constraints. shows knapsack optimization for budget-adherent allocation, a non-evolutionary alternative informing the thesis&#x27;s counted-mac constraint. depth and width pruning only, driven by fixed importance estimates; it lacks an svd operator choice and the thesis&#x27;s search-based fitness evaluation. does it meet budgets exactly? yes; sniper solves a knapsack over coarse components and prunes fine-grained to meet strict budgets, reporting a 0.98 craft budget-fidelity score. other search-based allocation">
+  <div class="chead">
+    <span class="num">15</span>
+    <span class="cite">Goel et al. (2026)</span>
+    <span class="catpill">Other search-based allocation</span>
+    <a class="arx" href="https://arxiv.org/abs/2608.12953" target="_blank" rel="noopener noreferrer">arXiv:2608.12953 &nearr;</a>
+  </div>
+  <p class="stitle">Unifying Depth and Width Pruning for LLMs via Binary Knapsack Optimization</p>
+  <p class="line"><span class="lbl">In one line</span>Presents SNIPER, a two-stage structured pruning framework that solves a binary knapsack over coarse components, then applies fine-grained pruning to meet strict budget constraints.</p>
+  <div class="handle">Knapsack depth-width pruning (SNIPER)</div>
+  <details class="smore">
+    <summary>Role &middot; the one difference &middot; a panel question</summary>
+    <p><b>Why it is in the review.</b> Shows knapsack optimization for budget-adherent allocation, a non-evolutionary alternative informing the thesis&#x27;s counted-MAC constraint.</p>
+    <p><b>The one difference that matters.</b> Depth and width pruning only, driven by fixed importance estimates; it lacks an SVD operator choice and the thesis&#x27;s search-based fitness evaluation.</p>
+    <div class="sq">
+      <p class="sq_q">Q &middot; Does it meet budgets exactly?</p>
+      <details><summary>Show the answer</summary><p>Yes; SNIPER solves a knapsack over coarse components and prunes fine-grained to meet strict budgets, reporting a 0.98 CRAFT budget-fidelity score.</p></details>
+    </div>
+  </details>
+</article>
+<article class="study-card" id="s16" data-cat="other" data-n="16" data-text="la et al. (2026) joint structural pruning and mixed-precision quantization for llm compression joint pruning and mixed-precision ptq proposes a mixed-precision post-training quantization method that minimizes global error propagation, jointly learning structural pruning decisions and quantization policies in one search space. shows joint search over compression decisions; it informs the thesis&#x27;s search framing but adds quantization, which the thesis does not use. jointly searches pruning and mixed-precision quantization targeting ultra-low bit widths; no low-rank operator and no counted-mac budget. does it involve quantization? yes; it jointly learns structural pruning decisions and mixed-precision quantization policies in a unified search space, targeting ultra-low precisions. other search-based allocation">
+  <div class="chead">
+    <span class="num">16</span>
+    <span class="cite">La et al. (2026)</span>
+    <span class="catpill">Other search-based allocation</span>
+    <a class="arx" href="https://arxiv.org/abs/2606.07819" target="_blank" rel="noopener noreferrer">arXiv:2606.07819 &nearr;</a>
+  </div>
+  <p class="stitle">Joint Structural Pruning and Mixed-Precision Quantization for LLM Compression</p>
+  <p class="line"><span class="lbl">In one line</span>Proposes a mixed-precision post-training quantization method that minimizes global error propagation, jointly learning structural pruning decisions and quantization policies in one search space.</p>
+  <div class="handle">Joint pruning and mixed-precision PTQ</div>
+  <details class="smore">
+    <summary>Role &middot; the one difference &middot; a panel question</summary>
+    <p><b>Why it is in the review.</b> Shows joint search over compression decisions; it informs the thesis&#x27;s search framing but adds quantization, which the thesis does not use.</p>
+    <p><b>The one difference that matters.</b> Jointly searches pruning and mixed-precision quantization targeting ultra-low bit widths; no low-rank operator and no counted-MAC budget.</p>
+    <div class="sq">
+      <p class="sq_q">Q &middot; Does it involve quantization?</p>
+      <details><summary>Show the answer</summary><p>Yes; it jointly learns structural pruning decisions and mixed-precision quantization policies in a unified search space, targeting ultra-low precisions.</p></details>
+    </div>
+  </details>
+</article>
+<article class="study-card" id="s17" data-cat="other" data-n="17" data-text="malettira et al. (2026) tracenas: zero-shot llm pruning via gradient trace correlation zero-shot nas via gradient traces proposes tracenas, a training-free neural architecture search that jointly explores depth and width pruning using a scale-invariant zero-shot gradient-trace proxy. training-free search over depth and width, informing the thesis&#x27;s per-block allocation but with a single pruning operator family. pruning only (depth and width); uses gradient-trace loss-landscape alignment as proxy and targets post-pruning training, with no hybrid svd choice. does it require training? no; tracenas is training-free, searching depth and width via a zero-shot gradient-trace proxy that selects pruned models likely to benefit from later post-pruning training. other search-based allocation">
+  <div class="chead">
+    <span class="num">17</span>
+    <span class="cite">Malettira et al. (2026)</span>
+    <span class="catpill">Other search-based allocation</span>
+    <a class="arx" href="https://arxiv.org/abs/2602.02891" target="_blank" rel="noopener noreferrer">arXiv:2602.02891 &nearr;</a>
+  </div>
+  <p class="stitle">TraceNAS: Zero-shot LLM Pruning via Gradient Trace Correlation</p>
+  <p class="line"><span class="lbl">In one line</span>Proposes TraceNAS, a training-free neural architecture search that jointly explores depth and width pruning using a scale-invariant zero-shot gradient-trace proxy.</p>
+  <div class="handle">Zero-shot NAS via gradient traces</div>
+  <details class="smore">
+    <summary>Role &middot; the one difference &middot; a panel question</summary>
+    <p><b>Why it is in the review.</b> Training-free search over depth and width, informing the thesis&#x27;s per-block allocation but with a single pruning operator family.</p>
+    <p><b>The one difference that matters.</b> Pruning only (depth and width); uses gradient-trace loss-landscape alignment as proxy and targets post-pruning training, with no hybrid SVD choice.</p>
+    <div class="sq">
+      <p class="sq_q">Q &middot; Does it require training?</p>
+      <details><summary>Show the answer</summary><p>No; TraceNAS is training-free, searching depth and width via a zero-shot gradient-trace proxy that selects pruned models likely to benefit from later post-pruning training.</p></details>
+    </div>
+  </details>
+</article>
+<article class="study-card" id="s18" data-cat="other" data-n="18" data-text="su et al. (2026) repair changes which layers to remove: exact optima for depth pruning of language models repair-aware exact depth pruning enumerates every subset of layer groups exactly with and without linear repair, then uses the best repaired block to select layers via greedy search. shows the best layers depend on the repair applied; motivates judging allocations after compensation, not only before it. depth pruning with linear repair; exhaustive subsets, no width pruning, no svd operator choice, and no counted-mac search. does repair change the best layers? yes; linear repair absorbs interaction among nearby layers and moves the optimum from a split layout to a contiguous block, so layers should be selected under the repair applied. other search-based allocation">
+  <div class="chead">
+    <span class="num">18</span>
+    <span class="cite">Su et al. (2026)</span>
+    <span class="catpill">Other search-based allocation</span>
+    <a class="arx" href="https://arxiv.org/abs/2610.30552" target="_blank" rel="noopener noreferrer">arXiv:2610.30552 &nearr;</a>
+  </div>
+  <p class="stitle">Repair Changes Which Layers to Remove: Exact Optima for Depth Pruning of Language Models</p>
+  <p class="line"><span class="lbl">In one line</span>Enumerates every subset of layer groups exactly with and without linear repair, then uses the best repaired block to select layers via greedy search.</p>
+  <div class="handle">Repair-aware exact depth pruning</div>
+  <details class="smore">
+    <summary>Role &middot; the one difference &middot; a panel question</summary>
+    <p><b>Why it is in the review.</b> Shows the best layers depend on the repair applied; motivates judging allocations after compensation, not only before it.</p>
+    <p><b>The one difference that matters.</b> Depth pruning with linear repair; exhaustive subsets, no width pruning, no SVD operator choice, and no counted-MAC search.</p>
+    <div class="sq">
+      <p class="sq_q">Q &middot; Does repair change the best layers?</p>
+      <details><summary>Show the answer</summary><p>Yes; linear repair absorbs interaction among nearby layers and moves the optimum from a split layout to a contiguous block, so layers should be selected under the repair applied.</p></details>
+    </div>
+  </details>
+</article>
+<article class="study-card" id="s19" data-cat="other" data-n="19" data-text="thoma et al. (2026) advancing svd-based llm compression via layer-wise error model search ilp rank allocation with layer-wise error models introduces layer-wise error modeling search, an error surrogate combining local and global layer importance plus propagation bias, allocating global ranks via integer linear programming. informs non-uniform rank allocation with an error surrogate for whitened svd; ilp allocation, not operator search. svd-only rank allocation via ilp with an error surrogate and kfac-svd; no pruning-operator choice and no counted-mac search budget. does it use ilp for rank allocation? yes; lems allocates global ranks through an ilp formulation using a layer-wise error surrogate, and kfac-svd improves decomposition, with gains across mistral, qwen3 and llama 3. other search-based allocation">
+  <div class="chead">
+    <span class="num">19</span>
+    <span class="cite">Thoma et al. (2026)</span>
+    <span class="catpill">Other search-based allocation</span>
+    <a class="arx" href="https://arxiv.org/abs/2610.32878" target="_blank" rel="noopener noreferrer">arXiv:2610.32878 &nearr;</a>
+  </div>
+  <p class="stitle">Advancing SVD-based LLM Compression via Layer-Wise Error Model Search</p>
+  <p class="line"><span class="lbl">In one line</span>Introduces Layer-wise Error Modeling Search, an error surrogate combining local and global layer importance plus propagation bias, allocating global ranks via integer linear programming.</p>
+  <div class="handle">ILP rank allocation with layer-wise error models</div>
+  <details class="smore">
+    <summary>Role &middot; the one difference &middot; a panel question</summary>
+    <p><b>Why it is in the review.</b> Informs non-uniform rank allocation with an error surrogate for whitened SVD; ILP allocation, not operator search.</p>
+    <p><b>The one difference that matters.</b> SVD-only rank allocation via ILP with an error surrogate and KFAC-SVD; no pruning-operator choice and no counted-MAC search budget.</p>
+    <div class="sq">
+      <p class="sq_q">Q &middot; Does it use ILP for rank allocation?</p>
+      <details><summary>Show the answer</summary><p>Yes; LEMS allocates global ranks through an ILP formulation using a layer-wise error surrogate, and KFAC-SVD improves decomposition, with gains across Mistral, Qwen3 and Llama 3.</p></details>
+    </div>
+  </details>
+</article>
+  </div>
+</section>
+<section class="cat-block" data-cat="hybrid" id="cat-hybrid">
+  <h2>Hybrid pruning + low-rank &middot; 10</h2>
+  <p class="catdesc">Methods that combine structured pruning with low-rank decomposition or fix an operator per sub-layer. The closest prior art for the fixed-attention-SVD/MLP-prune rule and the fixed-composition alternatives.</p>
+  <div class="study-list">
+    
+<article class="study-card" id="s20" data-cat="hybrid" data-n="20" data-text="wang et al. (2019) structured pruning of large language models low-rank factor pruning parameterizes each weight matrix by its low-rank factorization and adaptively removes rank-1 components during training, pruning language models. shows structured pruning can be expressed as low-rank factor removal, a framing the hybrid category builds on. removes rank-1 components during training; evohybrid-slm is training-free and searches between obs pruning and whitened svd. does this pruning require training, and how does that affect comparability? yes: rank-1 components are removed during training, whereas the thesis evaluates only training-free operators, so this is a reference rather than a baseline. hybrid pruning + low-rank">
+  <div class="chead">
+    <span class="num">20</span>
+    <span class="cite">Wang et al. (2019)</span>
+    <span class="catpill">Hybrid pruning + low-rank</span>
+    <a class="arx" href="https://arxiv.org/abs/1910.04732" target="_blank" rel="noopener noreferrer">arXiv:1910.04732 &nearr;</a>
+  </div>
+  <p class="stitle">Structured Pruning of Large Language Models</p>
+  <p class="line"><span class="lbl">In one line</span>Parameterizes each weight matrix by its low-rank factorization and adaptively removes rank-1 components during training, pruning language models.</p>
+  <div class="handle">Low-rank factor pruning</div>
+  <details class="smore">
+    <summary>Role &middot; the one difference &middot; a panel question</summary>
+    <p><b>Why it is in the review.</b> Shows structured pruning can be expressed as low-rank factor removal, a framing the hybrid category builds on.</p>
+    <p><b>The one difference that matters.</b> Removes rank-1 components during training; EvoHybrid-SLM is training-free and searches between OBS pruning and whitened SVD.</p>
+    <div class="sq">
+      <p class="sq_q">Q &middot; Does this pruning require training, and how does that affect comparability?</p>
+      <details><summary>Show the answer</summary><p>Yes: rank-1 components are removed during training, whereas the thesis evaluates only training-free operators, so this is a reference rather than a baseline.</p></details>
+    </div>
+  </details>
+</article>
+<article class="study-card" id="s21" data-cat="hybrid" data-n="21" data-text="li et al. (2023) losparse: structured compression of large language models based on low-rank and sparse approximation low-rank plus sparse sum approximates each weight matrix as the sum of a low-rank and a sparse matrix, combining low-rank compression with neuron pruning. informs the composite pruning-plus-low-rank representation in this category, where both act on the same weight matrix. applies low-rank and sparse components together within each matrix; the thesis instead chooses one operator per block by search under a counted-mac budget. does losparse search over operators, or fix the decomposition? it fixes a sum of low-rank and sparse components per matrix rather than searching per-block operator choices, and it is not mac-budget matched. hybrid pruning + low-rank">
+  <div class="chead">
+    <span class="num">21</span>
+    <span class="cite">Li et al. (2023)</span>
+    <span class="catpill">Hybrid pruning + low-rank</span>
+    <a class="arx" href="https://arxiv.org/abs/2306.11222" target="_blank" rel="noopener noreferrer">arXiv:2306.11222 &nearr;</a>
+  </div>
+  <p class="stitle">LoSparse: Structured Compression of Large Language Models based on Low-Rank and Sparse Approximation</p>
+  <p class="line"><span class="lbl">In one line</span>Approximates each weight matrix as the sum of a low-rank and a sparse matrix, combining low-rank compression with neuron pruning.</p>
+  <div class="handle">Low-rank plus sparse sum</div>
+  <details class="smore">
+    <summary>Role &middot; the one difference &middot; a panel question</summary>
+    <p><b>Why it is in the review.</b> Informs the composite pruning-plus-low-rank representation in this category, where both act on the same weight matrix.</p>
+    <p><b>The one difference that matters.</b> Applies low-rank and sparse components together within each matrix; the thesis instead chooses one operator per block by search under a counted-MAC budget.</p>
+    <div class="sq">
+      <p class="sq_q">Q &middot; Does LoSparse search over operators, or fix the decomposition?</p>
+      <details><summary>Show the answer</summary><p>It fixes a sum of low-rank and sparse components per matrix rather than searching per-block operator choices, and it is not MAC-budget matched.</p></details>
+    </div>
+  </details>
+</article>
+<article class="study-card" id="s22" data-cat="hybrid" data-n="22" data-text="ren &amp; zhu (2023) low-rank prune-and-factorize for language model compression prune-then-factorize with svd prunes then factorizes: uses first-order pruning to expose low-rank sparsity patterns, with sparsity-aware svd and mixed-rank fine-tuning. informs the sequential prune-then-factorize extension the thesis defers, and the interaction between pruning and factorization quality. runs pruning before factorization and fine-tunes; the thesis keeps one operator per block, no training, and a counted-mac budget. does the thesis allow a sequential prune-then-svd pipeline? only as a deferred secondary extension if a spectrum-decay test passes; the main search picks a single operator per block. hybrid pruning + low-rank">
+  <div class="chead">
+    <span class="num">22</span>
+    <span class="cite">Ren &amp; Zhu (2023)</span>
+    <span class="catpill">Hybrid pruning + low-rank</span>
+    <a class="arx" href="https://arxiv.org/abs/2306.14152" target="_blank" rel="noopener noreferrer">arXiv:2306.14152 &nearr;</a>
+  </div>
+  <p class="stitle">Low-Rank Prune-And-Factorize for Language Model Compression</p>
+  <p class="line"><span class="lbl">In one line</span>Prunes then factorizes: uses first-order pruning to expose low-rank sparsity patterns, with sparsity-aware SVD and mixed-rank fine-tuning.</p>
+  <div class="handle">Prune-then-factorize with SVD</div>
+  <details class="smore">
+    <summary>Role &middot; the one difference &middot; a panel question</summary>
+    <p><b>Why it is in the review.</b> Informs the sequential prune-then-factorize extension the thesis defers, and the interaction between pruning and factorization quality.</p>
+    <p><b>The one difference that matters.</b> Runs pruning before factorization and fine-tunes; the thesis keeps one operator per block, no training, and a counted-MAC budget.</p>
+    <div class="sq">
+      <p class="sq_q">Q &middot; Does the thesis allow a sequential prune-then-SVD pipeline?</p>
+      <details><summary>Show the answer</summary><p>Only as a deferred secondary extension if a spectrum-decay test passes; the main search picks a single operator per block.</p></details>
+    </div>
+  </details>
+</article>
+<article class="study-card" id="s23" data-cat="hybrid" data-n="23" data-text="li et al. (2024) lorap: transformer sub-layers deserve differentiated structured compression for large language models fixed attention-svd, mlp-prune observes attention sub-layers are low-rank while ffn is not; applies activation-weighted svd with rank allocation to mha and gradient-free structured pruning to ffn. motivates the fixed attention-svd/ffn-prune rule the thesis includes as a searched-rungs baseline. assigns operators by sub-layer from an observation rather than searching the assignment under a matched counted-mac budget. is the fixed attention-svd/mlp-prune assignment a baseline in the thesis? yes: it appears as the fixed_operator arm, where operators are pinned to that rule while rungs are searched against the same budget. hybrid pruning + low-rank">
+  <div class="chead">
+    <span class="num">23</span>
+    <span class="cite">Li et al. (2024)</span>
+    <span class="catpill">Hybrid pruning + low-rank</span>
+    <a class="arx" href="https://arxiv.org/abs/2404.09695" target="_blank" rel="noopener noreferrer">arXiv:2404.09695 &nearr;</a>
+  </div>
+  <p class="stitle">LoRAP: Transformer Sub-Layers Deserve Differentiated Structured Compression for Large Language Models</p>
+  <p class="line"><span class="lbl">In one line</span>Observes attention sub-layers are low-rank while FFN is not; applies activation-weighted SVD with rank allocation to MHA and gradient-free structured pruning to FFN.</p>
+  <div class="handle">Fixed attention-SVD, MLP-prune</div>
+  <details class="smore">
+    <summary>Role &middot; the one difference &middot; a panel question</summary>
+    <p><b>Why it is in the review.</b> Motivates the fixed attention-SVD/FFN-prune rule the thesis includes as a searched-rungs baseline.</p>
+    <p><b>The one difference that matters.</b> Assigns operators by sub-layer from an observation rather than searching the assignment under a matched counted-MAC budget.</p>
+    <div class="sq">
+      <p class="sq_q">Q &middot; Is the fixed attention-SVD/MLP-prune assignment a baseline in the thesis?</p>
+      <details><summary>Show the answer</summary><p>Yes: it appears as the fixed_operator arm, where operators are pinned to that rule while rungs are searched against the same budget.</p></details>
+    </div>
+  </details>
+</article>
+<article class="study-card" id="s24" data-cat="hybrid" data-n="24" data-text="yang et al. (2024) moe-i$^2$: compressing mixture of experts models through inter-expert pruning and intra-expert low-rank decomposition moe two-stage compression compresses mixture-of-experts llms in two stages: layer-wise genetic search for expert pruning ratios, then low-rank decomposition inside remaining experts. shows evolutionary search over pruning ratios, but for moe experts and with a sequential low-rank stage. targeted at mixture-of-experts layers with a fixed prune-then-decompose order; the thesis is dense-transformer with no moe. does the thesis&#x27;s search adapt to moe layers? no: the thesis is scoped to dense qwen2 blocks at 0.5b and 1.5b; moe compression is out of scope and not evaluated. hybrid pruning + low-rank">
+  <div class="chead">
+    <span class="num">24</span>
+    <span class="cite">Yang et al. (2024)</span>
+    <span class="catpill">Hybrid pruning + low-rank</span>
+    <a class="arx" href="https://arxiv.org/abs/2411.01016" target="_blank" rel="noopener noreferrer">arXiv:2411.01016 &nearr;</a>
+  </div>
+  <p class="stitle">MoE-I$^2$: Compressing Mixture of Experts Models through Inter-Expert Pruning and Intra-Expert Low-Rank Decomposition</p>
+  <p class="line"><span class="lbl">In one line</span>Compresses mixture-of-experts LLMs in two stages: layer-wise genetic search for expert pruning ratios, then low-rank decomposition inside remaining experts.</p>
+  <div class="handle">MoE two-stage compression</div>
+  <details class="smore">
+    <summary>Role &middot; the one difference &middot; a panel question</summary>
+    <p><b>Why it is in the review.</b> Shows evolutionary search over pruning ratios, but for MoE experts and with a sequential low-rank stage.</p>
+    <p><b>The one difference that matters.</b> Targeted at mixture-of-experts layers with a fixed prune-then-decompose order; the thesis is dense-transformer with no MoE.</p>
+    <div class="sq">
+      <p class="sq_q">Q &middot; Does the thesis&#x27;s search adapt to MoE layers?</p>
+      <details><summary>Show the answer</summary><p>No: the thesis is scoped to dense Qwen2 blocks at 0.5B and 1.5B; MoE compression is out of scope and not evaluated.</p></details>
+    </div>
+  </details>
+</article>
+<article class="study-card" id="s25" data-cat="hybrid" data-n="25" data-text="he &amp; lin (2025) olica: efficient structured pruning of large language models without retraining olica without retraining prunes without retraining by applying pca to attention matrix products and a linear calibration to reconstruct pruned ffn residual errors. closest training-free hybrid: structured pruning plus low-rank residual calibration without retraining. fixed assignment of pca to attention and linear calibration to ffn; no search over operators or counted-mac budget. does low-rank calibration need a budget-matched comparison against searched obs? yes, any comparison must be at matched counted macs; olica fixes its assignment and does not search operator choices. hybrid pruning + low-rank">
+  <div class="chead">
+    <span class="num">25</span>
+    <span class="cite">He &amp; Lin (2025)</span>
+    <span class="catpill">Hybrid pruning + low-rank</span>
+    <a class="arx" href="https://arxiv.org/abs/2506.08436" target="_blank" rel="noopener noreferrer">arXiv:2506.08436 &nearr;</a>
+  </div>
+  <p class="stitle">Olica: Efficient Structured Pruning of Large Language Models without Retraining</p>
+  <p class="line"><span class="lbl">In one line</span>Prunes without retraining by applying PCA to attention matrix products and a linear calibration to reconstruct pruned FFN residual errors.</p>
+  <div class="handle">Olica without retraining</div>
+  <details class="smore">
+    <summary>Role &middot; the one difference &middot; a panel question</summary>
+    <p><b>Why it is in the review.</b> Closest training-free hybrid: structured pruning plus low-rank residual calibration without retraining.</p>
+    <p><b>The one difference that matters.</b> Fixed assignment of PCA to attention and linear calibration to FFN; no search over operators or counted-MAC budget.</p>
+    <div class="sq">
+      <p class="sq_q">Q &middot; Does low-rank calibration need a budget-matched comparison against searched OBS?</p>
+      <details><summary>Show the answer</summary><p>Yes, any comparison must be at matched counted MACs; Olica fixes its assignment and does not search operator choices.</p></details>
+    </div>
+  </details>
+</article>
+<article class="study-card" id="s26" data-cat="hybrid" data-n="26" data-text="smith et al. (2025) flexigpt: pruning and extending large language models with low-rank weight sharing prune-and-replace with adapters prunes blocks by importance score and replaces them with weight-shared unpruned counterparts plus block-specific low-rank adapters, learned with output normalization. illustrates weight-sharing repair after block removal, which the thesis excludes because it requires learning replacement blocks. requires training low-rank replacement blocks; the thesis&#x27;s operators are applied training-free with no fine-tuning in the search loop. is adapter training comparable to the thesis&#x27;s training-free operators? no: flexigpt learns replacement blocks, while the thesis keeps training out of the loop and only reports optional lora recovery separately. hybrid pruning + low-rank">
+  <div class="chead">
+    <span class="num">26</span>
+    <span class="cite">Smith et al. (2025)</span>
+    <span class="catpill">Hybrid pruning + low-rank</span>
+    <a class="arx" href="https://arxiv.org/abs/2501.14713" target="_blank" rel="noopener noreferrer">arXiv:2501.14713 &nearr;</a>
+  </div>
+  <p class="stitle">FlexiGPT: Pruning and Extending Large Language Models with Low-Rank Weight Sharing</p>
+  <p class="line"><span class="lbl">In one line</span>Prunes blocks by importance score and replaces them with weight-shared unpruned counterparts plus block-specific low-rank adapters, learned with output normalization.</p>
+  <div class="handle">Prune-and-replace with adapters</div>
+  <details class="smore">
+    <summary>Role &middot; the one difference &middot; a panel question</summary>
+    <p><b>Why it is in the review.</b> Illustrates weight-sharing repair after block removal, which the thesis excludes because it requires learning replacement blocks.</p>
+    <p><b>The one difference that matters.</b> Requires training low-rank replacement blocks; the thesis&#x27;s operators are applied training-free with no fine-tuning in the search loop.</p>
+    <div class="sq">
+      <p class="sq_q">Q &middot; Is adapter training comparable to the thesis&#x27;s training-free operators?</p>
+      <details><summary>Show the answer</summary><p>No: FlexiGPT learns replacement blocks, while the thesis keeps training out of the loop and only reports optional LoRA recovery separately.</p></details>
+    </div>
+  </details>
+</article>
+<article class="study-card" id="s27" data-cat="hybrid" data-n="27" data-text="barker et al. (2026) heterogeneous structured pruning under resource constraints for hardware-efficient large language models heterogeneous hardware-aware pruning searches a heterogeneous space of dense, unstructured, 2:4, block-sparse and head/channel options, picking one per sublayer under latency and memory budgets. one study selecting among sparsity formats per layer under a resource budget; informs the per-block choice framing, but latency-based. uses latency and memory models on an edge device, not a counted-mac budget, and offers pruning formats rather than obs or whitened svd. is hsp&#x27;s per-sublayer choice a counted-mac budget problem? no: hsp constrains latency and memory with hardware models, while the thesis constrains actual counted linear-projection macs with lm_head fixed. hybrid pruning + low-rank">
+  <div class="chead">
+    <span class="num">27</span>
+    <span class="cite">Barker et al. (2026)</span>
+    <span class="catpill">Hybrid pruning + low-rank</span>
+    <a class="arx" href="https://arxiv.org/abs/2610.15781" target="_blank" rel="noopener noreferrer">arXiv:2610.15781 &nearr;</a>
+  </div>
+  <p class="stitle">Heterogeneous Structured Pruning Under Resource Constraints for Hardware-Efficient Large Language Models</p>
+  <p class="line"><span class="lbl">In one line</span>Searches a heterogeneous space of dense, unstructured, 2:4, block-sparse and head/channel options, picking one per sublayer under latency and memory budgets.</p>
+  <div class="handle">Heterogeneous hardware-aware pruning</div>
+  <details class="smore">
+    <summary>Role &middot; the one difference &middot; a panel question</summary>
+    <p><b>Why it is in the review.</b> One study selecting among sparsity formats per layer under a resource budget; informs the per-block choice framing, but latency-based.</p>
+    <p><b>The one difference that matters.</b> Uses latency and memory models on an edge device, not a counted-MAC budget, and offers pruning formats rather than OBS or whitened SVD.</p>
+    <div class="sq">
+      <p class="sq_q">Q &middot; Is HSP&#x27;s per-sublayer choice a counted-MAC budget problem?</p>
+      <details><summary>Show the answer</summary><p>No: HSP constrains latency and memory with hardware models, while the thesis constrains actual counted linear-projection MACs with lm_head fixed.</p></details>
+    </div>
+  </details>
+</article>
+<article class="study-card" id="s28" data-cat="hybrid" data-n="28" data-text="huang et al. (2026) sola: leveraging soft activation sparsity and low-rank decomposition for large language model compression soft activation sparsity plus svd training-free method that keeps components that most contribute to inference and compresses the rest by low-rank decomposition, with adaptive component-wise rank allocation. informs training-free low-rank rank allocation inside ffn, the same operator family the thesis&#x27;s svd option draws on. applies one low-rank operator to ffn components with retention chosen from activations, not per-block operator search under counted macs. does sola search over operators per block? no: it fixes low-rank decomposition on retained ffn components and allocates ranks adaptively, without choosing between pruning and svd per block. hybrid pruning + low-rank">
+  <div class="chead">
+    <span class="num">28</span>
+    <span class="cite">Huang et al. (2026)</span>
+    <span class="catpill">Hybrid pruning + low-rank</span>
+    <a class="arx" href="https://arxiv.org/abs/2604.03258" target="_blank" rel="noopener noreferrer">arXiv:2604.03258 &nearr;</a>
+  </div>
+  <p class="stitle">SoLA: Leveraging Soft Activation Sparsity and Low-Rank Decomposition for Large Language Model Compression</p>
+  <p class="line"><span class="lbl">In one line</span>Training-free method that keeps components that most contribute to inference and compresses the rest by low-rank decomposition, with adaptive component-wise rank allocation.</p>
+  <div class="handle">Soft activation sparsity plus SVD</div>
+  <details class="smore">
+    <summary>Role &middot; the one difference &middot; a panel question</summary>
+    <p><b>Why it is in the review.</b> Informs training-free low-rank rank allocation inside FFN, the same operator family the thesis&#x27;s SVD option draws on.</p>
+    <p><b>The one difference that matters.</b> Applies one low-rank operator to FFN components with retention chosen from activations, not per-block operator search under counted MACs.</p>
+    <div class="sq">
+      <p class="sq_q">Q &middot; Does SoLA search over operators per block?</p>
+      <details><summary>Show the answer</summary><p>No: it fixes low-rank decomposition on retained FFN components and allocates ranks adaptively, without choosing between pruning and SVD per block.</p></details>
+    </div>
+  </details>
+</article>
+<article class="study-card" id="s29" data-cat="hybrid" data-n="29" data-text="yao &amp; gultepe (2026) spq: an ensemble technique for large language model compression svd-pruning-quantization ensemble method combines variance-retained svd on attention projections, activation-based mlp neuron pruning, and 8-bit post-training quantization of all linear layers. the fixed assignment the thesis&#x27;s fixed-operator arm formalises: svd on attention, pruning on mlp; it also adds quantization. fixes svd-on-attention, pruning-on-mlp, and adds 8-bit quantization; the thesis searches the assignment and excludes quantization. does the thesis&#x27;s fixed rule include quantization? no: the fixed_operator arm pins svd to attention and pruning to mlp and searches rungs; quantization is not part of the thesis. hybrid pruning + low-rank">
+  <div class="chead">
+    <span class="num">29</span>
+    <span class="cite">Yao &amp; Gultepe (2026)</span>
+    <span class="catpill">Hybrid pruning + low-rank</span>
+    <a class="arx" href="https://arxiv.org/abs/2602.18420" target="_blank" rel="noopener noreferrer">arXiv:2602.18420 &nearr;</a>
+  </div>
+  <p class="stitle">SPQ: An Ensemble Technique for Large Language Model Compression</p>
+  <p class="line"><span class="lbl">In one line</span>Combines variance-retained SVD on attention projections, activation-based MLP neuron pruning, and 8-bit post-training quantization of all linear layers.</p>
+  <div class="handle">SVD-pruning-quantization ensemble method</div>
+  <details class="smore">
+    <summary>Role &middot; the one difference &middot; a panel question</summary>
+    <p><b>Why it is in the review.</b> The fixed assignment the thesis&#x27;s fixed-operator arm formalises: SVD on attention, pruning on MLP; it also adds quantization.</p>
+    <p><b>The one difference that matters.</b> Fixes SVD-on-attention, pruning-on-MLP, and adds 8-bit quantization; the thesis searches the assignment and excludes quantization.</p>
+    <div class="sq">
+      <p class="sq_q">Q &middot; Does the thesis&#x27;s fixed rule include quantization?</p>
+      <details><summary>Show the answer</summary><p>No: the fixed_operator arm pins SVD to attention and pruning to MLP and searches rungs; quantization is not part of the thesis.</p></details>
+    </div>
+  </details>
+</article>
+  </div>
+</section>
+<section class="cat-block" data-cat="obs" id="cat-obs">
+  <h2>Second-order (OBS-family) pruning &middot; 6</h2>
+  <p class="catdesc">Hessian/curvature methods that choose what to remove and update the remaining weights. Operator A descends from this family; the thesis keeps the local Gram curvature and prunes structured groups.</p>
+  <div class="study-list">
+    
+<article class="study-card" id="s30" data-cat="obs" data-n="30" data-text="frantar et al. (2022) gptq: accurate post-training quantization for generative pre-trained transformers second-order one-shot quantization quantizes gpt-model weights in one shot using approximate second-order information, preserving accuracy at 3–4 bits. establishes the approximate second-order, one-shot layer-wise update family that obs pruning descends from; thesis uses pruning, not quantization. quantizes weights rather than removing structures; thesis neither quantizes nor adopts gptq&#x27;s second-order update as an operator. does gptq&#x27;s second-order update transfer to structured pruning? the approximate second-order update is the basis of the obs family; the thesis prunes structures with local curvature and does not quantize. second-order (obs-family) pruning">
+  <div class="chead">
+    <span class="num">30</span>
+    <span class="cite">Frantar et al. (2022)</span>
+    <span class="catpill">Second-order (OBS-family) pruning</span>
+    <a class="arx" href="https://arxiv.org/abs/2210.17323" target="_blank" rel="noopener noreferrer">arXiv:2210.17323 &nearr;</a>
+  </div>
+  <p class="stitle">GPTQ: Accurate Post-Training Quantization for Generative Pre-trained Transformers</p>
+  <p class="line"><span class="lbl">In one line</span>Quantizes GPT-model weights in one shot using approximate second-order information, preserving accuracy at 3–4 bits.</p>
+  <div class="handle">Second-order one-shot quantization</div>
+  <details class="smore">
+    <summary>Role &middot; the one difference &middot; a panel question</summary>
+    <p><b>Why it is in the review.</b> Establishes the approximate second-order, one-shot layer-wise update family that OBS pruning descends from; thesis uses pruning, not quantization.</p>
+    <p><b>The one difference that matters.</b> Quantizes weights rather than removing structures; thesis neither quantizes nor adopts GPTQ&#x27;s second-order update as an operator.</p>
+    <div class="sq">
+      <p class="sq_q">Q &middot; Does GPTQ&#x27;s second-order update transfer to structured pruning?</p>
+      <details><summary>Show the answer</summary><p>The approximate second-order update is the basis of the OBS family; the thesis prunes structures with local curvature and does not quantize.</p></details>
+    </div>
+  </details>
+</article>
+<article class="study-card" id="s31" data-cat="obs" data-n="31" data-text="kurtić et al. (2022) the optimal bert surgeon: scalable and accurate second-order pruning for large language models block obs pruning on bert extends unstructured second-order (obs) pruning to prune blocks of weights and applies it at bert scale, with compounding tests. shows block-wise second-order pruning is feasible at transformer scale, supporting group-granularity obs; thesis prunes structured groups, not unstructured weights. obs-family source for block pruning; the thesis instead removes whole heads and channel groups, training-free, under counted macs. what does obert add beyond one-weight-at-a-time obs? it prunes blocks of weights with approximate second-order information and scales the method to bert, where the thesis takes group pruning instead. second-order (obs-family) pruning">
+  <div class="chead">
+    <span class="num">31</span>
+    <span class="cite">Kurtić et al. (2022)</span>
+    <span class="catpill">Second-order (OBS-family) pruning</span>
+    <a class="arx" href="https://arxiv.org/abs/2203.07259" target="_blank" rel="noopener noreferrer">arXiv:2203.07259 &nearr;</a>
+  </div>
+  <p class="stitle">The Optimal BERT Surgeon: Scalable and Accurate Second-Order Pruning for Large Language Models</p>
+  <p class="line"><span class="lbl">In one line</span>Extends unstructured second-order (OBS) pruning to prune blocks of weights and applies it at BERT scale, with compounding tests.</p>
+  <div class="handle">Block OBS pruning on BERT</div>
+  <details class="smore">
+    <summary>Role &middot; the one difference &middot; a panel question</summary>
+    <p><b>Why it is in the review.</b> Shows block-wise second-order pruning is feasible at transformer scale, supporting group-granularity OBS; thesis prunes structured groups, not unstructured weights.</p>
+    <p><b>The one difference that matters.</b> OBS-family source for block pruning; the thesis instead removes whole heads and channel groups, training-free, under counted MACs.</p>
+    <div class="sq">
+      <p class="sq_q">Q &middot; What does oBERT add beyond one-weight-at-a-time OBS?</p>
+      <details><summary>Show the answer</summary><p>It prunes blocks of weights with approximate second-order information and scales the method to BERT, where the thesis takes group pruning instead.</p></details>
+    </div>
+  </details>
+</article>
+<article class="study-card" id="s32" data-cat="obs" data-n="32" data-text="frantar &amp; alistarh (2023) sparsegpt: massive language models can be accurately pruned in one-shot one-shot obs sparse pruning prunes gpt-family models one-shot via a second-order (obs) sparse pruning method, reaching 50–60% sparsity without retraining. the obs-style one-shot pruning reference behind the thesis&#x27;s operator a; establishes that weight removal can be compensated without retraining. an operator source, not a rival search: sparsegpt prunes unstructured/semi-structured weights in one shot, while the thesis prunes structured heads/channels and searches allocation. is sparsegpt a competitor to the thesis&#x27;s pruning search? no: it supplies the obs-style one-shot pruning the thesis reuses, but prunes unstructured weights and does not search structured allocation. second-order (obs-family) pruning">
+  <div class="chead">
+    <span class="num">32</span>
+    <span class="cite">Frantar &amp; Alistarh (2023)</span>
+    <span class="catpill">Second-order (OBS-family) pruning</span>
+    <a class="arx" href="https://arxiv.org/abs/2301.00774" target="_blank" rel="noopener noreferrer">arXiv:2301.00774 &nearr;</a>
+  </div>
+  <p class="stitle">SparseGPT: Massive Language Models Can Be Accurately Pruned in One-Shot</p>
+  <p class="line"><span class="lbl">In one line</span>Prunes GPT-family models one-shot via a second-order (OBS) sparse pruning method, reaching 50–60% sparsity without retraining.</p>
+  <div class="handle">One-shot OBS sparse pruning</div>
+  <details class="smore">
+    <summary>Role &middot; the one difference &middot; a panel question</summary>
+    <p><b>Why it is in the review.</b> The OBS-style one-shot pruning reference behind the thesis&#x27;s operator A; establishes that weight removal can be compensated without retraining.</p>
+    <p><b>The one difference that matters.</b> An operator source, not a rival search: SparseGPT prunes unstructured/semi-structured weights in one shot, while the thesis prunes structured heads/channels and searches allocation.</p>
+    <div class="sq">
+      <p class="sq_q">Q &middot; Is SparseGPT a competitor to the thesis&#x27;s pruning search?</p>
+      <details><summary>Show the answer</summary><p>No: it supplies the OBS-style one-shot pruning the thesis reuses, but prunes unstructured weights and does not search structured allocation.</p></details>
+    </div>
+  </details>
+</article>
+<article class="study-card" id="s33" data-cat="obs" data-n="33" data-text="kurtić et al. (2023) ziplm: inference-aware structured pruning of language models runtime-targeted structured pruning iteratively removes components with the worst loss-runtime trade-off to match target runtime speedups in a given inference environment. second-order structured pruning driven by measured runtime; the thesis&#x27;s budget is counted macs, not latency, so ziplm marks the excluded latency axis. optimizes accuracy against measured runtime speedup targets; thesis constrains counted macs and makes no latency claim. why is ziplm not the thesis&#x27;s baseline? ziplm targets measured runtime speedups, while the thesis fixes a counted-mac budget and evaluates kl and perplexity without latency claims. second-order (obs-family) pruning">
+  <div class="chead">
+    <span class="num">33</span>
+    <span class="cite">Kurtić et al. (2023)</span>
+    <span class="catpill">Second-order (OBS-family) pruning</span>
+    <a class="arx" href="https://arxiv.org/abs/2302.04089" target="_blank" rel="noopener noreferrer">arXiv:2302.04089 &nearr;</a>
+  </div>
+  <p class="stitle">ZipLM: Inference-Aware Structured Pruning of Language Models</p>
+  <p class="line"><span class="lbl">In one line</span>Iteratively removes components with the worst loss-runtime trade-off to match target runtime speedups in a given inference environment.</p>
+  <div class="handle">Runtime-targeted structured pruning</div>
+  <details class="smore">
+    <summary>Role &middot; the one difference &middot; a panel question</summary>
+    <p><b>Why it is in the review.</b> Second-order structured pruning driven by measured runtime; the thesis&#x27;s budget is counted MACs, not latency, so ZipLM marks the excluded latency axis.</p>
+    <p><b>The one difference that matters.</b> Optimizes accuracy against measured runtime speedup targets; thesis constrains counted MACs and makes no latency claim.</p>
+    <div class="sq">
+      <p class="sq_q">Q &middot; Why is ZipLM not the thesis&#x27;s baseline?</p>
+      <details><summary>Show the answer</summary><p>ZipLM targets measured runtime speedups, while the thesis fixes a counted-MAC budget and evaluates KL and perplexity without latency claims.</p></details>
+    </div>
+  </details>
+</article>
+<article class="study-card" id="s34" data-cat="obs" data-n="34" data-text="ling et al. (2024) slimgpt: layer-wise structured pruning for large language models batched greedy obs pruning structured obs pruning with batched greedy pruning, grouped cholesky head-error estimates, dynamic ffn group size, and a non-uniform incremental pruning ratio. prunes heads and ffn groups under obs; thesis keeps that operator, but adds per-block choice with svd and mac-budgeted search. single-operator structured obs pruning with a fixed layer-wise ratio heuristic; thesis searches per-block, mixes in svd, and matches counted macs. how does slimgpt handle non-uniform pruning across layers? it proposes an incremental pruning ratio, a non-uniform layer-wise strategy, and batched greedy obs pruning with grouped cholesky error estimates. second-order (obs-family) pruning">
+  <div class="chead">
+    <span class="num">34</span>
+    <span class="cite">Ling et al. (2024)</span>
+    <span class="catpill">Second-order (OBS-family) pruning</span>
+    <a class="arx" href="https://arxiv.org/abs/2412.18110" target="_blank" rel="noopener noreferrer">arXiv:2412.18110 &nearr;</a>
+  </div>
+  <p class="stitle">SlimGPT: Layer-wise Structured Pruning for Large Language Models</p>
+  <p class="line"><span class="lbl">In one line</span>Structured OBS pruning with Batched Greedy Pruning, grouped Cholesky head-error estimates, dynamic FFN group size, and a non-uniform Incremental Pruning Ratio.</p>
+  <div class="handle">Batched greedy OBS pruning</div>
+  <details class="smore">
+    <summary>Role &middot; the one difference &middot; a panel question</summary>
+    <p><b>Why it is in the review.</b> Prunes heads and FFN groups under OBS; thesis keeps that operator, but adds per-block choice with SVD and MAC-budgeted search.</p>
+    <p><b>The one difference that matters.</b> Single-operator structured OBS pruning with a fixed layer-wise ratio heuristic; thesis searches per-block, mixes in SVD, and matches counted MACs.</p>
+    <div class="sq">
+      <p class="sq_q">Q &middot; How does SlimGPT handle non-uniform pruning across layers?</p>
+      <details><summary>Show the answer</summary><p>It proposes an Incremental Pruning Ratio, a non-uniform layer-wise strategy, and batched greedy OBS pruning with grouped Cholesky error estimates.</p></details>
+    </div>
+  </details>
+</article>
+<article class="study-card" id="s35" data-cat="obs" data-n="35" data-text="van der ouderaa et al. (2024) the llm surgeon kfac curvature structure pruning scales kronecker-factored curvature approximations to llms, computing dynamic allocation of removable structures and updates of remaining weights. shows loss-aware curvature can drive structure allocation; the thesis keeps local curvature and treats kfac-style loss curvature as an extension only. an operator-curvature source, not a rival: thesis uses local curvature (g=i); kfac-style loss curvature is extension only. why does the thesis use local rather than kfac curvature? local curvature keeps the pruning and svd errors comparable; kfac-style loss-aware curvature is deferred as an extension or ablation. second-order (obs-family) pruning">
+  <div class="chead">
+    <span class="num">35</span>
+    <span class="cite">van der Ouderaa et al. (2024)</span>
+    <span class="catpill">Second-order (OBS-family) pruning</span>
+    <a class="arx" href="https://arxiv.org/abs/2312.17244" target="_blank" rel="noopener noreferrer">arXiv:2312.17244 &nearr;</a>
+  </div>
+  <p class="stitle">The LLM Surgeon</p>
+  <p class="line"><span class="lbl">In one line</span>Scales Kronecker-factored curvature approximations to LLMs, computing dynamic allocation of removable structures and updates of remaining weights.</p>
+  <div class="handle">KFAC curvature structure pruning</div>
+  <details class="smore">
+    <summary>Role &middot; the one difference &middot; a panel question</summary>
+    <p><b>Why it is in the review.</b> Shows loss-aware curvature can drive structure allocation; the thesis keeps local curvature and treats KFAC-style loss curvature as an extension only.</p>
+    <p><b>The one difference that matters.</b> An operator-curvature source, not a rival: thesis uses local curvature (G=I); KFAC-style loss curvature is extension only.</p>
+    <div class="sq">
+      <p class="sq_q">Q &middot; Why does the thesis use local rather than KFAC curvature?</p>
+      <details><summary>Show the answer</summary><p>Local curvature keeps the pruning and SVD errors comparable; KFAC-style loss-aware curvature is deferred as an extension or ablation.</p></details>
+    </div>
+  </details>
+</article>
+  </div>
+</section>
+<section class="cat-block" data-cat="svd" id="cat-svd">
+  <h2>Activation-aware / whitened SVD &middot; 5</h2>
+  <p class="catdesc">Activation-aware, truncation-aware or second-order SVD compression. Operator B follows SVD-LLM's truncation-aware whitening (without its sequential update); the others are extensions the thesis defers.</p>
+  <div class="study-list">
+    
+<article class="study-card" id="s36" data-cat="svd" data-n="36" data-text="yuan et al. (2023) asvd: activation-aware singular value decomposition for compressing large language models activation-scaled svd compression training-free svd compression that transforms weights by activation distribution, absorbs activation outliers, and iteratively calibrates layer-specific decomposition. activation-scaled svd is a variant of the thesis&#x27;s whitened svd; the thesis uses svd-llm&#x27;s whitening instead and searches rank allocation per block. an svd operator the thesis does not adopt: asvd scales by activations and calibrates layers, thesis whitens and searches per-block rank under counted macs. why use whitening rather than asvd&#x27;s activation scaling? the thesis&#x27;s operator b follows svd-llm&#x27;s truncation-aware whitening; asvd&#x27;s activation scaling is related but not the operator implemented. activation-aware / whitened svd">
+  <div class="chead">
+    <span class="num">36</span>
+    <span class="cite">Yuan et al. (2023)</span>
+    <span class="catpill">Activation-aware / whitened SVD</span>
+    <a class="arx" href="https://arxiv.org/abs/2312.05821" target="_blank" rel="noopener noreferrer">arXiv:2312.05821 &nearr;</a>
+  </div>
+  <p class="stitle">ASVD: Activation-aware Singular Value Decomposition for Compressing Large Language Models</p>
+  <p class="line"><span class="lbl">In one line</span>Training-free SVD compression that transforms weights by activation distribution, absorbs activation outliers, and iteratively calibrates layer-specific decomposition.</p>
+  <div class="handle">Activation-scaled SVD compression</div>
+  <details class="smore">
+    <summary>Role &middot; the one difference &middot; a panel question</summary>
+    <p><b>Why it is in the review.</b> Activation-scaled SVD is a variant of the thesis&#x27;s whitened SVD; the thesis uses SVD-LLM&#x27;s whitening instead and searches rank allocation per block.</p>
+    <p><b>The one difference that matters.</b> An SVD operator the thesis does not adopt: ASVD scales by activations and calibrates layers, thesis whitens and searches per-block rank under counted MACs.</p>
+    <div class="sq">
+      <p class="sq_q">Q &middot; Why use whitening rather than ASVD&#x27;s activation scaling?</p>
+      <details><summary>Show the answer</summary><p>The thesis&#x27;s operator B follows SVD-LLM&#x27;s truncation-aware whitening; ASVD&#x27;s activation scaling is related but not the operator implemented.</p></details>
+    </div>
+  </details>
+</article>
+<article class="study-card" id="s37" data-cat="svd" data-n="37" data-text="wang et al. (2024) svd-llm: truncation-aware singular value decomposition for large language model compression truncation-aware whitened svd adds truncation-aware data whitening, mapping singular values to compression loss, and sequential low-rank parameter updates to compensate post-truncation degradation. direct source of the thesis&#x27;s operator b: one shared rank per block, whitening without the sequential low-rank update. operational source, not a rival: thesis keeps whitening, omits the sequential low-rank update, and searches per-block ranks under a counted-mac budget. which part of svd-llm does the thesis actually use? it uses the truncation-aware whitening only; the sequential low-rank update is omitted, and ranks are chosen by the evolutionary search. activation-aware / whitened svd">
+  <div class="chead">
+    <span class="num">37</span>
+    <span class="cite">Wang et al. (2024)</span>
+    <span class="catpill">Activation-aware / whitened SVD</span>
+    <a class="arx" href="https://arxiv.org/abs/2403.07378" target="_blank" rel="noopener noreferrer">arXiv:2403.07378 &nearr;</a>
+  </div>
+  <p class="stitle">SVD-LLM: Truncation-aware Singular Value Decomposition for Large Language Model Compression</p>
+  <p class="line"><span class="lbl">In one line</span>Adds truncation-aware data whitening, mapping singular values to compression loss, and sequential low-rank parameter updates to compensate post-truncation degradation.</p>
+  <div class="handle">Truncation-aware whitened SVD</div>
+  <details class="smore">
+    <summary>Role &middot; the one difference &middot; a panel question</summary>
+    <p><b>Why it is in the review.</b> Direct source of the thesis&#x27;s operator B: one shared rank per block, whitening without the sequential low-rank update.</p>
+    <p><b>The one difference that matters.</b> Operational source, not a rival: thesis keeps whitening, omits the sequential low-rank update, and searches per-block ranks under a counted-MAC budget.</p>
+    <div class="sq">
+      <p class="sq_q">Q &middot; Which part of SVD-LLM does the thesis actually use?</p>
+      <details><summary>Show the answer</summary><p>It uses the truncation-aware whitening only; the sequential low-rank update is omitted, and ranks are chosen by the evolutionary search.</p></details>
+    </div>
+  </details>
+</article>
+<article class="study-card" id="s38" data-cat="svd" data-n="38" data-text="wang et al. (2025) svd-llm v2: optimizing singular value truncation for large language model compression svd rank allocation by truncation loss assigns a unique compression ratio per weight matrix from theoretical truncation loss and optimizes truncation to lower practical loss. allocates svd ranks non-uniformly by a theoretical error rule; the thesis tests allocation by evolutionary search under counted macs instead. its per-matrix rank allocation is analytic, not searched; the thesis allocates ranks across blocks by kl-guided evolutionary search under one mac budget. is analytic rank allocation a baseline for the search? no; it is a fixed analytic rule, and the thesis&#x27;s comparator set is restricted searches of the same database, not analytic allocators. activation-aware / whitened svd">
+  <div class="chead">
+    <span class="num">38</span>
+    <span class="cite">Wang et al. (2025)</span>
+    <span class="catpill">Activation-aware / whitened SVD</span>
+    <a class="arx" href="https://arxiv.org/abs/2503.12340" target="_blank" rel="noopener noreferrer">arXiv:2503.12340 &nearr;</a>
+  </div>
+  <p class="stitle">SVD-LLM V2: Optimizing Singular Value Truncation for Large Language Model Compression</p>
+  <p class="line"><span class="lbl">In one line</span>Assigns a unique compression ratio per weight matrix from theoretical truncation loss and optimizes truncation to lower practical loss.</p>
+  <div class="handle">SVD rank allocation by truncation loss</div>
+  <details class="smore">
+    <summary>Role &middot; the one difference &middot; a panel question</summary>
+    <p><b>Why it is in the review.</b> Allocates SVD ranks non-uniformly by a theoretical error rule; the thesis tests allocation by evolutionary search under counted MACs instead.</p>
+    <p><b>The one difference that matters.</b> Its per-matrix rank allocation is analytic, not searched; the thesis allocates ranks across blocks by KL-guided evolutionary search under one MAC budget.</p>
+    <div class="sq">
+      <p class="sq_q">Q &middot; Is analytic rank allocation a baseline for the search?</p>
+      <details><summary>Show the answer</summary><p>No; it is a fixed analytic rule, and the thesis&#x27;s comparator set is restricted searches of the same database, not analytic allocators.</p></details>
+    </div>
+  </details>
+</article>
+<article class="study-card" id="s39" data-cat="svd" data-n="39" data-text="li et al. (2026a) optimal brain decomposition for accurate llm low-rank approximation hessian bi-directional whitened decomposition decomposes weights in the model space using kronecker-factored second-order hessian information and bi-directional whitening for a closed-form optimal low-rank decomposition. uses both input and output hessian information for svd; the thesis&#x27;s operator b is input-whitening only, so obd-llm is a future extension. a loss-aware svd extension, not a rival: thesis uses input-activation whitening only and defers second-order hessian factorization to future work. should the thesis whiten by input and output hessians? not in the main loop: the contract fixes truncation-aware input whitening, and obd-llm&#x27;s second-order factorization is listed as an extension. activation-aware / whitened svd">
+  <div class="chead">
+    <span class="num">39</span>
+    <span class="cite">Li et al. (2026a)</span>
+    <span class="catpill">Activation-aware / whitened SVD</span>
+    <a class="arx" href="https://arxiv.org/abs/2604.00821" target="_blank" rel="noopener noreferrer">arXiv:2604.00821 &nearr;</a>
+  </div>
+  <p class="stitle">Optimal Brain Decomposition for Accurate LLM Low-Rank Approximation</p>
+  <p class="line"><span class="lbl">In one line</span>Decomposes weights in the model space using Kronecker-factored second-order Hessian information and bi-directional whitening for a closed-form optimal low-rank decomposition.</p>
+  <div class="handle">Hessian bi-directional whitened decomposition</div>
+  <details class="smore">
+    <summary>Role &middot; the one difference &middot; a panel question</summary>
+    <p><b>Why it is in the review.</b> Uses both input and output Hessian information for SVD; the thesis&#x27;s operator B is input-whitening only, so OBD-LLM is a future extension.</p>
+    <p><b>The one difference that matters.</b> A loss-aware SVD extension, not a rival: thesis uses input-activation whitening only and defers second-order Hessian factorization to future work.</p>
+    <div class="sq">
+      <p class="sq_q">Q &middot; Should the thesis whiten by input and output Hessians?</p>
+      <details><summary>Show the answer</summary><p>Not in the main loop: the contract fixes truncation-aware input whitening, and OBD-LLM&#x27;s second-order factorization is listed as an extension.</p></details>
+    </div>
+  </details>
+</article>
+<article class="study-card" id="s40" data-cat="svd" data-n="40" data-text="safari &amp; hutter (2026) svd-surgeon: optimal singular-value surgery for large language model compression obs compensation on singular values brings obs to the singular-value basis, updating retained singular values in closed form to compensate second-order for truncation loss. second-order correction on the svd factorization; the thesis&#x27;s operator b truncates the whitened svd without a singular-value update. a training-free second-order refinement the thesis does not use: its svd truncates ranks only, with no singular-value update in the loop. could svd-surgeon be layered onto the thesis&#x27;s svd? it operates on any svd factorization and could layer on svd-llm, but the thesis keeps truncation-only svd; curvature-aware refinement is deferred. activation-aware / whitened svd">
+  <div class="chead">
+    <span class="num">40</span>
+    <span class="cite">Safari &amp; Hutter (2026)</span>
+    <span class="catpill">Activation-aware / whitened SVD</span>
+    <a class="arx" href="https://arxiv.org/abs/2606.23568" target="_blank" rel="noopener noreferrer">arXiv:2606.23568 &nearr;</a>
+  </div>
+  <p class="stitle">SVD-Surgeon: Optimal Singular-Value Surgery for Large Language Model Compression</p>
+  <p class="line"><span class="lbl">In one line</span>Brings OBS to the singular-value basis, updating retained singular values in closed form to compensate second-order for truncation loss.</p>
+  <div class="handle">OBS compensation on singular values</div>
+  <details class="smore">
+    <summary>Role &middot; the one difference &middot; a panel question</summary>
+    <p><b>Why it is in the review.</b> Second-order correction on the SVD factorization; the thesis&#x27;s operator B truncates the whitened SVD without a singular-value update.</p>
+    <p><b>The one difference that matters.</b> A training-free second-order refinement the thesis does not use: its SVD truncates ranks only, with no singular-value update in the loop.</p>
+    <div class="sq">
+      <p class="sq_q">Q &middot; Could SVD-Surgeon be layered onto the thesis&#x27;s SVD?</p>
+      <details><summary>Show the answer</summary><p>It operates on any SVD factorization and could layer on SVD-LLM, but the thesis keeps truncation-only SVD; curvature-aware refinement is deferred.</p></details>
+    </div>
+  </details>
+</article>
+  </div>
+</section>
+      </div>
+    </section>
+
+    <section class="chapter" id="gap">
+      <h1>The five bins in one paragraph</h1>
+      <p class="chapter__lead">The gap is not "nobody combined compression methods". It is narrower, and these 40 studies are the evidence for it.</p>
+      <div class="prose">
+        <p><b>Fixed heuristics (Hybrid + SVD bins)</b> prescribe which operator goes where &mdash; attention gets SVD, MLP gets pruning, or the two are composed in one matrix &mdash; but they do not make operator identity a searchable decision.</p>
+        <p><b>Search methods (Evolutionary + Other bins)</b> allocate a shared budget across layers or blocks, but each searches within one compression modality; a search over pruning ratios cannot trade an operator for a different one.</p>
+        <p><b>Operator papers (OBS-family + SVD bins)</b> make each competitor sharp &mdash; local curvature for pruning, truncation-aware whitening for low rank &mdash; but they compare against other methods in single-operator evaluations, not against each other block by block at one counted-MAC budget.</p>
+        <div class="beyond gapbox"><b class="bt">The sentence to carry out of the room</b> Among the 40 reviewed studies, none offered OBS structured pruning and activation-whitened SVD as alternatives for every attention and MLP block under one whole-model projection-MAC budget. The study tests whether offering both operators changes model quality at matched cost. Any advantage is specific to the operators, search settings, model and evaluation data examined.</div>
+        <p class="smallnote">Bounded claim: &sect;2.1.3/&sect;2.6. Every entry's role and difference line is this paragraph applied to one paper. If a panel names a study not in the 40, say it was not retrieved by the review and do not improvise a ranking.</p>
+      </div>
+      <footer class="chapter__foot">
+        <a class="btn btn--ghost btn--small" href="evohybrid-study-guide.html#ch-15">&larr; Main guide &middot; &sect;2.6 synthesis</a>
+        <a class="btn btn--ghost btn--small" href="evohybrid-study-guide.html">Main study guide</a>
+      </footer>
+    </section>
+  </div>
+</div>
+
+<footer class="foot">
+  <p>Built as a companion to the EvoHybrid-SLM interactive study guide. Sources: Table 2.2, &sect;2.1&ndash;2.5 of the proposal (Haganas, Serate, Villanueva, December 2026) for the categories and citation labels; the arXiv abstract of each paper (retrieved 2026-12-25) for the one-line description. The manuscript remains the authority. The five-bin gap paragraph is &sect;2.6 in compressed form.</p>
+  <p><a href="evohybrid-study-guide.html">Main guide</a> &middot; <a href="math-lab-operators.html">Math lab</a></p>
+</footer>
+</main>
+
+<script>
+var STUDIES = [{"n": 1, "name": "Sarah et al. (2024)", "short": "Genetic search after one-shot fine-tuning", "what": "Fine-tunes LLaMA2-7B once, then applies genetic-algorithm search to find smaller, less computationally complex architectures.", "role": "Shows evolutionary search can pick smaller LLM architectures; informs the thesis's (1+lambda) search over per-block operators.", "diff": "Requires one-shot fine-tuning of LLaMA2-7B and searches whole architectures without a matched counted-MAC budget or OBS/SVD operator choice.", "q": "How does its one-shot fine-tuning differ from the thesis's training-free search?", "ask": "LLaMA-NAS fine-tunes once before genetic search, whereas EvoHybrid-SLM searches per-block OBS-prune or SVD choices with no fine-tuning under a counted-MAC budget.", "title": "LLaMA-NAS: Efficient Neural Architecture Search for Large Language Models", "cat": "Evolutionary allocation search", "cat_key": "evo", "cat_label": "Evolutionary allocation search", "arxiv": "2405.18377", "url": "https://arxiv.org/abs/2405.18377", "ref": "Sarah, A., Sridhar, S. N., Szankin, M., & Sundaresan, S. (2024). LLaMA-NAS: Efficient neural architecture search for large language models (arXiv:2405.18377). arXiv. https://arxiv.org/abs/2405.18377"}, {"n": 2, "name": "Shen et al. (2024)", "short": "Training-free subnet search with reformation", "what": "Proposes a training-free architecture search framework finding optimal subnets, then rectifies inherited weights using omitted weights and calibration data.", "role": "Training-free architecture search; its reformation step (rectifying inherited weights with calibration data) separates it from the thesis's no-training loop.", "diff": "Searches subnets of full layers and adds a weight-rectification step from calibration data; no hybrid OBS/SVD per-block choice or matched counted-MAC budget.", "q": "Does its reformation step violate the thesis's no-fine-tuning rule?", "ask": "Yes—its reformation algorithm uses omitted weights and calibration data to rectify inherited weights, whereas the thesis forbids gradient fine-tuning in the loop.", "title": "Search for Efficient Large Language Models", "cat": "Evolutionary allocation search", "cat_key": "evo", "cat_label": "Evolutionary allocation search", "arxiv": "2409.17372", "url": "https://arxiv.org/abs/2409.17372", "ref": "Shen, X., Zhao, P., Gong, Y., Kong, Z., Zhan, Z., Wu, Y., Lin, M., Wu, C., Lin, X., & Wang, Y. (2024). Search for efficient large language models (arXiv:2409.17372). arXiv. https://arxiv.org/abs/2409.17372"}, {"n": 3, "name": "Sieberling et al. (2024)", "short": "Evolutionary dynamic per-block compression profiles", "what": "Proposes EvoPress, an evolutionary framework for dynamic LLM compression that finds per-block or per-layer compression profiles, generalizing across techniques.", "role": "Closest prior: evolutionary per-block compression levels under a global threshold, the direct ancestor of the thesis's search.", "diff": "Searches levels within one compression technique, whereas the thesis searches operator type and level jointly across OBS pruning and whitened SVD.", "q": "What does EvoPress assume that the thesis rejects?", "ask": "It relies on per-layer importance estimates that assume layers contribute independently, an assumption EvoPress itself shows fails for LLM compression.", "title": "EvoPress: Accurate Dynamic Model Compression via Evolutionary Search", "cat": "Evolutionary allocation search", "cat_key": "evo", "cat_label": "Evolutionary allocation search", "arxiv": "2410.14649", "url": "https://arxiv.org/abs/2410.14649", "ref": "Sieberling, O., Kuznedelev, D., Kurtic, E., & Alistarh, D. (2024). EvoPress: Accurate dynamic model compression via evolutionary search (arXiv:2410.14649v2). arXiv. https://arxiv.org/abs/2410.14649"}, {"n": 4, "name": "Huang et al. (2025)", "short": "LLM-driven evolutionary layer-wise pruning rates", "what": "Introduces Self-Pruner, where LLMs themselves generate populations, select parents, and crossover and mutate to search layer-wise pruning rates.", "role": "Shows layer-wise pruning rates can be searched autonomously; informs the thesis's per-block rate allocation and search-space design.", "diff": "Uses LLMs to drive the evolutionary search and searches layer-wise rates only, with no operator choice or matched counted-MAC budget.", "q": "Why use LLM-driven evolution instead of a simple (1+lambda) loop?", "ask": "Self-Pruner delegates population generation, parent selection, crossover and mutation to the LLM; the thesis uses a fixed (1+lambda) operator with a counted-MAC budget.", "title": "Towards Efficient Automatic Self-Pruning of Large Language Models", "cat": "Evolutionary allocation search", "cat_key": "evo", "cat_label": "Evolutionary allocation search", "arxiv": "2502.14413", "url": "https://arxiv.org/abs/2502.14413", "ref": "Huang, W., Zhang, Y., Zheng, X., Chao, F., & Ji, R. (2025). Towards efficient automatic self-pruning of large language models (arXiv:2502.14413). arXiv. https://arxiv.org/abs/2502.14413"}, {"n": 5, "name": "Li et al. (2025)", "short": "Supernet sparsity-distribution global structural pruning", "what": "Builds a supernet by applying local pruning across sparsity ratios to each layer, then searches globally for the sparsity distribution.", "role": "Informs the thesis's global allocation across blocks under a target; comparable prune-only baseline family in the review.", "diff": "Searches a global sparsity distribution over structural pruning only, with no SVD option, no operator switch, and an overall sparsity ratio instead of a counted-MAC budget.", "q": "How does Týr's target differ from the thesis's budget?", "ask": "Týr targets an overall sparsity ratio over structural pruning, while the thesis enforces a hard whole-model counted-MAC budget and allows SVD.", "title": "Týr-the-Pruner: Structural Pruning LLMs via Global Sparsity Distribution Optimization", "cat": "Evolutionary allocation search", "cat_key": "evo", "cat_label": "Evolutionary allocation search", "arxiv": "2503.09657", "url": "https://arxiv.org/abs/2503.09657", "ref": "Li, G., Xu, Y., Li, Z., Liu, J., Yin, X., Li, D., & Barsoum, E. (2025). Týr-the-Pruner: Structural pruning LLMs via global sparsity distribution optimization (arXiv:2503.09657). arXiv. https://arxiv.org/abs/2503.09657"}, {"n": 6, "name": "Ponce et al. (2025)", "short": "Evolutionary layer collapse via weight merging", "what": "Introduces GeLaCo, an evolutionary layer-collapse framework using population search over parametrized weight merging, with fitness from residual-update similarity and language-modeling KL.", "role": "Informs KL-to-dense fitness and evolutionary layer compression; its layer collapse is not per-block operator choice.", "diff": "Compresses by collapsing layers via weight merging, not per-block OBS pruning or SVD, and has no matched counted-MAC budget.", "q": "Does GeLaCo's KL fitness match the thesis's search objective?", "ask": "Partly: GeLaCo scores candidates by language-modeling KL divergence plus residual-update similarity, while the thesis uses KL to the dense model only.", "title": "GeLaCo: An Evolutionary Approach to Layer Compression", "cat": "Evolutionary allocation search", "cat_key": "evo", "cat_label": "Evolutionary allocation search", "arxiv": "2507.10059", "url": "https://arxiv.org/abs/2507.10059", "ref": "Ponce, D., Etchegoyhen, T., & Del Ser, J. (2025). GeLaCo: An evolutionary approach to layer compression (arXiv:2507.10059). arXiv. https://arxiv.org/abs/2507.10059"}, {"n": 7, "name": "Reda et al. (2025)", "short": "Task-specific genetic pruning of low-rank projections", "what": "Prunes LLMs via output-aligned non-orthogonal projections and a Genetic Algorithm that discovers matrix-specific pruning levels for each task.", "role": "Informs the thesis's per-matrix allocation idea; its genetic search covers matrix-specific levels but within low-rank approximation.", "diff": "Task-specific low-rank projection pruning for a single task; no OBS head/channel pruning and no counted-MAC budget.", "q": "What is output-aligned projection, and is it the thesis's SVD operator?", "ask": "No—LLM-Sieve uses non-orthogonal projections aligned with layer outputs, whereas the thesis's SVD is truncation-aware whitened SVD on q/o and gate/up/down.", "title": "How Many Parameters Does Your Task Really Need? Task Specific Pruning with LLM-Sieve", "cat": "Evolutionary allocation search", "cat_key": "evo", "cat_label": "Evolutionary allocation search", "arxiv": "2505.18350", "url": "https://arxiv.org/abs/2505.18350", "ref": "Reda, W., Jangda, A., & Chintalapudi, K. (2025). Task specific pruning with LLM-Sieve: How many parameters does your task really need? (arXiv:2505.18350). arXiv. https://arxiv.org/abs/2505.18350"}, {"n": 8, "name": "Tang et al. (2025)", "short": "Training-aware evolutionary structured pruning", "what": "Proposes training-aware structured pruning via evolutionary search with mutation, incorporating lightweight multistep training in the offspring population to assess post-compression training.", "role": "Primary comparator for evolutionary structured pruning; differs because it uses training-aware selection that the thesis excludes.", "diff": "Trains offspring on progressive tokens during selection and searches structured pruning only, with no training-free per-block OBS/SVD operator choice.", "q": "Why is DarwinLM excluded from the thesis's search loop?", "ask": "Because its selection evaluates each offspring after lightweight multistep training, while the thesis forbids backprop and fine-tuning inside the search loop.", "title": "DarwinLM: Evolutionary Structured Pruning of Large Language Models", "cat": "Evolutionary allocation search", "cat_key": "evo", "cat_label": "Evolutionary allocation search", "arxiv": "2502.07780", "url": "https://arxiv.org/abs/2502.07780", "ref": "Tang, S., Sieberling, O., Kurtic, E., Shen, Z., & Alistarh, D. (2025). DarwinLM: Evolutionary structured pruning of large language models (arXiv:2502.07780v4). arXiv. https://arxiv.org/abs/2502.07780v4"}, {"n": 9, "name": "Wu et al. (2025)", "short": "Cluster-sampled calibration plus evolutionary pruning patterns", "what": "Proposes EvoP, with cluster-based calibration dataset sampling and an evolutionary pruning-pattern search to find optimal pruning patterns per model.", "role": "Informs calibration-set construction and evolutionary pattern search; its calibration sampling is not the thesis's fixed three-split design.", "diff": "Focuses on diverse calibration sampling and pruning-pattern search for robust inference, not on per-block choice between OBS pruning and whitened SVD.", "q": "Does EvoP's calibration sampling matter for the thesis's splits?", "ask": "EvoP builds a more diverse calibration dataset, whereas the thesis fixes three disjoint splits (cov, fitness, test) and uses cov for OBS covariances.", "title": "EvoP: Robust LLM Inference via Evolutionary Pruning", "cat": "Evolutionary allocation search", "cat_key": "evo", "cat_label": "Evolutionary allocation search", "arxiv": "2502.14910", "url": "https://arxiv.org/abs/2502.14910", "ref": "Wu, S., Du, H., Xiong, Y., Chen, S., Kuo, T.-W., Guan, N., & Xue, C. J. (2025). EvoP: Robust LLM inference via evolutionary pruning (arXiv:2502.14910). arXiv. https://arxiv.org/abs/2502.14910"}, {"n": 10, "name": "Li et al. (2026b)", "short": "Interpretable multi-objective depth-pruning search", "what": "Uses single-layer removal probing to build a task-layer importance map, then Pareto-aware evolutionary search with NSGA-II selection for LLM depth pruning.", "role": "Shows multi-objective evolutionary search for depth pruning; contrasts with the thesis's single KL objective and per-block operator choice.", "diff": "Depth-pruning only, using a task-layer prior and NSGA-II multi-objective selection over task deviation, without per-block OBS/SVD choice or counted-MAC budget.", "q": "Does the thesis adopt SliMOO's multi-objective task scoring?", "ask": "No—SliMOO optimizes multi-task trade-offs, whereas the thesis uses a single KL-to-dense fitness for its search; multi-objective work is deferred.", "title": "SliMOO: Interpretable Multi-Objective Evolutionary Search for LLM Depth Pruning", "cat": "Evolutionary allocation search", "cat_key": "evo", "cat_label": "Evolutionary allocation search", "arxiv": "2610.27812", "url": "https://arxiv.org/abs/2610.27812", "ref": "Li, G., Xu, Y., Yin, X., Li, D., & Barsoum, E. (2026b). SliMOO: Interpretable multi-objective evolutionary search for LLM depth pruning (arXiv:2610.27812). arXiv. https://arxiv.org/abs/2610.27812"}, {"n": 11, "name": "Ji et al. (2024)", "short": "BO for low-rank ranks", "what": "Estimates feature distributions with pooled covariance and uses Bayesian optimization to allocate per-matrix low-rank dimensions for LLM compression.", "role": "Informs rank allocation and feature covariance estimation for the thesis's whitened SVD operator.", "diff": "Single low-rank operator; allocates ranks but does not search operators or compare against pruning under one counted-MAC budget.", "q": "Does it allocate ranks across matrices?", "ask": "Yes; it uses pooled covariance estimates of feature distributions and Bayesian optimization to allocate low-rank dimensions, evaluated on LLaMA-2 at equal compression.", "title": "Adaptive Feature-based Low-Rank Compression of Large Language Models via Bayesian Optimization", "cat": "Other search-based allocation", "cat_key": "other", "cat_label": "Other search-based allocation", "arxiv": "2405.10616", "url": "https://arxiv.org/abs/2405.10616", "ref": "Ji, Y., Xiang, Y., Li, J., Xia, Q., Ye, Z., Duan, X., Wang, Z., Chen, K., & Zhang, M. (2024). Adaptive feature-based low-rank compression of large language models via Bayesian optimization (arXiv:2405.10616). arXiv. https://arxiv.org/abs/2405.10616"}, {"n": 12, "name": "Sukthanker et al. (2024)", "short": "NAS for latency-Pareto sub-networks", "what": "Casts LLM compression as neural architecture search, pruning attention heads, neurons and layers to find Pareto-optimal sub-networks balancing performance and on-device latency.", "role": "Example of search-based allocation over structural components, motivating the thesis's search over whole-block pruning and low-rank choices.", "diff": "Finds sub-networks with latency objectives and hardware Pareto trade-offs; no hybrid operator choice, no counted-MAC budget, and no search-time KL-to-dense fitness.", "q": "Does it target latency rather than MACs?", "ask": "Yes; it searches pruned attention-head, neuron and layer sub-networks for Pareto-optimal performance and on-device latency, reporting up to 22% latency improvement.", "title": "Compressing Large Language Models with Automated Sub-Network Search", "cat": "Other search-based allocation", "cat_key": "other", "cat_label": "Other search-based allocation", "arxiv": "2410.06479", "url": "https://arxiv.org/abs/2410.06479", "ref": "Sukthanker, R. S., Staffler, B., Hutter, F., & Klein, A. (2024). Compressing large language models with automated sub-network search (arXiv:2410.06479). arXiv. https://arxiv.org/abs/2410.06479"}, {"n": 13, "name": "Su et al. (2025)", "short": "Layer cutting and stitching", "what": "Compresses models by combining or merging layers from finetuned variants, formulating layer removal, selection and merging as a zero-order optimization search.", "role": "Illustrates zero-order layer-level search over candidate models, a depth-only alternative to the thesis's per-block operator and rung search.", "diff": "Requires finetuned model variants and merges layers; it is depth-only and offers no hybrid pruning/SVD operator choice under a counted-MAC budget.", "q": "Does it need finetuned models?", "ask": "Yes; it searches layer removal, selection and merging across finetuned variants, keeping about 97.3% of Llama2-13B performance while removing ~25% of parameters.", "title": "GPTailor: Large Language Model Pruning Through Layer Cutting and Stitching", "cat": "Other search-based allocation", "cat_key": "other", "cat_label": "Other search-based allocation", "arxiv": "2506.20480", "url": "https://arxiv.org/abs/2506.20480", "ref": "Su, G., Shen, L., Yin, L., Liu, S., Yang, Y., & Geiping, J. (2025). GPTailor: Large language model pruning through layer cutting and stitching (arXiv:2506.20480). arXiv. https://arxiv.org/abs/2506.20480"}, {"n": 14, "name": "Ali et al. (2026)", "short": "Two-stage latency-aware pruning", "what": "Proposes a hardware-aware two-stage pruning framework: multi-objective depth pruning removes attention and MLP blocks, then parallel Bayesian optimization searches layer-wise pruning ratios.", "role": "Represents latency-constrained multi-objective allocation across layers, heads and MLP dimensions, contrasting with the thesis's single counted-MAC budget.", "diff": "Optimizes latency and model size for edge hardware and prunes within layers; no low-rank operator alternative and no matched counted-MAC comparison.", "q": "Is the objective latency or MACs?", "ask": "Latency and model size; it uses multi-objective depth pruning followed by parallel Bayesian optimization for layer-wise ratios under latency constraints.", "title": "Multi-Objective Structured Pruning of LLMs for Latency and Model Size Optimization", "cat": "Other search-based allocation", "cat_key": "other", "cat_label": "Other search-based allocation", "arxiv": "2607.22583", "url": "https://arxiv.org/abs/2607.22583", "ref": "Ali, M. J., Niar, S., & Talbi, E.-G. (2026). Multi-objective structured pruning of LLMs for latency and model size optimization (arXiv:2607.22583). arXiv. https://arxiv.org/abs/2607.22583"}, {"n": 15, "name": "Goel et al. (2026)", "short": "Knapsack depth-width pruning (SNIPER)", "what": "Presents SNIPER, a two-stage structured pruning framework that solves a binary knapsack over coarse components, then applies fine-grained pruning to meet strict budget constraints.", "role": "Shows knapsack optimization for budget-adherent allocation, a non-evolutionary alternative informing the thesis's counted-MAC constraint.", "diff": "Depth and width pruning only, driven by fixed importance estimates; it lacks an SVD operator choice and the thesis's search-based fitness evaluation.", "q": "Does it meet budgets exactly?", "ask": "Yes; SNIPER solves a knapsack over coarse components and prunes fine-grained to meet strict budgets, reporting a 0.98 CRAFT budget-fidelity score.", "title": "Unifying Depth and Width Pruning for LLMs via Binary Knapsack Optimization", "cat": "Other search-based allocation", "cat_key": "other", "cat_label": "Other search-based allocation", "arxiv": "2608.12953", "url": "https://arxiv.org/abs/2608.12953", "ref": "Goel, P., Sengupta, A., Nambi, A., & Chakraborty, T. (2026). Unifying depth and width pruning for LLMs via binary knapsack optimization (arXiv:2608.12953). arXiv. https://arxiv.org/abs/2608.12953"}, {"n": 16, "name": "La et al. (2026)", "short": "Joint pruning and mixed-precision PTQ", "what": "Proposes a mixed-precision post-training quantization method that minimizes global error propagation, jointly learning structural pruning decisions and quantization policies in one search space.", "role": "Shows joint search over compression decisions; it informs the thesis's search framing but adds quantization, which the thesis does not use.", "diff": "Jointly searches pruning and mixed-precision quantization targeting ultra-low bit widths; no low-rank operator and no counted-MAC budget.", "q": "Does it involve quantization?", "ask": "Yes; it jointly learns structural pruning decisions and mixed-precision quantization policies in a unified search space, targeting ultra-low precisions.", "title": "Joint Structural Pruning and Mixed-Precision Quantization for LLM Compression", "cat": "Other search-based allocation", "cat_key": "other", "cat_label": "Other search-based allocation", "arxiv": "2606.07819", "url": "https://arxiv.org/abs/2606.07819", "ref": "La, H.-L., Le, T.-T., Taherkordi, A., & Ha, P. H. (2026). Joint structural pruning and mixed-precision quantization for LLM compression (arXiv:2606.07819). arXiv. https://arxiv.org/abs/2606.07819"}, {"n": 17, "name": "Malettira et al. (2026)", "short": "Zero-shot NAS via gradient traces", "what": "Proposes TraceNAS, a training-free neural architecture search that jointly explores depth and width pruning using a scale-invariant zero-shot gradient-trace proxy.", "role": "Training-free search over depth and width, informing the thesis's per-block allocation but with a single pruning operator family.", "diff": "Pruning only (depth and width); uses gradient-trace loss-landscape alignment as proxy and targets post-pruning training, with no hybrid SVD choice.", "q": "Does it require training?", "ask": "No; TraceNAS is training-free, searching depth and width via a zero-shot gradient-trace proxy that selects pruned models likely to benefit from later post-pruning training.", "title": "TraceNAS: Zero-shot LLM Pruning via Gradient Trace Correlation", "cat": "Other search-based allocation", "cat_key": "other", "cat_label": "Other search-based allocation", "arxiv": "2602.02891", "url": "https://arxiv.org/abs/2602.02891", "ref": "Malettira, P. G., Nagaraj, M., Roy, A., Negi, S., & Roy, K. (2026). TraceNAS: Zero-shot LLM pruning via gradient trace correlation (arXiv:2602.02891). arXiv. https://arxiv.org/abs/2602.02891"}, {"n": 18, "name": "Su et al. (2026)", "short": "Repair-aware exact depth pruning", "what": "Enumerates every subset of layer groups exactly with and without linear repair, then uses the best repaired block to select layers via greedy search.", "role": "Shows the best layers depend on the repair applied; motivates judging allocations after compensation, not only before it.", "diff": "Depth pruning with linear repair; exhaustive subsets, no width pruning, no SVD operator choice, and no counted-MAC search.", "q": "Does repair change the best layers?", "ask": "Yes; linear repair absorbs interaction among nearby layers and moves the optimum from a split layout to a contiguous block, so layers should be selected under the repair applied.", "title": "Repair Changes Which Layers to Remove: Exact Optima for Depth Pruning of Language Models", "cat": "Other search-based allocation", "cat_key": "other", "cat_label": "Other search-based allocation", "arxiv": "2610.30552", "url": "https://arxiv.org/abs/2610.30552", "ref": "Su, J., Xiang, D., Zhang, Y., & Zhang, W. (2026). Repair changes which layers to remove: Exact optima for depth pruning of language models (arXiv:2610.30552). arXiv. https://arxiv.org/abs/2610.30552"}, {"n": 19, "name": "Thoma et al. (2026)", "short": "ILP rank allocation with layer-wise error models", "what": "Introduces Layer-wise Error Modeling Search, an error surrogate combining local and global layer importance plus propagation bias, allocating global ranks via integer linear programming.", "role": "Informs non-uniform rank allocation with an error surrogate for whitened SVD; ILP allocation, not operator search.", "diff": "SVD-only rank allocation via ILP with an error surrogate and KFAC-SVD; no pruning-operator choice and no counted-MAC search budget.", "q": "Does it use ILP for rank allocation?", "ask": "Yes; LEMS allocates global ranks through an ILP formulation using a layer-wise error surrogate, and KFAC-SVD improves decomposition, with gains across Mistral, Qwen3 and Llama 3.", "title": "Advancing SVD-based LLM Compression via Layer-Wise Error Model Search", "cat": "Other search-based allocation", "cat_key": "other", "cat_label": "Other search-based allocation", "arxiv": "2610.32878", "url": "https://arxiv.org/abs/2610.32878", "ref": "Thoma, M., Groezinger, M., Forstenhäusler, M., Aghajanzadeh, E., Vemparala, M. R., Anagnostopoulos, C., Mori, P., Fasfous, N., Frickenstein, A., Mueller-Gritschneder, D., & Schlichtmann, U. (2026). Advancing SVD-based LLM compression via layer-wise error model search (arXiv:2610.32878). arXiv. https://arxiv.org/abs/2610.32878"}, {"n": 20, "name": "Wang et al. (2019)", "short": "Low-rank factor pruning", "what": "Parameterizes each weight matrix by its low-rank factorization and adaptively removes rank-1 components during training, pruning language models.", "role": "Shows structured pruning can be expressed as low-rank factor removal, a framing the hybrid category builds on.", "diff": "Removes rank-1 components during training; EvoHybrid-SLM is training-free and searches between OBS pruning and whitened SVD.", "q": "Does this pruning require training, and how does that affect comparability?", "ask": "Yes: rank-1 components are removed during training, whereas the thesis evaluates only training-free operators, so this is a reference rather than a baseline.", "title": "Structured Pruning of Large Language Models", "cat": "Hybrid pruning + low-rank", "cat_key": "hybrid", "cat_label": "Hybrid pruning + low-rank", "arxiv": "1910.04732", "url": "https://arxiv.org/abs/1910.04732", "ref": "Wang, Z., Wohlwend, J., & Lei, T. (2019). Structured pruning of large language models (arXiv:1910.04732). arXiv. https://arxiv.org/abs/1910.04732"}, {"n": 21, "name": "Li et al. (2023)", "short": "Low-rank plus sparse sum", "what": "Approximates each weight matrix as the sum of a low-rank and a sparse matrix, combining low-rank compression with neuron pruning.", "role": "Informs the composite pruning-plus-low-rank representation in this category, where both act on the same weight matrix.", "diff": "Applies low-rank and sparse components together within each matrix; the thesis instead chooses one operator per block by search under a counted-MAC budget.", "q": "Does LoSparse search over operators, or fix the decomposition?", "ask": "It fixes a sum of low-rank and sparse components per matrix rather than searching per-block operator choices, and it is not MAC-budget matched.", "title": "LoSparse: Structured Compression of Large Language Models based on Low-Rank and Sparse Approximation", "cat": "Hybrid pruning + low-rank", "cat_key": "hybrid", "cat_label": "Hybrid pruning + low-rank", "arxiv": "2306.11222", "url": "https://arxiv.org/abs/2306.11222", "ref": "Li, Y., Yu, Y., Zhang, Q., Liang, C., He, P., Chen, W., & Zhao, T. (2023). LoSparse: Structured compression of large language models based on low-rank and sparse approximation (arXiv:2306.11222v2). arXiv. https://arxiv.org/abs/2306.11222v2"}, {"n": 22, "name": "Ren & Zhu (2023)", "short": "Prune-then-factorize with SVD", "what": "Prunes then factorizes: uses first-order pruning to expose low-rank sparsity patterns, with sparsity-aware SVD and mixed-rank fine-tuning.", "role": "Informs the sequential prune-then-factorize extension the thesis defers, and the interaction between pruning and factorization quality.", "diff": "Runs pruning before factorization and fine-tunes; the thesis keeps one operator per block, no training, and a counted-MAC budget.", "q": "Does the thesis allow a sequential prune-then-SVD pipeline?", "ask": "Only as a deferred secondary extension if a spectrum-decay test passes; the main search picks a single operator per block.", "title": "Low-Rank Prune-And-Factorize for Language Model Compression", "cat": "Hybrid pruning + low-rank", "cat_key": "hybrid", "cat_label": "Hybrid pruning + low-rank", "arxiv": "2306.14152", "url": "https://arxiv.org/abs/2306.14152", "ref": "Ren, S., & Zhu, K. Q. (2023). Low-rank prune-and-factorize for language model compression. arXiv preprint arXiv:2306.14152."}, {"n": 23, "name": "Li et al. (2024)", "short": "Fixed attention-SVD, MLP-prune", "what": "Observes attention sub-layers are low-rank while FFN is not; applies activation-weighted SVD with rank allocation to MHA and gradient-free structured pruning to FFN.", "role": "Motivates the fixed attention-SVD/FFN-prune rule the thesis includes as a searched-rungs baseline.", "diff": "Assigns operators by sub-layer from an observation rather than searching the assignment under a matched counted-MAC budget.", "q": "Is the fixed attention-SVD/MLP-prune assignment a baseline in the thesis?", "ask": "Yes: it appears as the fixed_operator arm, where operators are pinned to that rule while rungs are searched against the same budget.", "title": "LoRAP: Transformer Sub-Layers Deserve Differentiated Structured Compression for Large Language Models", "cat": "Hybrid pruning + low-rank", "cat_key": "hybrid", "cat_label": "Hybrid pruning + low-rank", "arxiv": "2404.09695", "url": "https://arxiv.org/abs/2404.09695", "ref": "Li, G., Tang, Y., & Zhang, W. (2024). LoRAP: Transformer sub-layers deserve differentiated structured compression for large language models (arXiv:2404.09695). arXiv. https://arxiv.org/abs/2404.09695"}, {"n": 24, "name": "Yang et al. (2024)", "short": "MoE two-stage compression", "what": "Compresses mixture-of-experts LLMs in two stages: layer-wise genetic search for expert pruning ratios, then low-rank decomposition inside remaining experts.", "role": "Shows evolutionary search over pruning ratios, but for MoE experts and with a sequential low-rank stage.", "diff": "Targeted at mixture-of-experts layers with a fixed prune-then-decompose order; the thesis is dense-transformer with no MoE.", "q": "Does the thesis's search adapt to MoE layers?", "ask": "No: the thesis is scoped to dense Qwen2 blocks at 0.5B and 1.5B; MoE compression is out of scope and not evaluated.", "title": "MoE-I$^2$: Compressing Mixture of Experts Models through Inter-Expert Pruning and Intra-Expert Low-Rank Decomposition", "cat": "Hybrid pruning + low-rank", "cat_key": "hybrid", "cat_label": "Hybrid pruning + low-rank", "arxiv": "2411.01016", "url": "https://arxiv.org/abs/2411.01016", "ref": "Yang, C., Sui, Y., Xiao, J., Huang, L., Gong, Y., Duan, Y., Jia, W., Yin, M., Cheng, Y., & Yuan, B. (2024). MoE-I²: Compressing Mixture of Experts models through inter-expert pruning and intra-expert low-rank decomposition (arXiv:2411.01016). arXiv. https://arxiv.org/abs/2411.01016"}, {"n": 25, "name": "He & Lin (2025)", "short": "Olica without retraining", "what": "Prunes without retraining by applying PCA to attention matrix products and a linear calibration to reconstruct pruned FFN residual errors.", "role": "Closest training-free hybrid: structured pruning plus low-rank residual calibration without retraining.", "diff": "Fixed assignment of PCA to attention and linear calibration to FFN; no search over operators or counted-MAC budget.", "q": "Does low-rank calibration need a budget-matched comparison against searched OBS?", "ask": "Yes, any comparison must be at matched counted MACs; Olica fixes its assignment and does not search operator choices.", "title": "Olica: Efficient Structured Pruning of Large Language Models without Retraining", "cat": "Hybrid pruning + low-rank", "cat_key": "hybrid", "cat_label": "Hybrid pruning + low-rank", "arxiv": "2506.08436", "url": "https://arxiv.org/abs/2506.08436", "ref": "He, J., & Lin, H. (2025). Olica: Efficient structured pruning of large language models without retraining (arXiv:2506.08436). arXiv. https://arxiv.org/abs/2506.08436"}, {"n": 26, "name": "Smith et al. (2025)", "short": "Prune-and-replace with adapters", "what": "Prunes blocks by importance score and replaces them with weight-shared unpruned counterparts plus block-specific low-rank adapters, learned with output normalization.", "role": "Illustrates weight-sharing repair after block removal, which the thesis excludes because it requires learning replacement blocks.", "diff": "Requires training low-rank replacement blocks; the thesis's operators are applied training-free with no fine-tuning in the search loop.", "q": "Is adapter training comparable to the thesis's training-free operators?", "ask": "No: FlexiGPT learns replacement blocks, while the thesis keeps training out of the loop and only reports optional LoRA recovery separately.", "title": "FlexiGPT: Pruning and Extending Large Language Models with Low-Rank Weight Sharing", "cat": "Hybrid pruning + low-rank", "cat_key": "hybrid", "cat_label": "Hybrid pruning + low-rank", "arxiv": "2501.14713", "url": "https://arxiv.org/abs/2501.14713", "ref": "Smith, J. S., Lin, C.-H., Tuli, S., Jeelani, H., Gao, S., Shen, Y., Jin, H., & Hsu, Y.-C. (2025). FlexiGPT: Pruning and extending large language models with low-rank weight sharing (arXiv:2501.14713). arXiv. https://arxiv.org/abs/2501.14713"}, {"n": 27, "name": "Barker et al. (2026)", "short": "Heterogeneous hardware-aware pruning", "what": "Searches a heterogeneous space of dense, unstructured, 2:4, block-sparse and head/channel options, picking one per sublayer under latency and memory budgets.", "role": "One study selecting among sparsity formats per layer under a resource budget; informs the per-block choice framing, but latency-based.", "diff": "Uses latency and memory models on an edge device, not a counted-MAC budget, and offers pruning formats rather than OBS or whitened SVD.", "q": "Is HSP's per-sublayer choice a counted-MAC budget problem?", "ask": "No: HSP constrains latency and memory with hardware models, while the thesis constrains actual counted linear-projection MACs with lm_head fixed.", "title": "Heterogeneous Structured Pruning Under Resource Constraints for Hardware-Efficient Large Language Models", "cat": "Hybrid pruning + low-rank", "cat_key": "hybrid", "cat_label": "Hybrid pruning + low-rank", "arxiv": "2610.15781", "url": "https://arxiv.org/abs/2610.15781", "ref": "Barker, C., Paraskeva, A., van Rijn, J. N., Crowley, E. J., & Gouk, H. (2026). Heterogeneous structured pruning under resource constraints for hardware-efficient large language models (arXiv:2610.15781). arXiv. https://arxiv.org/abs/2610.15781"}, {"n": 28, "name": "Huang et al. (2026)", "short": "Soft activation sparsity plus SVD", "what": "Training-free method that keeps components that most contribute to inference and compresses the rest by low-rank decomposition, with adaptive component-wise rank allocation.", "role": "Informs training-free low-rank rank allocation inside FFN, the same operator family the thesis's SVD option draws on.", "diff": "Applies one low-rank operator to FFN components with retention chosen from activations, not per-block operator search under counted MACs.", "q": "Does SoLA search over operators per block?", "ask": "No: it fixes low-rank decomposition on retained FFN components and allocates ranks adaptively, without choosing between pruning and SVD per block.", "title": "SoLA: Leveraging Soft Activation Sparsity and Low-Rank Decomposition for Large Language Model Compression", "cat": "Hybrid pruning + low-rank", "cat_key": "hybrid", "cat_label": "Hybrid pruning + low-rank", "arxiv": "2604.03258", "url": "https://arxiv.org/abs/2604.03258", "ref": "Huang, X., Huang, Y.-L., & Wen, Z. (2026). SoLA: Leveraging soft activation sparsity and low-rank decomposition for large language model compression (arXiv:2604.03258). arXiv. https://arxiv.org/abs/2604.03258"}, {"n": 29, "name": "Yao & Gultepe (2026)", "short": "SVD-pruning-quantization ensemble method", "what": "Combines variance-retained SVD on attention projections, activation-based MLP neuron pruning, and 8-bit post-training quantization of all linear layers.", "role": "The fixed assignment the thesis's fixed-operator arm formalises: SVD on attention, pruning on MLP; it also adds quantization.", "diff": "Fixes SVD-on-attention, pruning-on-MLP, and adds 8-bit quantization; the thesis searches the assignment and excludes quantization.", "q": "Does the thesis's fixed rule include quantization?", "ask": "No: the fixed_operator arm pins SVD to attention and pruning to MLP and searches rungs; quantization is not part of the thesis.", "title": "SPQ: An Ensemble Technique for Large Language Model Compression", "cat": "Hybrid pruning + low-rank", "cat_key": "hybrid", "cat_label": "Hybrid pruning + low-rank", "arxiv": "2602.18420", "url": "https://arxiv.org/abs/2602.18420", "ref": "Yao, J., & Gultepe, E. (2026). SPQ: An ensemble technique for large language model compression (arXiv:2602.18420v1). arXiv. https://arxiv.org/abs/2602.18420"}, {"n": 30, "name": "Frantar et al. (2022)", "short": "Second-order one-shot quantization", "what": "Quantizes GPT-model weights in one shot using approximate second-order information, preserving accuracy at 3–4 bits.", "role": "Establishes the approximate second-order, one-shot layer-wise update family that OBS pruning descends from; thesis uses pruning, not quantization.", "diff": "Quantizes weights rather than removing structures; thesis neither quantizes nor adopts GPTQ's second-order update as an operator.", "q": "Does GPTQ's second-order update transfer to structured pruning?", "ask": "The approximate second-order update is the basis of the OBS family; the thesis prunes structures with local curvature and does not quantize.", "title": "GPTQ: Accurate Post-Training Quantization for Generative Pre-trained Transformers", "cat": "Second-order (OBS-family) pruning", "cat_key": "obs", "cat_label": "Second-order (OBS-family) pruning", "arxiv": "2210.17323", "url": "https://arxiv.org/abs/2210.17323", "ref": "Frantar, E., Ashkboos, S., Hoefler, T., & Alistarh, D. (2022). GPTQ: Accurate post-training quantization for generative pre-trained transformers (arXiv:2210.17323v2). arXiv. https://arxiv.org/abs/2210.17323"}, {"n": 31, "name": "Kurtić et al. (2022)", "short": "Block OBS pruning on BERT", "what": "Extends unstructured second-order (OBS) pruning to prune blocks of weights and applies it at BERT scale, with compounding tests.", "role": "Shows block-wise second-order pruning is feasible at transformer scale, supporting group-granularity OBS; thesis prunes structured groups, not unstructured weights.", "diff": "OBS-family source for block pruning; the thesis instead removes whole heads and channel groups, training-free, under counted MACs.", "q": "What does oBERT add beyond one-weight-at-a-time OBS?", "ask": "It prunes blocks of weights with approximate second-order information and scales the method to BERT, where the thesis takes group pruning instead.", "title": "The Optimal BERT Surgeon: Scalable and Accurate Second-Order Pruning for Large Language Models", "cat": "Second-order (OBS-family) pruning", "cat_key": "obs", "cat_label": "Second-order (OBS-family) pruning", "arxiv": "2203.07259", "url": "https://arxiv.org/abs/2203.07259", "ref": "Kurtić, E., Campos, D., Nguyen, T., Frantar, E., Kurtz, M., Fineran, B., Goin, M., & Alistarh, D. (2022). The optimal BERT Surgeon: Scalable and accurate second-order pruning for large language models (arXiv:2203.07259). arXiv. https://arxiv.org/abs/2203.07259"}, {"n": 32, "name": "Frantar & Alistarh (2023)", "short": "One-shot OBS sparse pruning", "what": "Prunes GPT-family models one-shot via a second-order (OBS) sparse pruning method, reaching 50–60% sparsity without retraining.", "role": "The OBS-style one-shot pruning reference behind the thesis's operator A; establishes that weight removal can be compensated without retraining.", "diff": "An operator source, not a rival search: SparseGPT prunes unstructured/semi-structured weights in one shot, while the thesis prunes structured heads/channels and searches allocation.", "q": "Is SparseGPT a competitor to the thesis's pruning search?", "ask": "No: it supplies the OBS-style one-shot pruning the thesis reuses, but prunes unstructured weights and does not search structured allocation.", "title": "SparseGPT: Massive Language Models Can Be Accurately Pruned in One-Shot", "cat": "Second-order (OBS-family) pruning", "cat_key": "obs", "cat_label": "Second-order (OBS-family) pruning", "arxiv": "2301.00774", "url": "https://arxiv.org/abs/2301.00774", "ref": "Frantar, E., & Alistarh, D. (2023). SparseGPT: Massive language models can be accurately pruned in one-shot (arXiv:2301.00774). arXiv. https://arxiv.org/abs/2301.00774v3"}, {"n": 33, "name": "Kurtić et al. (2023)", "short": "Runtime-targeted structured pruning", "what": "Iteratively removes components with the worst loss-runtime trade-off to match target runtime speedups in a given inference environment.", "role": "Second-order structured pruning driven by measured runtime; the thesis's budget is counted MACs, not latency, so ZipLM marks the excluded latency axis.", "diff": "Optimizes accuracy against measured runtime speedup targets; thesis constrains counted MACs and makes no latency claim.", "q": "Why is ZipLM not the thesis's baseline?", "ask": "ZipLM targets measured runtime speedups, while the thesis fixes a counted-MAC budget and evaluates KL and perplexity without latency claims.", "title": "ZipLM: Inference-Aware Structured Pruning of Language Models", "cat": "Second-order (OBS-family) pruning", "cat_key": "obs", "cat_label": "Second-order (OBS-family) pruning", "arxiv": "2302.04089", "url": "https://arxiv.org/abs/2302.04089", "ref": "Kurtić, E., Frantar, E., & Alistarh, D. (2023). ZipLM: Inference-aware structured pruning of language models (arXiv:2302.04089v2). arXiv. https://arxiv.org/abs/2302.04089"}, {"n": 34, "name": "Ling et al. (2024)", "short": "Batched greedy OBS pruning", "what": "Structured OBS pruning with Batched Greedy Pruning, grouped Cholesky head-error estimates, dynamic FFN group size, and a non-uniform Incremental Pruning Ratio.", "role": "Prunes heads and FFN groups under OBS; thesis keeps that operator, but adds per-block choice with SVD and MAC-budgeted search.", "diff": "Single-operator structured OBS pruning with a fixed layer-wise ratio heuristic; thesis searches per-block, mixes in SVD, and matches counted MACs.", "q": "How does SlimGPT handle non-uniform pruning across layers?", "ask": "It proposes an Incremental Pruning Ratio, a non-uniform layer-wise strategy, and batched greedy OBS pruning with grouped Cholesky error estimates.", "title": "SlimGPT: Layer-wise Structured Pruning for Large Language Models", "cat": "Second-order (OBS-family) pruning", "cat_key": "obs", "cat_label": "Second-order (OBS-family) pruning", "arxiv": "2412.18110", "url": "https://arxiv.org/abs/2412.18110", "ref": "Ling, G., Wang, Z., Yan, Y., & Liu, Q. (2024). SlimGPT: Layer-wise structured pruning for large language models (arXiv:2412.18110). arXiv. https://arxiv.org/abs/2412.18110"}, {"n": 35, "name": "van der Ouderaa et al. (2024)", "short": "KFAC curvature structure pruning", "what": "Scales Kronecker-factored curvature approximations to LLMs, computing dynamic allocation of removable structures and updates of remaining weights.", "role": "Shows loss-aware curvature can drive structure allocation; the thesis keeps local curvature and treats KFAC-style loss curvature as an extension only.", "diff": "An operator-curvature source, not a rival: thesis uses local curvature (G=I); KFAC-style loss curvature is extension only.", "q": "Why does the thesis use local rather than KFAC curvature?", "ask": "Local curvature keeps the pruning and SVD errors comparable; KFAC-style loss-aware curvature is deferred as an extension or ablation.", "title": "The LLM Surgeon", "cat": "Second-order (OBS-family) pruning", "cat_key": "obs", "cat_label": "Second-order (OBS-family) pruning", "arxiv": "2312.17244", "url": "https://arxiv.org/abs/2312.17244", "ref": "van der Ouderaa, T. F. A., Nagel, M., van Baalen, M., Asano, Y. M., & Blankevoort, T. (2023). The LLM Surgeon (arXiv:2312.17244v2). arXiv. https://arxiv.org/abs/2312.17244"}, {"n": 36, "name": "Yuan et al. (2023)", "short": "Activation-scaled SVD compression", "what": "Training-free SVD compression that transforms weights by activation distribution, absorbs activation outliers, and iteratively calibrates layer-specific decomposition.", "role": "Activation-scaled SVD is a variant of the thesis's whitened SVD; the thesis uses SVD-LLM's whitening instead and searches rank allocation per block.", "diff": "An SVD operator the thesis does not adopt: ASVD scales by activations and calibrates layers, thesis whitens and searches per-block rank under counted MACs.", "q": "Why use whitening rather than ASVD's activation scaling?", "ask": "The thesis's operator B follows SVD-LLM's truncation-aware whitening; ASVD's activation scaling is related but not the operator implemented.", "title": "ASVD: Activation-aware Singular Value Decomposition for Compressing Large Language Models", "cat": "Activation-aware / whitened SVD", "cat_key": "svd", "cat_label": "Activation-aware / whitened SVD", "arxiv": "2312.05821", "url": "https://arxiv.org/abs/2312.05821", "ref": "Yuan, Z., Shang, Y., Song, Y., Yang, D., Wu, Q., Yan, Y., & Sun, G. (2023). ASVD: Activation-aware singular value decomposition for compressing large language models (arXiv:2312.05821v5). arXiv. https://arxiv.org/abs/2312.05821v5"}, {"n": 37, "name": "Wang et al. (2024)", "short": "Truncation-aware whitened SVD", "what": "Adds truncation-aware data whitening, mapping singular values to compression loss, and sequential low-rank parameter updates to compensate post-truncation degradation.", "role": "Direct source of the thesis's operator B: one shared rank per block, whitening without the sequential low-rank update.", "diff": "Operational source, not a rival: thesis keeps whitening, omits the sequential low-rank update, and searches per-block ranks under a counted-MAC budget.", "q": "Which part of SVD-LLM does the thesis actually use?", "ask": "It uses the truncation-aware whitening only; the sequential low-rank update is omitted, and ranks are chosen by the evolutionary search.", "title": "SVD-LLM: Truncation-aware Singular Value Decomposition for Large Language Model Compression", "cat": "Activation-aware / whitened SVD", "cat_key": "svd", "cat_label": "Activation-aware / whitened SVD", "arxiv": "2403.07378", "url": "https://arxiv.org/abs/2403.07378", "ref": "Wang, X., Zheng, Y., Wan, Z., & Zhang, M. (2024). SVD-LLM: Truncation-aware singular value decomposition for large language model compression (arXiv:2403.07378v5). arXiv. https://arxiv.org/abs/2403.07378"}, {"n": 38, "name": "Wang et al. (2025)", "short": "SVD rank allocation by truncation loss", "what": "Assigns a unique compression ratio per weight matrix from theoretical truncation loss and optimizes truncation to lower practical loss.", "role": "Allocates SVD ranks non-uniformly by a theoretical error rule; the thesis tests allocation by evolutionary search under counted MACs instead.", "diff": "Its per-matrix rank allocation is analytic, not searched; the thesis allocates ranks across blocks by KL-guided evolutionary search under one MAC budget.", "q": "Is analytic rank allocation a baseline for the search?", "ask": "No; it is a fixed analytic rule, and the thesis's comparator set is restricted searches of the same database, not analytic allocators.", "title": "SVD-LLM V2: Optimizing Singular Value Truncation for Large Language Model Compression", "cat": "Activation-aware / whitened SVD", "cat_key": "svd", "cat_label": "Activation-aware / whitened SVD", "arxiv": "2503.12340", "url": "https://arxiv.org/abs/2503.12340", "ref": "Wang, X., Alam, S., Wan, Z., Shen, H., & Zhang, M. (2025). SVD-LLM V2: Optimizing singular value truncation for large language model compression. arXiv preprint arXiv:2503.12340. https://arxiv.org/abs/2503.12340v1"}, {"n": 39, "name": "Li et al. (2026a)", "short": "Hessian bi-directional whitened decomposition", "what": "Decomposes weights in the model space using Kronecker-factored second-order Hessian information and bi-directional whitening for a closed-form optimal low-rank decomposition.", "role": "Uses both input and output Hessian information for SVD; the thesis's operator B is input-whitening only, so OBD-LLM is a future extension.", "diff": "A loss-aware SVD extension, not a rival: thesis uses input-activation whitening only and defers second-order Hessian factorization to future work.", "q": "Should the thesis whiten by input and output Hessians?", "ask": "Not in the main loop: the contract fixes truncation-aware input whitening, and OBD-LLM's second-order factorization is listed as an extension.", "title": "Optimal Brain Decomposition for Accurate LLM Low-Rank Approximation", "cat": "Activation-aware / whitened SVD", "cat_key": "svd", "cat_label": "Activation-aware / whitened SVD", "arxiv": "2604.00821", "url": "https://arxiv.org/abs/2604.00821", "ref": "Li, Y., Lee, D., Yin, R., & Panda, P. (2026a). Optimal brain decomposition for accurate LLM low-rank approximation (arXiv:2604.00821v1). arXiv. https://arxiv.org/abs/2604.00821"}, {"n": 40, "name": "Safari & Hutter (2026)", "short": "OBS compensation on singular values", "what": "Brings OBS to the singular-value basis, updating retained singular values in closed form to compensate second-order for truncation loss.", "role": "Second-order correction on the SVD factorization; the thesis's operator B truncates the whitened SVD without a singular-value update.", "diff": "A training-free second-order refinement the thesis does not use: its SVD truncates ranks only, with no singular-value update in the loop.", "q": "Could SVD-Surgeon be layered onto the thesis's SVD?", "ask": "It operates on any SVD factorization and could layer on SVD-LLM, but the thesis keeps truncation-only SVD; curvature-aware refinement is deferred.", "title": "SVD-Surgeon: Optimal Singular-Value Surgery for Large Language Model Compression", "cat": "Activation-aware / whitened SVD", "cat_key": "svd", "cat_label": "Activation-aware / whitened SVD", "arxiv": "2606.23568", "url": "https://arxiv.org/abs/2606.23568", "ref": "Safari, M., & Hutter, F. (2026). SVD-Surgeon: Optimal singular-value surgery for large language model compression. arXiv. https://arxiv.org/abs/2606.23568."}];
+(function () {
+  'use strict';
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+  /* theme */
+  var root = document.documentElement;
+  function applyTheme() {}
+  var btn = $('#themeBtn');
+  if (btn) btn.addEventListener('click', function () {
+    var t = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    root.dataset.theme = t;
+    try { localStorage.setItem('study-guide-theme', t); } catch (e) {}
+  });
+
+  /* read bar + where */
+  function onScroll() {
+    var d = document.documentElement;
+    var max = d.scrollHeight - window.innerHeight;
+    var p = max > 0 ? Math.min(1, Math.max(0, (window.scrollY || d.scrollTop) / max)) : 0;
+    var bar = $('[data-readbar]');
+    if (bar) bar.style.width = (p * 100).toFixed(1) + '%';
+    var w = $('[data-where]');
+    if (w) w.textContent = window.scrollY > 300 ? 'The map' : 'Cover';
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  var chips = $$('[data-chips] .chip');
+  var search = $('[data-search]');
+  var count = $('[data-count]');
+  var list = $('[data-list]');
+  var blocks = $$('.cat-block', list);
+  var cards = $$('.study-card', list);
+  var state = { cat: 'all', q: '' };
+
+  function applyFilter() {
+    var shown = 0;
+    cards.forEach(function (c) {
+      var okCat = state.cat === 'all' || c.dataset.cat === state.cat;
+      var okQ = !state.q || c.dataset.text.indexOf(state.q) !== -1;
+      var ok = okCat && okQ;
+      c.hidden = !ok;
+      if (ok) shown++;
+    });
+    blocks.forEach(function (b) {
+      var any = $$('.study-card', b).some(function (c) { return !c.hidden; });
+      b.hidden = !any;
+    });
+    if (count) count.textContent = shown + ' of ' + cards.length + ' shown';
+  }
+  chips.forEach(function (ch) {
+    ch.addEventListener('click', function () {
+      chips.forEach(function (x) { x.classList.remove('is-on'); x.setAttribute('aria-pressed', 'false'); });
+      ch.classList.add('is-on'); ch.setAttribute('aria-pressed', 'true');
+      state.cat = ch.dataset.cat;
+      applyFilter();
+    });
+  });
+  if (search) search.addEventListener('input', function () {
+    state.q = search.value.trim().toLowerCase();
+    applyFilter();
+  });
+
+  /* summary tiles jump and set the filter */
+  $$('[data-sum]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var cat = b.dataset.sum;
+      var ch = chips.filter(function (x) { return x.dataset.cat === cat; })[0];
+      if (ch) ch.click();
+      var el = document.getElementById('cat-' + cat);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+
+  /* blind mode */
+  var blindBtn = $('[data-blind]');
+  var blind = false;
+  function setBlind(on) {
+    blind = on;
+    document.body.classList.toggle('is-blind', on);
+    if (blindBtn) {
+      blindBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      blindBtn.textContent = on ? 'Reveal all lines' : 'Cover the lines';
+    }
+    cards.forEach(function (c) { c.classList.toggle('is-blind', on); if (!on) c.classList.remove('is-open'); });
+  }
+  if (blindBtn) blindBtn.addEventListener('click', function () {
+    if (blind) { setBlind(false); return; }
+    setBlind(true);
+  });
+  cards.forEach(function (c) {
+    c.addEventListener('click', function (ev) {
+      if (!blind) return;
+      var t = ev.target;
+      if (t.closest('a') || t.closest('details')) return;
+      c.classList.toggle('is-open');
+    });
+  });
+
+  /* count in facts after filter init */
+  applyFilter();
+})();
+</script>
+</body>
+</html>

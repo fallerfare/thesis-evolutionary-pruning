@@ -401,6 +401,7 @@ dialog::backdrop { background: rgb(18 14 9 / .55); }
       <a class="btn btn--primary" href="#ch-1">Start with chapter 1 <span aria-hidden="true">→</span></a>
       <a class="btn btn--ghost" href="#path">See the path</a>
     </div>
+    <p style="font-family: var(--f-ui); font-size: 14px; color: var(--ink-2); margin: 4px 0 0;">Companion guides: <a href="math-lab-operators.html" style="color: var(--accent);">Math lab — the two operators, derived</a> &middot; <a href="forty-studies.html" style="color: var(--accent);">40 studies in 40 lines</a></p>
 
     <nav class="path" id="path" aria-label="The path">
       <p class="path__title">The path</p>
@@ -1803,7 +1804,7 @@ dialog::backdrop { background: rgb(18 14 9 / .55); }
             all factorized matrices share that rank. The rank itself is chosen at each pruning rung to make the block's MAC cost closest to the
             OBS candidate at the same rung; admission tolerance is 0.1% of the dense block's MACs, about twice the largest observed mismatch
             (0.05%) at 0.5B. Attention costs match <em>exactly</em> on both models because the head-aligned rank solves r = 32·kept heads
-            at 0.5B (96·kept at 1.5B).</p>
+            at 0.5B (64·kept at 1.5B).</p>
           <div class="anchor"><b>Manuscript:</b> §3.3.5 p. 34 · §2.7.5 pp. 21–22 · Eq. 2.7 · §3.3.6 p. 35 · App. 3.C.2 · App. 3.D</div>
 
           <figure class="widget" data-widget="svdw" data-config='{"m":896,"n":4864,"svPlain":[48,41,35,31,28,26,24,22,20,18,16,15,13,12,11,10,9,8,7,6],"svWhite":[52,39,31,26,22,19,17,15,13,12,10,9,8,7,6,5,5,4,3,3],"rank":15}' data-drop="ws">
